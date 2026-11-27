@@ -308,6 +308,18 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
 .touch #chatbar{top:calc(12px + env(safe-area-inset-top,0px));bottom:auto}
 #chatIn{font-family:var(--f-ui);font-size:16px;padding:8px 10px;background:rgba(0,0,0,.4);border:1px solid var(--edge);color:var(--ink);min-width:0;-webkit-user-select:text;user-select:text}
 .emotes{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.chch{grid-column:1/-1;display:flex;gap:4px}
+.chch button{flex:1;min-height:36px;background:rgba(0,0,0,.35);border:1px solid var(--edge);color:var(--muted);font:600 13px var(--f-ui);cursor:pointer}
+.chch button.on{color:#1d1204;background:var(--gold);border-color:var(--gold)}
+#chatlog .cp b{color:#7dffb8}#chatlog .cg b{color:#d6a8ff}
+#chatlog .tg{font-size:10.5px;font-weight:700;margin-right:4px;padding:0 4px;border-radius:3px}
+#chatlog .cp .tg{background:#1d6a44;color:#d8ffe8}#chatlog .cg .tg{background:#5a2a8a;color:#f0e0ff}
+.gin{flex:1;min-width:0;font:16px var(--f-ui);padding:8px 10px;background:rgba(0,0,0,.4);border:1px solid var(--edge);color:var(--ink)}
+#bVoice{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));top:46%;width:48px;height:48px;z-index:4;color:#7dffb8;border-color:#7dffb8}
+#bVoice .slash{display:none;stroke:#ff6a7a}
+#bVoice.muted{color:#ff9aa6;border-color:#ff9aa6}#bVoice.muted .slash{display:inline}
+#bVoice.talk{box-shadow:0 0 0 3px rgba(125,255,184,.55)}
+.vcrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .emotes button{font-size:18px;line-height:1;padding:6px 9px;background:rgba(255,255,255,.06);border:1px solid var(--edge);cursor:pointer;color:var(--ink)}
 .pplate{position:absolute;left:0;top:0;width:120px;text-align:center;will-change:transform;pointer-events:none}
 .pplate .nm{font-size:11px;font-weight:600;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -488,12 +500,14 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
 <div id="toast"><b id="toastTitle"></b><span id="toastSub"></span></div>
 <div id="chatlog" aria-live="polite"></div>
 <form id="chatbar" hidden>
+  <div class="chch" id="chatCh" role="group" aria-label="ส่งถึง"><button type="button" class="on" data-ch="all">ทั้งห้อง</button><button type="button" data-ch="party">ปาร์ตี้</button><button type="button" data-ch="guild">กิลด์</button></div>
   <input id="chatIn" maxlength="60" autocomplete="off" enterkeyhint="send" placeholder="พิมพ์ข้อความถึงทุกคน…" aria-label="ข้อความแชต">
   <button class="mini gold" type="submit">ส่ง</button>
   <button class="mini" type="button" id="chatClose" aria-label="ปิดแชต">×</button>
   <div class="emotes"><button type="button" data-e="👋">👋</button><button type="button" data-e="😂">😂</button><button type="button" data-e="⚔️">⚔️</button><button type="button" data-e="❤️">❤️</button><button type="button" data-e="👍">👍</button><button type="button" data-e="🙏">🙏</button><button type="button" data-e="ไปตีบอสกัน!">ไปตีบอสกัน!</button><button type="button" data-e="ดวลกันมั้ย?">ดวลกันมั้ย?</button></div>
 </form>
 <div id="keys"></div>
+<button class="act" id="bVoice" hidden aria-label="เปิดหรือปิดไมค์" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/><path class="slash" d="M4 4l16 16"/></svg></button>
 <div id="joyzone"><div id="joybase"><div id="joystick"></div></div></div>
 <div id="actions" hidden>
   <button class="act" id="bPot" aria-label="ใช้ยาฟื้นพลัง"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v5L5 18a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3L14 8V3M7 14h10"/></svg><span class="n" id="potNum">3</span><span class="k">H</span></button>
@@ -3495,7 +3509,7 @@ const pl = {
   atkCd: 0, qCd: 0, eCd: 0, dashCd: 0, potCd: 0, invuln: 0, hurtT: 0, dashT: 0, dashX: 0, dashZ: 0,
   attackAnim: 0, alt: false, spin: 0, spinA: 0, dead: false, deadT: 0, kills: 0, time: 0,
   attr: { str: 0, vit: 0, agi: 0, int: 0, dex: 0, luk: 0 }, stp: 0, sp: 0, skl: [1, 1, 1, 1], path: 0, cd: [0, 0, 0, 0], bf: {}, bag: [], eq: { weapon: null, armor: null, acc: null },
-  autoSell: false, bounty: null, newItem: false, tickets: 0, pity: {}, pets: [], petOn: null, cos: null, cosOwned: [], map: 0, dgBest: 0, dgClaim: [], cosTix: 0, wpnTix: 0, sid: null, mats: {},
+  autoSell: false, bounty: null, newItem: false, tickets: 0, pity: {}, pets: [], petOn: null, cos: null, cosOwned: [], map: 0, dgBest: 0, dgClaim: [], cosTix: 0, wpnTix: 0, sid: null, mats: {}, guild: null,
 };
 let S = {};
 const MAXLV = 100;
@@ -3541,7 +3555,7 @@ const SAVE_KEY = 'emerald-legends-v1';
 const saveData = () => ({
   v: 2, cls: pl.cls, level: pl.level, exp: pl.exp, gold: pl.gold, potions: pl.potions, mpots: pl.mpots, stage: Q.stage, prog: Q.prog, bossDefeated,
   attr: pl.attr, stp: pl.stp, sp: pl.sp, skl: pl.skl, path: pl.path, bag: pl.bag, eq: pl.eq, autoSell: pl.autoSell, bounty: pl.bounty, kills: pl.kills, itemId, pvpKills: pl.pvpKills || 0,
-  tickets: pl.tickets, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgClaim: pl.dgClaim, cosTix: pl.cosTix, wpnTix: pl.wpnTix, sid: pl.sid, mats: pl.mats,
+  tickets: pl.tickets, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgClaim: pl.dgClaim, cosTix: pl.cosTix, wpnTix: pl.wpnTix, sid: pl.sid, mats: pl.mats, guild: pl.guild,
 });
 
 /* ---------- items ---------- */
@@ -4744,6 +4758,7 @@ function startGame(save) {
   const k = save && CLASSES[save.cls] ? save.cls : menuCls;
   pl.sid = save && typeof save.sid === 'string' ? save.sid : newSid();
   dgEnd();
+  { const gd = save && save.guild; pl.guild = gd && typeof gd.id === 'string' && typeof gd.name === 'string' && gd.id ? { id: gd.id.replace(/[^A-Za-z0-9]/g, '').slice(0, 12), name: gd.name.slice(0, 16) } : null; }
   pl.cosOwned = Array.isArray(save?.cosOwned) ? save.cosOwned.filter(c => COSTUMES[c]) : [];
   pl.cos = save && COSTUMES[save.cos] && pl.cosOwned.includes(save.cos) && cosFits(save.cos, k) ? save.cos : null;
   pl.dgBest = clamp(Math.round(num(save?.dgBest)), 0, DG_MAX);
@@ -4909,6 +4924,7 @@ function panelClick(e) {
   if (a === 'travel') { travelTo(+b.dataset.m); return; }
   if (a === 'dgo') { enterDungeon(+b.dataset.f); return; }
   if (a === 'pty') { partyAct(b.dataset.a || '', b.dataset.id || ''); return; }
+  if (a === 'guild') { guildAct(b.dataset.a || '', b.dataset.id || '', b.dataset.n || ''); return; }
   if (a === 'dgexit') { exitDungeon(); return; }
   if (a === 'fpath') forgePath = +b.dataset.p === 1 ? 1 : 0;
   else if (a === 'craft') doCraft(+b.dataset.p === 1 ? 1 : 0, clamp(Math.round(num(b.dataset.t)), 0, 3));
@@ -4951,6 +4967,7 @@ panel.addEventListener('click', e => { if (e.target === panel) closePanel(); });
 const mapOpen = m => pl.level >= m.min;
 let travelLock = () => '';
 let partyAct = () => {};
+let guildAct = () => {};
 let onTravel = id => {};
 const mapMons = m => [...new Set(m.bands.flatMap(b => b.kinds.map(k => k[0])))].map(k => DEF[k].name).join(' · ');
 function loadMap(id) {
@@ -6007,7 +6024,7 @@ function myNetState() {
   return {
     c: pl.cls, nm: net.myName, l: pl.level, x: r2(pl.x), z: r2(pl.z), f: r2(pl.facing), mv: Math.round(pl.mv * 10) / 10,
     hp: Math.max(0, Math.round(pl.hp)), mh: S.maxHp, d: pl.dead ? 1 : 0, pvp: net.pvp ? 1 : 0, cp: S.cp, pk: pl.pvpKills || 0,
-    a: net.attacks, kb: net.kb, ch: net.chat, zn: MAP.name + (curZone ? ' · ' + curZone.name : ''), pt: pl.petOn, cs: pl.cos, mp: pl.map, wl: wlCode(lookOf(pl.eq && pl.eq.weapon)),
+    a: net.attacks, kb: net.kb, ch: net.chat, zn: MAP.name + (curZone ? ' · ' + curZone.name : ''), pt: pl.petOn, cs: pl.cos, mp: pl.map, wl: wlCode(lookOf(pl.eq && pl.eq.weapon)), vc: vc.on ? (vc.mic ? 2 : 1) : 0, gd: pl.guild ? pl.guild.id : '', gn: pl.guild ? pl.guild.name : '',
   };
 }
 function netTick(dt) {
@@ -6021,7 +6038,7 @@ function netTick(dt) {
   const all = [];
   if (g) all.push([selfId(), g]);
   for (const [id, pg] of mp.players) all.push([id, pg]);
-  const lite = pg => ({ c: pg.c, nm: pg.nm, l: pg.l, mp: pg.mp, cp: pg.cp });
+  const lite = pg => ({ c: pg.c, nm: pg.nm, l: pg.l, mp: pg.mp, cp: pg.cp, vc: pg.vc, gd: pg.gd, gn: pg.gn });
   const es = enemySnap(), py = Object.fromEntries(mp.party), df = dg.on ? dg.floor : 0;
   for (const [cid, c] of mp.conns) {
     if (!c.open) continue;
@@ -6161,7 +6178,7 @@ function applyRemote(p, g) {
   if (Array.isArray(g.ch)) {
     const s = num(g.ch[0]), text = typeof g.ch[1] === 'string' ? g.ch[1].slice(0, 60) : '';
     if (r.chatS === null) r.chatS = s;
-    else if (s !== r.chatS && text) { r.chatS = s; r.chat = text; r.chatT = 6; chatLog(remoteName(r), text); }
+    else if (s !== r.chatS && text) { r.chatS = s; r.chat = text; r.chatT = 6; }
   } else if (r.chatS === null) r.chatS = 0;
 }
 function onPeersChange(ch) {
@@ -6201,7 +6218,7 @@ function updateRemotes(dt, t) {
     P.el.style.transform = `translate(${sx - 60}px,${sy}px) translateY(-100%)`;
     const nm = remoteName(r); if (P.nmT !== nm) { P.nm.textContent = nm; P.nmT = nm; }
     P.nm.classList.toggle('pvp', !!r.g.pvp);
-    const sub = `Lv ${Math.round(num(r.g.l, 1))} ${CLASSES[r.cls].th}${r.g.pvp ? ' · PvP' : ''}${r.g.d ? ' · หมดสติ' : ''}`;
+    const sub = `Lv ${Math.round(num(r.g.l, 1))} ${CLASSES[r.cls].th}${typeof r.g.gn === 'string' && r.g.gn ? ' · ' + r.g.gn.slice(0, 16) : ''}${r.g.pvp ? ' · PvP' : ''}${r.g.d ? ' · หมดสติ' : ''}`;
     if (P.subT !== sub) { P.sub.textContent = sub; P.subT = sub; }
     P.fill.style.transform = `scaleX(${clamp(num(r.g.hp) / Math.max(1, num(r.g.mh, 1)), 0, 1)})`;
     if (r.chatT > 0) { if (P.bubT !== r.chat) { P.bub.textContent = r.chat; P.bubT = r.chat; } P.bub.hidden = false; } else P.bub.hidden = true;
@@ -6225,9 +6242,13 @@ function chatLog(name, text) {
 function sendChat(raw) {
   const text = String(raw || '').replace(/[\u0000-\u001f\u007f­​-‌‎-‏‪-‮⁠-⁤﻿]/g, '').trim().slice(0, 60);
   if (!text) return;
-  net.chatSeq++; net.chat = [net.chatSeq, text]; net.sendT = 0;
-  net.myChat = text; net.myChatT = 6;
-  chatLog(net.myName || 'คุณ', mp.mode !== 'solo' ? text : text + ' (เล่นคนเดียว)');
+  const ch = net.chatCh || 'all';
+  if (ch === 'party' && !partyOf(selfId())) { toast('ยังไม่มีปาร์ตี้', 'สร้างหรือเข้าปาร์ตี้ในแท็บออนไลน์ก่อน'); return; }
+  if (ch === 'guild' && !pl.guild) { toast('ยังไม่มีกิลด์', 'สร้างหรือเข้ากิลด์ในแท็บออนไลน์ก่อน'); return; }
+  if (ch === 'all') { net.chatSeq++; net.chat = [net.chatSeq, text]; net.sendT = 0; net.myChat = text; net.myChatT = 6; }
+  chatLine(ch, net.myName || 'คุณ', mp.mode !== 'solo' ? text : text + ' (เล่นคนเดียว)');
+  const msg = { t: 'chat', ch, x: text };
+  if (mp.mode === 'client') mpSend(msg); else if (mp.mode === 'host') routeChat(selfId(), msg);
 }
 function openChat() {
   if (state !== 'play') return;
@@ -6259,6 +6280,8 @@ function onlineHTML() {
     ${list.map(r => row(PAL[r.cls].ui, remoteName(r), r.g.pvp ? 'PvP' : '', `Lv ${Math.round(num(r.g.l, 1))} ${CLASSES[r.cls].th} · CP ${Math.round(num(r.g.cp))}`, `${typeof r.g.zn === 'string' ? r.g.zn.slice(0, 30) : ''} · ชนะ PvP ${Math.round(num(r.g.pk))} ครั้ง`)).join('')}
     ${far.map(([id, g]) => { const m = MAPS[Math.round(num(g.mp))], ok = m && !m.hidden && mapOpen(m); return `<div class="prow" style="--c:${PAL[g.c].ui}"><b>${esc(typeof g.nm === 'string' && g.nm.trim() ? g.nm.trim().slice(0, 16) : CLASSES[g.c].th)}</b><span class="tag">${m ? (m.hidden ? 'หอคอย' : 'แมพอื่น') : ''}</span><small>${esc(`Lv ${Math.round(num(g.l, 1))} ${CLASSES[g.c].th} · อยู่ที่${m ? m.name : '?'}`)}</small><small>${ok ? `<button class="mini gold" data-act="travel" data-m="${m.id}">ไปหา</button>` : m && m.hidden ? 'กำลังลุยหอคอย' : m ? 'ต้อง Lv ' + m.min : ''}</small></div>`; }).join('')}</section>
   ${partyHTML()}
+  ${voiceHTML()}
+  ${guildHTML()}
   <section class="sec"><h3>เล่นด้วยกัน</h3>
     <p class="note">มอนสเตอร์และบอสประจำแมพเป็นตัวเดียวกันสำหรับทุกคนในห้อง ใครช่วยตีจะได้ EXP ตั๋วสุ่ม และของดรอปของตัวเองแยกกัน ไม่ต้องแย่งกันเก็บ ทุกคนไปแมพไหนก็ได้อย่างอิสระ คนที่อยู่แมพเดียวกับเจ้าห้องจะเจอมอนชุดเดียวกัน ส่วนแมพอื่นแต่ละคนมีมอนของตัวเอง ถ้าเจ้าห้องเข้าหอคอยอเวจี คนที่อยู่แมพเดียวกับเจ้าห้องจะเข้าตามไปด้วยกัน ในหอคอยมอนจะแกร่งขึ้นตามจำนวนคน ตายแล้วฟื้นในหอคอยต่อได้ และทุกคนได้รางวัลชั้นของตัวเอง</p></section>
   <section class="sec"><h3>กติกา PvP</h3>
@@ -6371,6 +6394,8 @@ function hostOnData(conn, m) {
     const n = (i, hi) => clamp(num(v[i]), 0, hi);
     applyStatus(e, { stun: n(0, 5), root: n(1, 5), brk: n(2, 10), dot: n(3, 1e6) ? [n(3, 1e6), n(4, 8)] : null, pull: n(5, 4), slow: n(6, 8) }, clamp(num(m.x), -90, 90), clamp(num(m.z), -90, 90));
     e.hitBy.add(id);
+  } else if (m.t === 'chat') {
+    routeChat(id, m);
   } else if (m.t === 'pty') {
     partyApply(id, String(m.a || ''), String(m.id || ''));
   } else if (m.t === 'needBoss') {
@@ -6419,6 +6444,7 @@ function clientOnData(m) {
     if (dg.on && df && df !== dg.floor) { dg.floor = df; curZone = null; const ti = dgThemeOf(df); if (ti !== dg.theme) { applyDgTheme(ti); toast(`${DG_THEMES[ti].name} · ชั้น ${df}`, 'เจ้าห้องพาลุยต่อ'); } }
     updateNetChip();
   } else if (m.t === 'hurt') hurtPlayer(clamp(num(m.d), 0, 1e5), !!m.m);
+  else if (m.t === 'chat') { const x = cleanChat(m.x), ch = ['all', 'party', 'guild'].includes(m.ch) ? m.ch : 'all'; if (x) chatLine(ch, cleanChat(m.nm).slice(0, 16) || 'ผู้เล่น', x); }
   else if (m.t === 'dgclr') { if (dg.on && !mp.away) dgRewards(clamp(Math.round(num(m.f)), 1, DG_MAX)); }
   else if (m.t === 'kill') {
     const kind = KINDS.includes(m.kind) ? m.kind : 'slime';
@@ -6449,6 +6475,7 @@ function mpHost(tries = 0) {
   if (!peerReady() || (mp.joining && tries === 0)) return;
   mp.joining = true; setStatus('กำลังสร้างห้อง…');
   const code = genCode(), peer = new Peer(PEER_PREFIX + code);
+  peer.on('call', c => vcIncoming(c));
   peer.on('open', () => {
     mp.joining = false; mp.peer = peer; mp.mode = 'host'; mp.code = code; mp.status = ''; net.myPeer = peer.id;
     startGame(loadSave());
@@ -6482,6 +6509,7 @@ function mpJoin(raw) {
   if (!peerReady() || mp.joining) return;
   mp.joining = true; mp.pendingCode = code; setStatus(`กำลังเข้าห้อง ${code}…`);
   const peer = new Peer();
+  peer.on('call', c => vcIncoming(c));
   const fail = t => { mp.joining = false; setStatus(t); try { peer.destroy(); } catch (_) { /* ignore */ } };
   const timer = setTimeout(() => { if (mp.mode !== 'client' && mp.joining) fail('เข้าห้องไม่สำเร็จเพราะรอนานเกินไป ลองใหม่อีกครั้ง'); }, 15000);
   peer.on('open', () => {
@@ -6535,6 +6563,7 @@ dgStay = () => mp.mode === 'host' || isMirror();
 dgPartyMul = () => 1 + 0.6 * (mpPlayerCount() - 1);
 dgClearNet = F => mpBroadcast({ t: 'dgclr', f: F });
 partyAct = (a, id) => {
+  if (a === 'vcjoin') { vcJoin(); return; } if (a === 'vcleave') { vcLeave(); return; } if (a === 'vcmic') { vcToggleMic(); return; }
   if (mp.mode === 'solo') { toast('ต้องอยู่ในห้องออนไลน์ก่อน', 'สร้างห้องหรือเข้าห้องเพื่อนจากเมนูหลัก'); return; }
   if (mp.mode === 'client') mpSend({ t: 'pty', a, id }); else partyApply(selfId(), a, id);
   if (mp.mode === 'host') renderPanel();
@@ -6600,13 +6629,14 @@ function hostLost() {
   const p = mp.peer;
   mp.host = null; mp.peer = null; mp.mode = 'solo'; mp.code = ''; mp.away = false; mp.synced = false; mp.roomP = {};
   try { if (p) p.destroy(); } catch (_) { /* ignore */ }
-  mp.party.clear(); if (dg.on) { exitDungeon(); }
+  mp.party.clear(); vcLeave(); if (dg.on) { exitDungeon(); }
   dropShared();
   toast('เจ้าห้องออกจากเกมแล้ว', 'เล่นต่อคนเดียวได้ ความคืบหน้ายังอยู่ครบ');
   updateNetChip();
 }
 function mpLeave() {
   if (mp.mode === 'solo' && !mp.peer) return;
+  vcLeave();
   const wasClient = mp.mode === 'client';
   try { if (mp.host) mp.host.close(); } catch (_) { /* ignore */ }
   for (const c of mp.conns.values()) { try { c.close(); } catch (_) { /* ignore */ } }
@@ -6625,6 +6655,156 @@ function copyText(text) {
 }
 addEventListener('beforeunload', () => { try { if (mp.peer) mp.peer.destroy(); } catch (_) { /* ignore */ } });
 
+/* ---------- chat channels: room / party / guild (the host routes every line) ---------- */
+net.chatCh = 'all';
+const cleanChat = raw => String(raw || '').replace(/[\u0000-\u001f\u007f­​-‏‪-‮⁠-⁤﻿]/g, '').trim().slice(0, 60);
+function roomPlayers() { return mp.mode === 'host' ? [...mp.players] : mp.mode === 'client' ? Object.entries(mp.roomP).filter(([id]) => id !== selfId()) : []; }
+const playerG = id => id === selfId() ? { nm: net.myName, gd: pl.guild ? pl.guild.id : '', gn: pl.guild ? pl.guild.name : '' } : (mp.mode === 'host' ? mp.players.get(id) : mp.roomP[id]) || {};
+const gdOf = id => { const g = playerG(id); return typeof g.gd === 'string' ? g.gd : ''; };
+const nameOfAny = id => { const g = playerG(id); return (typeof g.nm === 'string' && g.nm.trim().slice(0, 16)) || (net.remotes.has(id) ? remoteName(net.remotes.get(id)) : g.c && CLASSES[g.c] ? CLASSES[g.c].th + 'นิรนาม' : 'ผู้เล่น'); };
+function chatLine(ch, name, text) {
+  const box = $('chatlog'), row = document.createElement('div');
+  if (ch === 'party' || ch === 'guild') {
+    row.className = ch === 'party' ? 'cp' : 'cg';
+    const tg = document.createElement('span'); tg.className = 'tg'; tg.textContent = ch === 'party' ? 'ปาร์ตี้' : 'กิลด์'; row.appendChild(tg);
+  }
+  const b = document.createElement('b'); b.textContent = name; row.appendChild(b); row.appendChild(document.createTextNode(text));
+  box.appendChild(row);
+  while (box.children.length > 6) box.firstChild.remove();
+  setTimeout(() => { row.style.opacity = '0'; setTimeout(() => row.remove(), 900); }, 12000);
+}
+function routeChat(from, msg) {
+  if (mp.mode !== 'host') return;
+  const ch = ['all', 'party', 'guild'].includes(msg.ch) ? msg.ch : 'all', x = cleanChat(msg.x);
+  if (!x) return;
+  const nm = nameOfAny(from), pty = partyOf(from), gd = gdOf(from);
+  const ok = id => ch === 'all' || (ch === 'party' && pty && partyOf(id) === pty) || (ch === 'guild' && gd && gdOf(id) === gd);
+  const out = { t: 'chat', ch, x, nm };
+  for (const cid of mp.conns.keys()) if (cid !== from && ok(cid)) mpSendTo(cid, out);
+  if (from !== selfId() && ok(selfId())) chatLine(ch, nm, x);
+}
+$('chatCh').addEventListener('click', e => {
+  const b = e.target.closest('[data-ch]'); if (!b) return;
+  net.chatCh = b.dataset.ch;
+  for (const x of $('chatCh').children) x.classList.toggle('on', x === b);
+  $('chatIn').placeholder = { all: 'พิมพ์ข้อความถึงทุกคนในห้อง…', party: 'พิมพ์ข้อความถึงปาร์ตี้…', guild: 'พิมพ์ข้อความถึงกิลด์…' }[net.chatCh];
+  $('chatIn').focus();
+});
+
+/* ---------- guilds: kept on the character; guild chat reaches members in the same room ---------- */
+guildAct = (a, id, n) => {
+  if (a === 'create') {
+    const name = cleanChat($('guildName') ? $('guildName').value : '').slice(0, 16);
+    if (name.length < 2) { toast('ตั้งชื่อกิลด์ก่อน', 'อย่างน้อย 2 ตัวอักษร'); return; }
+    const cs = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let gid = ''; for (let i = 0; i < 8; i++) gid += cs[Math.floor(Math.random() * cs.length)];
+    pl.guild = { id: gid, name }; toast(`ก่อตั้งกิลด์ ${name}`, 'เพื่อนในห้องกด "เข้ากิลด์" จากแท็บออนไลน์ได้เลย');
+  } else if (a === 'join') {
+    const gid = String(id).replace(/[^A-Za-z0-9]/g, '').slice(0, 12), name = cleanChat(n).slice(0, 16);
+    if (!gid || !name) return;
+    pl.guild = { id: gid, name }; toast(`เข้ากิลด์ ${name} แล้ว`, 'เลือกช่อง "กิลด์" ในแชทเพื่อคุยกับสมาชิก');
+  } else if (a === 'leave') { const o = pl.guild; pl.guild = null; if (o) toast(`ออกจากกิลด์ ${o.name} แล้ว`, ''); }
+  saveGame(); net.sendT = 0; renderPanel();
+};
+function guildHTML() {
+  const mine = pl.guild, others = new Map();
+  const mates = [];
+  for (const [id, g] of roomPlayers()) {
+    if (!g || typeof g.gd !== 'string' || !g.gd || typeof g.gn !== 'string') continue;
+    if (mine && g.gd === mine.id) mates.push(nameOfAny(id)); else if (!mine) others.set(g.gd, g.gn.slice(0, 16));
+  }
+  const body = mine
+    ? `<p class="note">รหัสกิลด์ ${esc(mine.id)} · สมาชิกที่ออนไลน์ในห้องนี้: ${mates.length ? mates.map(esc).join(', ') : 'ยังไม่มี'}</p>
+       <div class="row2"><button class="mini" data-act="guild" data-a="leave">ออกจากกิลด์</button></div>`
+    : `<div class="row2"><input id="guildName" class="gin" maxlength="16" placeholder="ชื่อกิลด์" aria-label="ชื่อกิลด์"><button class="mini gold" data-act="guild" data-a="create">สร้างกิลด์</button></div>
+       ${others.size ? `<div class="row2">${[...others].map(([gid, gn]) => `<button class="mini" data-act="guild" data-a="join" data-id="${esc(gid)}" data-n="${esc(gn)}">เข้ากิลด์ ${esc(gn)}</button>`).join('')}</div>` : ''}`;
+  return `<section class="sec"><h3>กิลด์<span>${mine ? esc(mine.name) : 'ยังไม่มีกิลด์'}</span></h3>${body}
+    <p class="note">กิลด์จำไว้กับตัวละคร เล่นครั้งหน้าก็ยังอยู่กิลด์เดิม ชื่อกิลด์ขึ้นใต้ชื่อของคุณ แชทช่อง "กิลด์" ส่งถึงสมาชิกกิลด์ที่อยู่ในห้องออนไลน์เดียวกัน</p></section>`;
+}
+
+/* ---------- voice: a WebRTC audio mesh between players in the same voice group
+   (your party, or everyone without a party) ---------- */
+const vc = { on: false, mic: true, real: false, busy: false, stream: null, ctx: null, calls: new Map(), audios: new Map() };
+const vcGroup = id => partyOf(id) || '-';
+function vcSameGroup(id) { return id !== selfId() && vcGroup(id) === vcGroup(selfId()); }
+function vcPeers() { const out = []; for (const [id, g] of roomPlayers()) if (g && num(g.vc) > 0 && vcSameGroup(id)) out.push(id); return out; }
+async function vcJoin() {
+  if (vc.on || vc.busy) return;
+  if (mp.mode === 'solo' || !mp.peer) { toast('ต้องอยู่ในห้องออนไลน์ก่อน', 'สร้างห้องหรือเข้าห้องเพื่อนจากเมนูหลัก'); return; }
+  vc.busy = true;
+  try {
+    vc.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+    vc.real = true;
+  } catch (_) {
+    vc.real = false;
+    try { vc.ctx = vc.ctx || new (window.AudioContext || window.webkitAudioContext)(); vc.stream = vc.ctx.createMediaStreamDestination().stream; } catch (__) { vc.stream = new MediaStream(); }
+    toast('ใช้ไมค์ไม่ได้', 'อนุญาตไมค์ให้เว็บนี้ในเบราว์เซอร์ถ้าอยากพูด ตอนนี้ฟังเพื่อนได้อย่างเดียว');
+  }
+  vc.busy = false;
+  if (mp.mode === 'solo') { vc.stream.getTracks().forEach(t => t.stop()); vc.stream = null; return; }
+  vc.on = true; vc.mic = vc.real; vcApplyMic(); net.sendT = 0; vcSync(); vcUi();
+  if (vc.real) toast('เข้าห้องเสียงแล้ว', partyOf(selfId()) ? 'คุยกับสมาชิกปาร์ตี้ · แตะปุ่มไมค์ด้านซ้ายเพื่อปิด/เปิดเสียงพูด' : 'คุยกับทุกคนในห้องที่ไม่มีปาร์ตี้ · แตะปุ่มไมค์ด้านซ้ายเพื่อปิด/เปิด');
+}
+function vcLeave() {
+  for (const id of [...vc.calls.keys()]) vcDrop(id);
+  if (vc.stream) vc.stream.getTracks().forEach(t => t.stop());
+  vc.stream = null; vc.on = false; vc.real = false; net.sendT = 0; vcUi();
+}
+function vcApplyMic() { if (vc.stream) vc.stream.getAudioTracks().forEach(t => { t.enabled = vc.mic; }); }
+function vcToggleMic() {
+  if (!vc.on) return;
+  if (!vc.real) { toast('ใช้ไมค์ไม่ได้', 'อนุญาตไมค์ในเบราว์เซอร์ แล้วออกและเข้าห้องเสียงใหม่'); return; }
+  vc.mic = !vc.mic; vcApplyMic(); net.sendT = 0; vcUi();
+}
+function vcAttach(call) {
+  const old = vc.calls.get(call.peer);
+  if (old && old !== call) { try { old.close(); } catch (_) { /* ignore */ } }
+  call._t = performance.now(); vc.calls.set(call.peer, call);
+  call.on('stream', rs => {
+    call._got = true;
+    let a = vc.audios.get(call.peer);
+    if (!a) { a = document.createElement('audio'); a.autoplay = true; a.setAttribute('playsinline', ''); a.hidden = true; document.body.appendChild(a); vc.audios.set(call.peer, a); }
+    a.srcObject = rs; const p = a.play(); if (p && p.catch) p.catch(() => { /* waits for a tap */ });
+  });
+  const end = () => { if (vc.calls.get(call.peer) === call) vcDrop(call.peer); };
+  call.on('close', end); call.on('error', end);
+}
+function vcDrop(id) {
+  const c = vc.calls.get(id); vc.calls.delete(id);
+  try { if (c) c.close(); } catch (_) { /* ignore */ }
+  const a = vc.audios.get(id); if (a) { a.srcObject = null; a.remove(); vc.audios.delete(id); }
+}
+function vcIncoming(call) {
+  if (!vc.on || !vc.stream || !vcSameGroup(call.peer)) { try { call.close(); } catch (_) { /* ignore */ } return; }
+  call.answer(vc.stream); vcAttach(call);
+}
+function vcSync() {
+  if (!vc.on) return;
+  if (mp.mode === 'solo' || !mp.peer) { vcLeave(); return; }
+  const want = vcPeers(), me = selfId(), now = performance.now();
+  for (const [id, c] of [...vc.calls]) if (!want.includes(id) || (!c._got && now - c._t > 12000)) vcDrop(id);
+  for (const id of want) if (!vc.calls.has(id) && me < id) { try { const c = mp.peer.call(id, vc.stream); if (c) vcAttach(c); } catch (_) { /* retry next tick */ } }
+}
+function vcUi() {
+  const b = $('bVoice');
+  b.hidden = !vc.on || state === 'menu';
+  b.classList.toggle('muted', !vc.mic); b.setAttribute('aria-pressed', String(vc.mic));
+  b.setAttribute('aria-label', vc.mic ? 'ปิดไมค์' : 'เปิดไมค์');
+  if (state === 'panel' && ptab === 'online') renderPanel();
+}
+$('bVoice').addEventListener('click', () => { audio(); vcToggleMic(); for (const a of vc.audios.values()) { const p = a.play(); if (p && p.catch) p.catch(() => {}); } });
+setInterval(() => { try { vcSync(); if (vc.on) $('bVoice').hidden = state === 'menu'; } catch (_) { /* keep ticking */ } }, 1500);
+function voiceHTML() {
+  if (mp.mode === 'solo') return '';
+  const inParty = !!partyOf(selfId()), list = [];
+  for (const [id, g] of roomPlayers()) if (g && num(g.vc) > 0 && vcSameGroup(id)) list.push(`${esc(nameOfAny(id))} (${num(g.vc) === 2 ? 'เปิดไมค์' : 'ปิดไมค์'})`);
+  const btns = vc.on
+    ? `<button class="mini ${vc.mic ? '' : 'gold'}" data-act="pty" data-a="vcmic">${vc.mic ? 'ปิดไมค์' : 'เปิดไมค์'}</button><button class="mini" data-act="pty" data-a="vcleave">ออกจากห้องเสียง</button>`
+    : `<button class="mini gold" data-act="pty" data-a="vcjoin">เข้าห้องเสียง</button>`;
+  return `<section class="sec"><h3>พูดคุยด้วยเสียง<span>${vc.on ? (vc.real ? (vc.mic ? 'กำลังเปิดไมค์' : 'ปิดไมค์อยู่') : 'ฟังอย่างเดียว') : 'ยังไม่ได้เข้า'}</span></h3>
+    <div class="vcrow">${btns}</div>
+    <p class="note">${inParty ? 'คุณอยู่ในปาร์ตี้ จะได้ยินและคุยกับสมาชิกปาร์ตี้ที่เข้าห้องเสียง' : 'ยังไม่มีปาร์ตี้ จะคุยกับทุกคนในห้องที่ยังไม่มีปาร์ตี้และเข้าห้องเสียง'} · ในห้องเสียงตอนนี้: ${list.length ? list.join(', ') : 'ยังไม่มีใคร'}</p>
+    <p class="note">ครั้งแรกเบราว์เซอร์จะถามสิทธิ์ใช้ไมค์ ให้กดอนุญาต ใส่หูฟังจะไม่มีเสียงสะท้อน ปุ่มไมค์จะขึ้นที่ขอบจอซ้ายระหว่างเล่น</p></section>`;
+}
 /* boot */
 calcStats();
 loadMap(0);
