@@ -3453,7 +3453,7 @@ function removeEnemy(e) {
   const i = enemies.indexOf(e); if (i >= 0) enemies.splice(i, 1);
   if (e.bar) e.bar.remove();
   if (e.mirror) mp.mirrors.delete(e.id);
-  if (e === boss && mp.mode === 'client') { boss = null; bossAlive = false; beacon.visible = false; curZone = null; }
+  if (e === boss && isMirror()) { boss = null; bossAlive = false; beacon.visible = false; curZone = null; }
   const g = e.g, s0 = g.scale.x;
   addEffect(null, 0.25, k => { g.scale.setScalar(Math.max(0.001, (1 - k) * s0)); if (k >= 1) scene.remove(g); });
 }
@@ -3478,7 +3478,7 @@ function spawnRandom() {
   }
 }
 function spawnBoss() {
-  if (mp.mode === 'client') { mpSend({ t: 'needBoss' }); return; }
+  if (isMirror()) { mpSend({ t: 'needBoss' }); return; }
   if (bossAlive || dg.on) return;
   boss = spawnEnemy(MAP.boss, RUINS.x, RUINS.z, bossLevel(maxPlayerLevel())); bossAlive = true; beacon.visible = true;
   bossGlow(boss, 1);
@@ -3880,7 +3880,7 @@ function damageEnemy(e, amt, forceCrit = false, kx = 0, kz = 0, slow = 0) {
   if (!e.alive) return;
   const crit = forceCrit || Math.random() < S.crit || ambush();
   const dmg = Math.max(1, Math.round(amt * dealMul(e) * (crit ? S.critDmg : 1) * rnd(0.9, 1.1))); onDealt(dmg);
-  if (mp.mode === 'client') {
+  if (isMirror()) {
     mpSend({ t: 'hit', id: e.id, d: dmg, kx: r2(kx), kz: r2(kz), sl: slow });
     e.pop = 1;
     floatText(e.x, e.y + (e.boss ? 4.4 : e.barY + 0.2), e.z, String(dmg), crit ? 'crit' : '');
@@ -4009,7 +4009,7 @@ function respawn() {
   const wasDg = dg.on, lost = pl.pvpDeath || wasDg ? 0 : Math.floor(pl.gold * 0.25); pl.gold -= lost; pl.pvpDeath = false;
   pl.dead = false; pl.hp = S.maxHp; pl.mp = S.maxMp; pl.x = 0; pl.z = 3; pl.invuln = 2;
   model.body.rotation.x = 0; model.body.position.y = 0;
-  if (mp.mode === 'solo') {
+  if (mp.mode === 'solo' || mp.away) {
     for (const e of [...enemies]) { if (!e.boss) { removeEnemy(e); } }
     if (boss) { boss.hp = boss.maxHp; boss.x = RUINS.x; boss.z = RUINS.z; boss.state = 'chase'; boss.enraged = false; }
   }
@@ -4951,6 +4951,7 @@ panel.addEventListener('click', e => { if (e.target === panel) closePanel(); });
 const mapOpen = m => pl.level >= m.min;
 let travelLock = () => '';
 let partyAct = () => {};
+let onTravel = id => {};
 const mapMons = m => [...new Set(m.bands.flatMap(b => b.kinds.map(k => k[0])))].map(k => DEF[k].name).join(' · ');
 function loadMap(id) {
   const m = MAPS[id] || MAPS[0];
@@ -4964,7 +4965,7 @@ function arriveMap() {
   if (MAP.id === 0 && !bossDefeated) { if (QUESTS[Q.stage]?.kind === 'boss') spawnBoss(); }
   else if (wait > 0) bossRespawnT = wait;
   else spawnBoss();
-  if (mp.mode !== 'client') for (let i = 0; i < 4; i++) spawnRandom();
+  if (!isMirror()) for (let i = 0; i < 4; i++) spawnRandom();
 }
 function travelTo(id) {
   const m = MAPS[id];
@@ -4973,6 +4974,7 @@ function travelTo(id) {
   if (!mapOpen(m)) { toast(`${m.name} ยังไม่ปลดล็อก`, `ต้องการเลเวล ${m.min}`); SFX.deny(); return; }
   if (pl.dead) return;
   if (dg.on) dgEnd();
+  onTravel(m.id);
   if (state === 'panel') closePanel();
   clearWorld(); loadMap(m.id);
   Object.assign(pl, { x: 0, z: 3, facing: Math.PI, invuln: 1.5, dashT: 0 });
@@ -5128,7 +5130,7 @@ function enterDungeon(F) {
   F = clamp(Math.round(num(F, 1)), 1, dgStartMax());
   if (state === 'panel') closePanel();
   if (!dg.on) { dg.ret = pl.map; dg.bd = bossDefeated; }
-  dgEnd(); clearWorld(); loadMap(DG_ID); dg.on = true; dg.theme = -1;
+  onTravel(DG_ID); dgEnd(); clearWorld(); loadMap(DG_ID); dg.on = true; dg.theme = -1;
   Object.assign(pl, { x: 0, z: 13, facing: Math.PI, invuln: 2, dashT: 0 });
   camera.position.set(pl.x + camOffset.x, camOffset.y, pl.z + camOffset.z);
   pillarFx(pl.x, pl.z, hdr(1.8, 0.5, 2.8), 1.2, 7, 1.0); SFX.quest();
@@ -5215,6 +5217,7 @@ function exitDungeon(why = '') {
   const F = dg.floor, ret = dg.ret;
   dgEnd();
   if (state === 'panel') closePanel();
+  onTravel(MAPS[ret] && !MAPS[ret].hidden ? ret : 0);
   clearWorld(); loadMap(MAPS[ret] && !MAPS[ret].hidden ? ret : 0);
   Object.assign(pl, { x: 0, z: 3, facing: Math.PI, invuln: 1.5, dashT: 0 });
   camera.position.set(pl.x + camOffset.x, camOffset.y, pl.z + camOffset.z);
@@ -5751,7 +5754,7 @@ function updateBoss(e, dt, dx, dz, dist, tg) {
   e.y = DEF[e.kind].hover ? 0.5 + Math.sin(e.t * 2) * 0.15 : 0;
 }
 function updateEnemies(dt) {
-  if (mp.mode === 'client') { updateMirrors(dt); return; }
+  if (isMirror()) { updateMirrors(dt); return; }
   const tgs = enemyTargets();
   for (let i = enemies.length - 1; i >= 0; i--) {
     const e = enemies[i];
@@ -5857,7 +5860,7 @@ function animateChar(dt, t, ch = model, st = pl) {
 function guard(fn, dt) { try { fn(dt); } catch (err) { if (guard.n++ < 3) console.warn(err); } }
 guard.n = 0;
 function worldUpdate(dt) {
-  if (mp.mode !== 'client') {
+  if (!isMirror()) {
     if (!bossAlive && bossDefeated && bossRespawnT > 0) {
       bossRespawnT -= dt;
       if (bossRespawnT <= 0) {
@@ -6028,7 +6031,7 @@ function refreshNames() {
 }
 function updateNetChip() {
   $('net').classList.toggle('live', mp.mode !== 'solo');
-  $('netTxt').textContent = mp.mode === 'solo' ? 'เล่นคนเดียว · แตะเพื่อดูวิธีเล่นออนไลน์' : `ห้อง ${mp.code} · ${net.remotes.size + 1} คน${mp.mode === 'host' ? ' · คุณเป็นเจ้าห้อง' : ''}`;
+  $('netTxt').textContent = mp.mode === 'solo' ? 'เล่นคนเดียว · แตะเพื่อดูวิธีเล่นออนไลน์' : `ห้อง ${mp.code} · ${mpRoomCount()} คน${net.remotes.size + 1 < mpRoomCount() ? ` (แมพนี้ ${net.remotes.size + 1})` : ''}${mp.mode === 'host' ? ' · คุณเป็นเจ้าห้อง' : ''}`;
 }
 function makePlate() {
   const el = document.createElement('div'); el.className = 'pplate'; el.hidden = true;
@@ -6234,6 +6237,8 @@ function togglePvp() {
 }
 function onlineHTML() {
   const list = [...net.remotes.values()].filter(r => r.g);
+  const all = mp.mode === 'host' ? [...mp.players] : Object.entries(mp.roomP).filter(([id]) => id !== selfId());
+  const far = all.filter(([id, g]) => g && typeof g === 'object' && CLASSES[g.c] && !net.remotes.has(id));
   const row = (c, name, tag, a, b) => `<div class="prow" style="--c:${c}"><b>${esc(name)}</b><span class="tag">${tag}</span><small>${esc(a)}</small><small>${esc(b)}</small></div>`;
   const head = mp.mode === 'solo'
     ? `<p class="note">ตอนนี้เล่นคนเดียวอยู่ กด "กลับเมนู" จากปุ่มพักเกม แล้วเลือก "สร้างห้อง" หรือกรอกรหัสห้องของเพื่อนเพื่อเล่นด้วยกัน</p>`
@@ -6241,12 +6246,13 @@ function onlineHTML() {
         <b style="font-family:var(--f-display);font-size:30px;letter-spacing:.22em;color:var(--gold)">${esc(mp.code)}</b>
         <div class="row2"><button class="mini gold" data-act="copylink">คัดลอกลิงก์ชวนเพื่อน</button><button class="mini" data-act="copycode">คัดลอกรหัส</button></div>
         <span class="note" id="copyNote"></span></div>`;
-  return `<section class="sec"><h3>ห้องออนไลน์<span>${mp.mode === 'solo' ? 'เล่นคนเดียว' : (list.length + 1) + ' / 6 คน'}</span></h3>${head}
+  return `<section class="sec"><h3>ห้องออนไลน์<span>${mp.mode === 'solo' ? 'เล่นคนเดียว' : mpRoomCount() + ' / 6 คน'}</span></h3>${head}
     ${row(PAL[pl.cls].ui, (net.myName || 'คุณ') + ' (คุณ)', net.pvp ? 'PvP' : '', `Lv ${pl.level} ${CLASSES[pl.cls].th} · CP ${S.cp}`, `ชนะ PvP ${pl.pvpKills || 0} ครั้ง`)}
-    ${list.map(r => row(PAL[r.cls].ui, remoteName(r), r.g.pvp ? 'PvP' : '', `Lv ${Math.round(num(r.g.l, 1))} ${CLASSES[r.cls].th} · CP ${Math.round(num(r.g.cp))}`, `${typeof r.g.zn === 'string' ? r.g.zn.slice(0, 30) : ''} · ชนะ PvP ${Math.round(num(r.g.pk))} ครั้ง`)).join('')}</section>
+    ${list.map(r => row(PAL[r.cls].ui, remoteName(r), r.g.pvp ? 'PvP' : '', `Lv ${Math.round(num(r.g.l, 1))} ${CLASSES[r.cls].th} · CP ${Math.round(num(r.g.cp))}`, `${typeof r.g.zn === 'string' ? r.g.zn.slice(0, 30) : ''} · ชนะ PvP ${Math.round(num(r.g.pk))} ครั้ง`)).join('')}
+    ${far.map(([id, g]) => { const m = MAPS[Math.round(num(g.mp))], ok = m && !m.hidden && mapOpen(m); return `<div class="prow" style="--c:${PAL[g.c].ui}"><b>${esc(typeof g.nm === 'string' && g.nm.trim() ? g.nm.trim().slice(0, 16) : CLASSES[g.c].th)}</b><span class="tag">${m ? (m.hidden ? 'หอคอย' : 'แมพอื่น') : ''}</span><small>${esc(`Lv ${Math.round(num(g.l, 1))} ${CLASSES[g.c].th} · อยู่ที่${m ? m.name : '?'}`)}</small><small>${ok ? `<button class="mini gold" data-act="travel" data-m="${m.id}">ไปหา</button>` : m && m.hidden ? 'กำลังลุยหอคอย' : m ? 'ต้อง Lv ' + m.min : ''}</small></div>`; }).join('')}</section>
   ${partyHTML()}
   <section class="sec"><h3>เล่นด้วยกัน</h3>
-    <p class="note">มอนสเตอร์และบอสประจำแมพเป็นตัวเดียวกันสำหรับทุกคนในห้อง ใครช่วยตีจะได้ EXP ตั๋วสุ่ม และของดรอปของตัวเองแยกกัน ไม่ต้องแย่งกันเก็บ เจ้าห้องเป็นคนเลือกแมพและพาเข้าหอคอยอเวจี เพื่อนในห้องจะย้ายตามไปอัตโนมัติ ในหอคอยมอนจะแกร่งขึ้นตามจำนวนคน ตายแล้วฟื้นในหอคอยต่อได้ และทุกคนได้รางวัลชั้นของตัวเอง</p></section>
+    <p class="note">มอนสเตอร์และบอสประจำแมพเป็นตัวเดียวกันสำหรับทุกคนในห้อง ใครช่วยตีจะได้ EXP ตั๋วสุ่ม และของดรอปของตัวเองแยกกัน ไม่ต้องแย่งกันเก็บ ทุกคนไปแมพไหนก็ได้อย่างอิสระ คนที่อยู่แมพเดียวกับเจ้าห้องจะเจอมอนชุดเดียวกัน ส่วนแมพอื่นแต่ละคนมีมอนของตัวเอง ถ้าเจ้าห้องเข้าหอคอยอเวจี คนที่อยู่แมพเดียวกับเจ้าห้องจะเข้าตามไปด้วยกัน ในหอคอยมอนจะแกร่งขึ้นตามจำนวนคน ตายแล้วฟื้นในหอคอยต่อได้ และทุกคนได้รางวัลชั้นของตัวเอง</p></section>
   <section class="sec"><h3>กติกา PvP</h3>
     <p class="note">กดปุ่มดาบไขว้ (หรือ V) เพื่อเปิด PvP ผู้เล่นที่เปิด PvP ทั้งสองฝ่ายเท่านั้นจึงโจมตีกันได้ ศาลเจ้ากลางป่าเป็นเขตปลอดภัย ดาเมจระหว่างผู้เล่นเหลือประมาณ 45% แพ้ PvP ไม่เสียทอง และปิด PvP ได้เมื่อไม่ได้ถูกโจมตีมา 5 วินาที</p></section>`;
 }
@@ -6257,7 +6263,10 @@ function onlineHTML() {
    ===================================================================== */
 const KINDS = Object.keys(DEF);
 const PEER_PREFIX = 'emerald-legends-v1-';
-const mp = { mode: 'solo', peer: null, conns: new Map(), host: null, code: '', pendingCode: '', status: '', players: new Map(), enemySeq: 0, mirrors: new Map(), joining: false, party: new Map(), lootRR: new Map() };
+const mp = { mode: 'solo', peer: null, conns: new Map(), host: null, code: '', pendingCode: '', status: '', players: new Map(), enemySeq: 0, mirrors: new Map(), joining: false, party: new Map(), lootRR: new Map(), away: false, hostMap: -1, synced: false, roomP: {} };
+/* a client mirrors the host's monsters only while on the host's map; anywhere else it runs its own world */
+const isMirror = () => mp.mode === 'client' && !mp.away;
+const mpRoomCount = () => mp.mode === 'host' ? mp.players.size + 1 : mp.mode === 'client' ? Math.max(1, Object.keys(mp.roomP).length) : 1;
 try { net.myName = (localStorage.getItem('emerald-legends-name') || '').slice(0, 16); } catch (_) { /* storage blocked */ }
 { const h = location.hash.match(/^#join-([A-Za-z0-9]{5})$/); if (h) mp.pendingCode = h[1].toUpperCase(); }
 const selfId = () => (mp.mode !== 'solo' && mp.peer && mp.peer.id) || 'me';
@@ -6333,7 +6342,11 @@ function hostOnData(conn, m) {
   const id = conn.peer;
   if (m.t === 'st') {
     const g = m.g;
-    if (g && typeof g === 'object' && CLASSES[g.c]) { const fresh = !net.remotes.has(id); mp.players.set(id, g); applyRemote({ peer: id, by: null }, g); if (fresh) updateNetChip(); }
+    if (g && typeof g === 'object' && CLASSES[g.c]) {
+      const fresh = !mp.players.has(id); mp.players.set(id, g);
+      if (Math.round(num(g.mp, pl.map)) === pl.map) applyRemote({ peer: id, by: null }, g); else removeRemote(id);
+      if (fresh) { updateNetChip(); if (state === 'panel' && ptab === 'online') renderPanel(); }
+    }
     else { mp.players.delete(id); removeRemote(id); updateNetChip(); }
   } else if (m.t === 'hit') {
     const e = enemies.find(x => x.id === num(m.id) && x.alive);
@@ -6371,15 +6384,23 @@ function clientOnData(m) {
   if (!m || typeof m !== 'object') return;
   if (m.t === 's') {
     const mi = Math.round(num(m.m, -1));
-    if (state !== 'menu' && MAPS[mi] && mi !== pl.map) followMap(mi);
+    mp.hostMap = mi;
+    if (state !== 'menu' && MAPS[mi]) {
+      if (!mp.synced) { mp.synced = true; mp.away = false; if (mi !== pl.map) followMap(mi); }
+      else if (!mp.away && mi !== pl.map) { if (MAPS[mi].dungeon || dg.on) followMap(mi); else goAway(); }
+      else if (mp.away && mi === pl.map && !dg.on) rejoinHost();
+    }
     const p = m.p && typeof m.p === 'object' ? m.p : {};
+    const before = Object.keys(mp.roomP).length; mp.roomP = p;
+    if (Object.keys(p).length !== before && state === 'panel' && ptab === 'online') renderPanel();
     for (const id of Object.keys(p)) {
       if (id === selfId()) continue;
       const g = p[id];
-      if (!g || typeof g !== 'object' || !CLASSES[g.c]) { removeRemote(id); continue; }
+      if (!g || typeof g !== 'object' || !CLASSES[g.c] || Math.round(num(g.mp, pl.map)) !== pl.map) { removeRemote(id); continue; }
       applyRemote({ peer: id, by: null }, g);
     }
-    for (const id of [...net.remotes.keys()]) if (!Object.prototype.hasOwnProperty.call(p, id)) { const r = net.remotes.get(id); chatLog(null, `${remoteName(r)} ออกจากป่า`); removeRemote(id); }
+    for (const id of [...net.remotes.keys()]) if (!Object.prototype.hasOwnProperty.call(p, id)) { const r = net.remotes.get(id); chatLog(null, `${remoteName(r)} ออกจากห้อง`); removeRemote(id); }
+    if (mp.away) { updateNetChip(); return; }
     applyEnemySnap(m.e);
     if (m.py && typeof m.py === 'object') {
       const before = JSON.stringify([...mp.party]);
@@ -6390,7 +6411,7 @@ function clientOnData(m) {
     if (dg.on && df && df !== dg.floor) { dg.floor = df; curZone = null; const ti = dgThemeOf(df); if (ti !== dg.theme) { applyDgTheme(ti); toast(`${DG_THEMES[ti].name} · ชั้น ${df}`, 'เจ้าห้องพาลุยต่อ'); } }
     updateNetChip();
   } else if (m.t === 'hurt') hurtPlayer(clamp(num(m.d), 0, 1e5), !!m.m);
-  else if (m.t === 'dgclr') { if (dg.on) dgRewards(clamp(Math.round(num(m.f)), 1, DG_MAX)); }
+  else if (m.t === 'dgclr') { if (dg.on && !mp.away) dgRewards(clamp(Math.round(num(m.f)), 1, DG_MAX)); }
   else if (m.t === 'kill') {
     const kind = KINDS.includes(m.kind) ? m.kind : 'slime';
     const info = {
@@ -6459,7 +6480,7 @@ function mpJoin(raw) {
     const conn = peer.connect(PEER_PREFIX + code, { reliable: true, serialization: 'json' });
     conn.on('open', () => {
       clearTimeout(timer);
-      mp.joining = false; mp.peer = peer; mp.host = conn; mp.mode = 'client'; mp.code = code; mp.status = ''; net.myPeer = peer.id;
+      mp.joining = false; mp.peer = peer; mp.host = conn; mp.mode = 'client'; mp.code = code; mp.status = ''; net.myPeer = peer.id; mp.away = false; mp.synced = false; mp.hostMap = -1; mp.roomP = {};
       startGame(loadSave());
       toast(`เข้าห้อง ${code} แล้ว`, 'มอนสเตอร์และบอสในห้องนี้เป็นตัวเดียวกับของเพื่อน');
       updateNetChip();
@@ -6477,6 +6498,17 @@ function dropShared() {
   bossAlive = false; boss = null; beacon.visible = false;
   for (const id of [...net.remotes.keys()]) removeRemote(id);
 }
+/* the host moved on: keep playing this map with a world of your own */
+function goAway() {
+  mp.away = true; dropShared(); arriveMap(); updateNetChip();
+  toast('เจ้าห้องไปแมพอื่นแล้ว', 'คุณเล่นแมพนี้ต่อได้ มอนสเตอร์แมพนี้เป็นของคุณเอง กดแผนที่เพื่อตามไปได้ทุกเมื่อ');
+}
+/* back on the host's map: drop the local monsters and share the host's again */
+function rejoinHost() {
+  dropShared(); mp.away = false; updateNetChip();
+  toast('อยู่แมพเดียวกับเจ้าห้องแล้ว', 'มอนสเตอร์และบอสในแมพนี้เป็นตัวเดียวกับเพื่อน');
+}
+onTravel = id => { if (mp.mode !== 'client') return; dropShared(); mp.away = id !== mp.hostMap; };
 function followMap(id) {
   if (state === 'panel') closePanel();
   const toDg = !!(MAPS[id] && MAPS[id].dungeon);
@@ -6489,9 +6521,9 @@ function followMap(id) {
   ringFx(pl.x, pl.z, hdr(...MAP.beam), 0.3, 4, 0.8);
   toast(`เจ้าห้องพาไป${MAP.name}`, `Lv ${MAP.min}–${MAP.max} · บอส ${DEF[MAP.boss].name}`);
 }
-dungeonLock = () => mp.mode === 'client' ? 'คุณอยู่ในห้องของเพื่อน เจ้าห้องเป็นคนพาทุกคนเข้าหอคอย บอกเจ้าห้องให้กดเริ่มชั้นในแท็บแผนที่' : '';
-dgDriver = () => mp.mode !== 'client';
-dgStay = () => mp.mode !== 'solo';
+dungeonLock = () => isMirror() && dg.on ? 'กำลังลุยหอคอยกับเจ้าห้องอยู่ กดออกจากหอคอยก่อนถ้าจะเริ่มรอบของตัวเอง' : '';
+dgDriver = () => !isMirror();
+dgStay = () => mp.mode === 'host' || isMirror();
 dgPartyMul = () => 1 + 0.6 * (mpPlayerCount() - 1);
 dgClearNet = F => mpBroadcast({ t: 'dgclr', f: F });
 partyAct = (a, id) => {
@@ -6499,14 +6531,14 @@ partyAct = (a, id) => {
   if (mp.mode === 'client') mpSend({ t: 'pty', a, id }); else partyApply(selfId(), a, id);
   if (mp.mode === 'host') renderPanel();
 };
-travelLock = () => mp.mode === 'client' ? 'คุณอยู่ในห้องของเพื่อน เจ้าห้องเป็นคนเลือกแมพ และทุกคนในห้องจะย้ายตามไปด้วยกัน' : '';
+travelLock = () => '';
 statusHook = (e, o, x, z) => {
   if (mp.mode !== 'client' || !e.mirror) return;
   mpSend({ t: 'sts', id: e.id, x: r2(x), z: r2(z), s: [o.stun || 0, o.root || 0, o.brk || 0, o.dot ? Math.round(o.dot[0]) : 0, o.dot ? o.dot[1] : 0, o.pull || 0, o.slow || 0] });
 };
 bossNet = (n, a) => mpBroadcast({ t: 'fx', k: 'bfx', n, a });
 bossHitArea = function (x, z, r, dmg, mag = true, hit = null) {
-  if (mp.mode === 'client') return;
+  if (isMirror()) return;
   for (const t of enemyTargets()) {
     if (t.dead || (hit && hit.has(t.id))) continue;
     if (Math.hypot(t.x - x, t.z - z) < r) { if (hit) hit.add(t.id); hitTarget(t, dmg, mag); }
@@ -6514,7 +6546,8 @@ bossHitArea = function (x, z, r, dmg, mag = true, hit = null) {
 };
 /* ---------- parties: the host keeps who is in which party (member -> leader) ---------- */
 const partyOf = id => mp.party.get(id) || '';
-const inRoom = id => id === selfId() || net.remotes.has(id);
+const inRoom = id => id === selfId() || net.remotes.has(id) || mp.players.has(id) || Object.prototype.hasOwnProperty.call(mp.roomP, id);
+const sameMap = id => id === selfId() || net.remotes.has(id);
 function partyMembers(L) { return [...mp.party].filter(([m, l]) => l === L && inRoom(m)).map(([m]) => m); }
 function partyApply(who, a, id) {
   if (mp.mode !== 'host') return;
@@ -6532,11 +6565,11 @@ function partyApply(who, a, id) {
    and item drops go round-robin between party members so loot is split evenly */
 function partyShare(e) {
   const hit = [...(e.hitBy || [])], c = new Set(hit), xm = {}, gm = {}, dm = {}, lt = [];
-  if (mp.mode === 'solo') return { c: [selfId()], xm, gm, dm, lt: [selfId()] };
+  if (mp.mode === 'solo' || mp.away) return { c: [selfId()], xm, gm, dm, lt: [selfId()] };
   const done = new Set();
   for (const id of hit) {
     const L = partyOf(id); if (!L || done.has(L)) continue; done.add(L);
-    const mem = partyMembers(L), n = mem.length; if (n < 2) continue;
+    const mem = partyMembers(L).filter(sameMap), n = mem.length; if (n < 2) continue;
     for (const m of mem) { c.add(m); xm[m] = 1 + 0.1 * (n - 1); gm[m] = 1; dm[m] = 1 + 0.5 * (n - 1); }
     const k = mp.lootRR.get(L) || 0; mp.lootRR.set(L, k + 1); lt.push(mem[k % n]);
   }
@@ -6545,7 +6578,7 @@ function partyShare(e) {
 }
 function partyHTML() {
   if (mp.mode === 'solo') return '';
-  const me = selfId(), mine = partyOf(me), nm = id => id === me ? (net.myName || 'คุณ') + ' (คุณ)' : net.remotes.has(id) ? remoteName(net.remotes.get(id)) : 'ผู้เล่น';
+  const me = selfId(), mine = partyOf(me), nm = id => id === me ? (net.myName || 'คุณ') + ' (คุณ)' : net.remotes.has(id) ? remoteName(net.remotes.get(id)) : (() => { const g = mp.mode === 'host' ? mp.players.get(id) : mp.roomP[id]; return g && typeof g.nm === 'string' && g.nm.trim() ? g.nm.trim().slice(0, 16) : 'ผู้เล่น'; })();
   const leaders = [...new Set([...mp.party.values()])].filter(L => L !== mine && inRoom(L));
   const body = mine
     ? `<div class="pets">${partyMembers(mine).map(id => `<div class="petrow"><div><b>${esc(nm(id))}</b><small>${id === mine ? 'หัวหน้าปาร์ตี้' : 'สมาชิก'}</small></div></div>`).join('')}</div>
@@ -6557,7 +6590,7 @@ function partyHTML() {
 function hostLost() {
   if (mp.mode !== 'client') return;
   const p = mp.peer;
-  mp.host = null; mp.peer = null; mp.mode = 'solo'; mp.code = '';
+  mp.host = null; mp.peer = null; mp.mode = 'solo'; mp.code = ''; mp.away = false; mp.synced = false; mp.roomP = {};
   try { if (p) p.destroy(); } catch (_) { /* ignore */ }
   mp.party.clear(); if (dg.on) { exitDungeon(); }
   dropShared();
@@ -6570,7 +6603,7 @@ function mpLeave() {
   try { if (mp.host) mp.host.close(); } catch (_) { /* ignore */ }
   for (const c of mp.conns.values()) { try { c.close(); } catch (_) { /* ignore */ } }
   try { if (mp.peer) mp.peer.destroy(); } catch (_) { /* ignore */ }
-  mp.conns.clear(); mp.players.clear(); mp.party.clear(); mp.host = null; mp.peer = null; mp.mode = 'solo'; mp.code = '';
+  mp.conns.clear(); mp.players.clear(); mp.party.clear(); mp.host = null; mp.peer = null; mp.mode = 'solo'; mp.code = ''; mp.away = false; mp.synced = false; mp.roomP = {};
   if (wasClient) dropShared(); else for (const id of [...net.remotes.keys()]) removeRemote(id);
   updateNetChip();
 }
