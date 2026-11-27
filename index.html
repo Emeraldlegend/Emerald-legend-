@@ -116,6 +116,10 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
 #bMana{width:44px;height:44px;right:200px;bottom:138px;color:#7ac8ff}
 #bMana .n{background:#2a6ad8}
 #bMount{width:42px;height:42px;right:128px;bottom:168px;color:#7dffb8}#bMount[hidden]{display:none}
+.aued{display:grid;gap:4px;margin-top:6px}.aued>span{font-size:11px;color:var(--muted)}
+.auswrow{display:flex;flex-wrap:wrap;gap:5px}
+.ausw{width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.18);padding:0;cursor:pointer;color:#fff;font-size:11px;line-height:1}
+.ausw.none{background:#1a1622}.ausw.on{border-color:#fff;box-shadow:0 0 0 2px var(--panel),0 0 10px rgba(255,255,255,.6)}
 #bMount.on{border-color:#7dffb8;box-shadow:0 0 14px -4px #7dffb8}
 .mtag{font-style:normal;font-size:10px;padding:1px 6px;border-radius:8px;background:rgba(125,255,184,.18);color:#7dffb8}
 
@@ -390,6 +394,7 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
   background:radial-gradient(circle at 85% 30%,rgba(242,195,91,.35),transparent 45%),radial-gradient(circle at 10% 100%,rgba(51,230,160,.25),transparent 50%),linear-gradient(135deg,#123326,#0a1712)}
 .banner.pet{background:radial-gradient(circle at 85% 30%,rgba(255,170,60,.4),transparent 45%),radial-gradient(circle at 10% 100%,rgba(199,125,255,.28),transparent 50%),linear-gradient(135deg,#2a1a33,#100a14)}
 .banner.mount{background:radial-gradient(circle at 85% 30%,rgba(125,255,184,.38),transparent 45%),radial-gradient(circle at 10% 100%,rgba(199,125,255,.28),transparent 50%),linear-gradient(135deg,#2a1a33,#100a14)}
+.banner.aura{background:radial-gradient(circle at 85% 30%,rgba(255,150,60,.4),transparent 45%),radial-gradient(circle at 10% 100%,rgba(140,90,255,.38),transparent 50%),linear-gradient(135deg,#2a1a33,#100a14)}
 .banner.armor{background:radial-gradient(circle at 85% 30%,rgba(92,184,255,.35),transparent 45%),radial-gradient(circle at 10% 100%,rgba(242,195,91,.22),transparent 50%),linear-gradient(135deg,#132536,#0a121a)}
 .banner h4{margin:0;font-family:var(--f-display);font-size:22px;color:var(--gold);letter-spacing:.04em}
 .banner p{margin:0;font-size:12.5px;color:#cfe2da;max-width:46ch;line-height:1.5}
@@ -3517,7 +3522,7 @@ const pl = {
   atkCd: 0, qCd: 0, eCd: 0, dashCd: 0, potCd: 0, invuln: 0, hurtT: 0, dashT: 0, dashX: 0, dashZ: 0,
   attackAnim: 0, alt: false, spin: 0, spinA: 0, dead: false, deadT: 0, kills: 0, time: 0,
   attr: { str: 0, vit: 0, agi: 0, int: 0, dex: 0, luk: 0 }, stp: 0, sp: 0, skl: [1, 1, 1, 1], path: 0, cd: [0, 0, 0, 0], bf: {}, bag: [], eq: { weapon: null, armor: null, acc: null },
-  autoSell: 0, bounty: null, newItem: false, tickets: 0, pity: {}, pets: [], petOn: null, mounts: [], mountOn: null, riding: false, cos: null, cosOwned: [], map: 0, dgBest: 0, dgClaim: [], cosTix: 0, wpnTix: 0, sid: null, mats: {}, guild: null,
+  autoSell: 0, bounty: null, newItem: false, tickets: 0, pity: {}, pets: [], petOn: null, mounts: [], mountOn: null, riding: false, auras: [], auraOn: null, wfxOn: null, auraCol: {}, cos: null, cosOwned: [], map: 0, dgBest: 0, dgClaim: [], cosTix: 0, wpnTix: 0, sid: null, mats: {}, guild: null,
 };
 let S = {};
 const MAXLV = 100;
@@ -3565,7 +3570,7 @@ const SAVE_KEY = 'emerald-legends-v1';
 const saveData = () => ({
   v: 2, cls: pl.cls, level: pl.level, exp: pl.exp, gold: pl.gold, potions: pl.potions, mpots: pl.mpots, stage: Q.stage, prog: Q.prog, bossDefeated,
   attr: pl.attr, stp: pl.stp, sp: pl.sp, skl: pl.skl, path: pl.path, bag: pl.bag, eq: pl.eq, autoSell: pl.autoSell, bounty: pl.bounty, kills: pl.kills, itemId, pvpKills: pl.pvpKills || 0,
-  tickets: pl.tickets, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgClaim: pl.dgClaim, cosTix: pl.cosTix, wpnTix: pl.wpnTix, sid: pl.sid, mats: pl.mats, guild: pl.guild,
+  tickets: pl.tickets, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgClaim: pl.dgClaim, cosTix: pl.cosTix, wpnTix: pl.wpnTix, sid: pl.sid, mats: pl.mats, guild: pl.guild,
 });
 
 /* ---------- items ---------- */
@@ -4806,6 +4811,11 @@ function startGame(save) {
   pl.mounts = Array.isArray(save?.mounts) ? save.mounts.filter(p => p && MOUNTS[p.type]).map(p => ({ type: p.type, star: clamp(Math.round(num(p.star, 1)), 1, 5) })) : [];
   pl.mountOn = save && MOUNTS[save.mountOn] && pl.mounts.some(p => p.type === save.mountOn) ? save.mountOn : null;
   pl.riding = !!(pl.mountOn && save.riding !== false); refreshMountBtn();
+  pl.auras = Array.isArray(save?.auras) ? [...new Set(save.auras.filter(t => AURAS[t]))] : [];
+  pl.auraOn = save && AURAS[save.auraOn] && AURAS[save.auraOn].slot === 'aura' && pl.auras.includes(save.auraOn) ? save.auraOn : null;
+  pl.wfxOn = save && AURAS[save.wfxOn] && AURAS[save.wfxOn].slot === 'weapon' && pl.auras.includes(save.wfxOn) ? save.wfxOn : null;
+  pl.auraCol = {};
+  if (save && save.auraCol && typeof save.auraCol === 'object') for (const t in save.auraCol) { const c = save.auraCol[t]; if (AURAS[t] && Array.isArray(c) && auValid(c[0]) && (c[1] === -1 || auValid(c[1]))) pl.auraCol[t] = [c[0], c[1]]; }
   setPet(pl.petOn); gres = [];
   net.pvp = false; $('bPvp').classList.remove('on'); $('bPvp').setAttribute('aria-pressed', 'false');
   itemId = Math.max(1, save?.itemId || 1, ...pl.bag.map(x => x.id + 1), ...Object.values(pl.eq).filter(Boolean).map(x => x.id + 1));
@@ -4975,6 +4985,7 @@ function panelClick(e) {
   else if (a === 'gtab') { gtab = b.dataset.g; gres = []; }
   else if (a === 'draw') { const r = gachaDraw(gtab, +b.dataset.n); if (r) gres = r; }
   else if (a === 'cos') { wearCostume(b.dataset.c || null); SFX.pickup(); }
+  else if (a === 'aura' || a === 'aucol') { auraAct(a, b); }
   else if (a === 'mount') { const t = b.dataset.type; if (MOUNTS[t] && pl.mounts.some(p => p.type === t)) { if (pl.mountOn === t) setRide(!pl.riding); else { pl.mountOn = t; setRide(true); } recalc(); SFX.pickup(); } }
   else if (a === 'pet') { const t = b.dataset.type; pl.petOn = pl.petOn === t ? null : t; setPet(pl.petOn); recalc(); SFX.pickup(); }
   renderPanel();
@@ -5715,6 +5726,274 @@ function mountAnim(M, st, dt, t) {
     burst(bx, Math.max(0.04, M.body.position.y + T.y), bz, c, 1, T.spd ?? 0.4, T.life ?? 0.6, T.g ?? 0);
   }
 }
+/* ---------- auras & weapon wraps ---------- */
+const AURAS = {
+  fire: { name: 'ออร่าเพลิงโลกันตร์', r: 1, slot: 'aura', a: 1, b: -1, desc: 'เปลวไฟลุกจากวงรอบเท้าไต่ขึ้นตามตัว' },
+  ice: { name: 'ออร่าหมอกเยือกแข็ง', r: 1, slot: 'aura', a: 6, b: -1, desc: 'หมอกเย็นวนรอบตัว ผลึกน้ำแข็งลอยโคจร' },
+  holy: { name: 'ออร่าแสงศักดิ์สิทธิ์', r: 1, slot: 'aura', a: 2, b: -1, desc: 'ลำแสงส่องลงจากฟ้า ดาวประกายรอบตัว' },
+  dark: { name: 'ออร่าเงาอเวจี', r: 2, slot: 'aura', a: 8, b: -1, desc: 'ริบบิ้นควันพันเกลียวรอบตัว' },
+  lightning: { name: 'ออร่าอสุนี', r: 2, slot: 'aura', a: 8, b: 2, desc: 'สายฟ้าแตกกิ่งฟาดรอบตัวไม่หยุด' },
+  ground: { name: 'วงเวทผนึกพสุธา', r: 2, slot: 'aura', a: 2, b: 8, desc: 'วงเวทใต้เท้าพร้อมเสาแสงพุ่งขึ้น' },
+  buff: { name: 'วงเวทคู่สถิตพลัง', r: 3, slot: 'aura', a: 2, b: 8, desc: 'วงเวทสองชั้นที่เอวและเท้า หมุนสวนทาง' },
+  wrap: { name: 'เปลวห่ออาวุธสองธาตุ', r: 3, slot: 'weapon', a: 1, b: 6, desc: 'ไฟสองสีพันรอบอาวุธที่ถืออยู่' },
+};
+const AUC = [
+  { n: 'แดง', c: [1, 0.16, 0.1] }, { n: 'ส้ม', c: [1, 0.45, 0.08] }, { n: 'ทอง', c: [1, 0.76, 0.25] }, { n: 'เหลือง', c: [1, 0.95, 0.3] },
+  { n: 'เขียว', c: [0.35, 1, 0.3] }, { n: 'มรกต', c: [0.1, 1, 0.62] }, { n: 'ฟ้า', c: [0.35, 0.85, 1] }, { n: 'น้ำเงิน', c: [0.2, 0.38, 1] },
+  { n: 'ม่วง', c: [0.62, 0.25, 1] }, { n: 'ชมพู', c: [1, 0.35, 0.75] }, { n: 'ขาว', c: [1, 1, 1] }, { n: 'รุ้ง', c: null },
+];
+const AURA_ICON = 'M12 3c-2 3-5 4-5 8a5 5 0 0 0 10 0c0-4-3-5-5-8ZM4 20c2-1.5 5-2 8-2s6 .5 8 2M12 14v-3';
+function auCol(i, h = 0) {
+  if (i === 11) { const c = new THREE.Color().setHSL(((performance.now() / 4000) + h) % 1, 1, 0.55); return [c.r, c.g, c.b]; }
+  return (AUC[i] || AUC[2]).c;
+}
+const auValid = i => Number.isInteger(i) && i >= 0 && i < AUC.length;
+function auColors(t) {
+  const d = AURAS[t], s = (pl.auraCol && pl.auraCol[t]) || [];
+  return [auValid(s[0]) ? s[0] : d.a, s[1] === -1 ? -1 : auValid(s[1]) ? s[1] : d.b];
+}
+const auKeyOf = t => (t && AURAS[t] ? `${t}.${auColors(t).join('.')}` : '');
+function auParse(k) {
+  if (typeof k !== 'string' || !k) return null;
+  const [t, a, b] = k.split('.'); const A = +a, B = +b;
+  if (!AURAS[t] || !auValid(A) || !(B === -1 || auValid(B))) return null;
+  return { t, a: A, b: B };
+}
+function drawAura(r) {
+  let pool = [];
+  for (let k = r; k >= 0 && !pool.length; k--) pool = Object.keys(AURAS).filter(t => AURAS[t].r === k);
+  if (!pool.length) pool = Object.keys(AURAS);
+  const type = pool[Math.floor(Math.random() * pool.length)];
+  let note = 'ใหม่!';
+  if (!pl.auras.includes(type)) { pl.auras.push(type); if (AURAS[type].slot === 'aura' && !pl.auraOn) pl.auraOn = type; if (AURAS[type].slot === 'weapon' && !pl.wfxOn) pl.wfxOn = type; }
+  else { const g = 150 + AURAS[type].r * 250; pl.gold += g; note = `ซ้ำ +${g} ทอง`; }
+  net.sendT = 0;
+  return { kind: 'aura', type, r: AURAS[type].r, name: AURAS[type].name, note };
+}
+function auraSwatches(t, slotIdx) {
+  const cur = auColors(t)[slotIdx];
+  const list = AUC.map((c, i) => {
+    const bg = c.c ? `rgb(${c.c.map(v => Math.round(v * 255)).join(',')})` : 'conic-gradient(#ff3a3a,#ffd23a,#3aff6a,#3ad8ff,#8a5aff,#ff3ad8,#ff3a3a)';
+    return `<button class="ausw${cur === i ? ' on' : ''}" style="background:${bg}" data-act="aucol" data-type="${t}" data-s="${slotIdx}" data-c="${i}" aria-label="${c.n}" aria-pressed="${cur === i}"></button>`;
+  });
+  if (slotIdx === 1) list.unshift(`<button class="ausw none${cur === -1 ? ' on' : ''}" data-act="aucol" data-type="${t}" data-s="1" data-c="-1" aria-label="ไม่ผสมสี" aria-pressed="${cur === -1}">✕</button>`);
+  return `<div class="auswrow">${list.join('')}</div>`;
+}
+function auraHTML() {
+  const own = Object.keys(AURAS).sort((a, c) => AURAS[c].r - AURAS[a].r);
+  const row = t => {
+    const A = AURAS[t], has = pl.auras.includes(t), on = (A.slot === 'aura' ? pl.auraOn : pl.wfxOn) === t;
+    const [ca, cb] = auColors(t);
+    return `<div class="petrow r${A.r}"><span class="pi">${svgIcon(AURA_ICON)}</span><div><b>${A.name}${on ? ' <em class="mtag">ใช้งาน</em>' : ''}</b><small>${RAR.name[A.r]} · ${A.slot === 'weapon' ? 'เอฟเฟกต์อาวุธ' : 'ออร่ารอบตัว'} · สี ${AUC[ca].n}${cb >= 0 ? ' + ' + AUC[cb].n : ''}</small><small>${A.desc}</small>
+      ${has && on ? `<div class="aued"><span>สีหลัก</span>${auraSwatches(t, 0)}<span>ผสมสีที่สอง</span>${auraSwatches(t, 1)}</div>` : ''}</div>
+      ${has ? `<button class="mini${on ? '' : ' gold'}" data-act="aura" data-type="${t}">${on ? 'ถอด' : 'ใช้'}</button>` : '<span class="note">ยังไม่มี</span>'}</div>`;
+  };
+  return `<section class="sec"><h3>ออร่าของฉัน<span>${pl.auras.length} / ${own.length}</span></h3><div class="pets">${own.map(row).join('')}</div>
+    <p class="note">ใส่ออร่ารอบตัวได้ 1 แบบ และเอฟเฟกต์อาวุธได้อีก 1 แบบพร้อมกัน กดใช้แล้วเลือกสีหลักได้ 12 สี (รวมสีรุ้ง) และเลือกสีที่สองเพื่อผสมสองสี เปลี่ยนสีได้ฟรีตลอด ถ้าเครื่องกระตุก ลดเอฟเฟกต์ในตั้งค่ากราฟิกได้</p></section>`;
+}
+function auraAct(a, b) {
+  const t = b.dataset.type; if (!AURAS[t] || !pl.auras.includes(t)) return false;
+  if (a === 'aura') {
+    const k = AURAS[t].slot === 'aura' ? 'auraOn' : 'wfxOn';
+    pl[k] = pl[k] === t ? null : t;
+  } else if (a === 'aucol') {
+    const s = +b.dataset.s, c = +b.dataset.c;
+    if (!(s === 0 || s === 1) || !(auValid(c) || (s === 1 && c === -1))) return false;
+    pl.auraCol = pl.auraCol || {}; const cur = auColors(t); cur[s] = c; pl.auraCol[t] = cur;
+  } else return false;
+  net.sendT = 0; SFX.pickup(); saveGame(); return true;
+}
+
+/* --- rendering --- */
+const AU_UNI = { uScale: { value: 600 } };
+const auMat = new THREE.ShaderMaterial({
+  uniforms: AU_UNI, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `uniform float uScale; attribute float size; attribute float alpha; attribute vec3 color; varying vec3 vC; varying float vA; varying float vH;
+    void main(){ vC = color; vA = alpha; vH = step(0.0, -size); vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = abs(size) * uScale / max(0.1, -mv.z); gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `varying vec3 vC; varying float vA; varying float vH;
+    void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; if (d > 1.0) discard; float f = mix(pow(1.0 - d, 1.7), smoothstep(1.0, 0.25, d), vH); gl_FragColor = vec4(vC, f * vA); }`,
+});
+const AUTX = {};
+function auTex(k, w, h, draw) { if (AUTX[k]) return AUTX[k]; const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return AUTX[k] = t; }
+const auGlowTex = () => auTex('glow', 128, 128, (x, w) => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.4, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); });
+const auBeamTex = (up) => auTex('beam' + up, 64, 128, (x, w, h) => {
+  const g = x.createLinearGradient(0, 0, 0, h); if (up) { g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,1)'); } else { g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.7, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); }
+  x.fillStyle = g; x.fillRect(0, 0, w, h);
+});
+function auCircleTex(v) {
+  return auTex('circle' + v, 512, 512, (x, S) => {
+    let sd = v * 7919 + 13; const R = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    x.translate(S / 2, S / 2); x.strokeStyle = x.fillStyle = '#fff'; x.shadowColor = '#fff'; x.shadowBlur = 8; x.lineCap = 'round';
+    const ring = (r, w) => { x.lineWidth = w; x.beginPath(); x.arc(0, 0, r, 0, TAU); x.stroke(); };
+    ring(244, 6); ring(230, 2); ring(196, 3.5); ring(184, 1.5); ring(118, 3); ring(58, 2);
+    x.lineWidth = 3; x.beginPath(); for (let i = 0; i <= 5; i++) { const a = -Math.PI / 2 + i * 4 * Math.PI / 5; x.lineTo(Math.cos(a) * 184, Math.sin(a) * 184); } x.stroke();
+    x.lineWidth = 2.2; [0, 1].forEach(o => { x.beginPath(); for (let i = 0; i <= 3; i++) { const a = (o ? Math.PI / 2 : -Math.PI / 2) + i * TAU / 3; x.lineTo(Math.cos(a) * 118, Math.sin(a) * 118); } x.stroke(); });
+    const glyph = (cx, cy, s, rot) => { x.save(); x.translate(cx, cy); x.rotate(rot); x.lineWidth = 2; x.beginPath(); const n = 2 + (R() * 3 | 0); x.moveTo((R() - .5) * 2 * s, -s); for (let i = 0; i < n; i++) x.lineTo((R() - .5) * 2 * s, (R() - .5) * 2 * s); x.stroke(); if (R() < .5) { x.beginPath(); x.arc(0, 0, s * .3, 0, TAU); x.stroke(); } x.restore(); };
+    for (let i = 0; i < 40; i++) { const a = i / 40 * TAU; glyph(Math.cos(a) * 213, Math.sin(a) * 213, 7, a + Math.PI / 2); }
+    for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; glyph(Math.cos(a) * 151, Math.sin(a) * 151, 6, a + Math.PI / 2); }
+    for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * TAU / 5; x.lineWidth = 2; x.beginPath(); x.arc(Math.cos(a) * 196, Math.sin(a) * 196, 11, 0, TAU); x.stroke(); x.beginPath(); x.arc(Math.cos(a) * 196, Math.sin(a) * 196, 4, 0, TAU); x.fill(); }
+  });
+}
+const auHdr = (c, g) => new THREE.Color(c[0] * g, c[1] * g, c[2] * g);
+const auAdd = (map, c, g, op = 1) => new THREE.MeshBasicMaterial({ map, color: auHdr(c, g), transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+const _auV = new THREE.Vector3(), _auV2 = new THREE.Vector3(), _auM = new THREE.Matrix4();
+
+function buildAura(key) {
+  const P = auParse(key); if (!P) return null;
+  const t = P.t, N = { fire: 190, ice: 120, holy: 70, dark: 170, lightning: 260, ground: 70, buff: 80, wrap: 170 }[t];
+  const g = new THREE.Group(), geo = new THREE.BufferGeometry();
+  const A = {
+    t, a: P.a, b: P.b, g, N, geo, i0: 0, ri: 0, acc: 0, time: Math.random() * 10, meshes: [], spin: [],
+    pos: new Float32Array(N * 3).fill(0), col: new Float32Array(N * 3), size: new Float32Array(N), alpha: new Float32Array(N),
+    vel: new Float32Array(N * 3), life: new Float32Array(N), max: new Float32Array(N).fill(1), s0: new Float32Array(N), s1: new Float32Array(N),
+    a0: new Float32Array(N), base: new Float32Array(N * 3), mode: new Uint8Array(N), ay: new Float32Array(N), ph: new Float32Array(N),
+  };
+  geo.setAttribute('position', new THREE.BufferAttribute(A.pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(A.col, 3));
+  geo.setAttribute('size', new THREE.BufferAttribute(A.size, 1)); geo.setAttribute('alpha', new THREE.BufferAttribute(A.alpha, 1));
+  const pts = new THREE.Points(geo, auMat); pts.frustumCulled = false; pts.renderOrder = 5; g.add(pts);
+  const ca = auCol(A.a), cb = A.b >= 0 ? auCol(A.b) : ca;
+  if (t !== 'wrap') { const gd = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), auAdd(auGlowTex(), ca, 0.9, 0.45)); gd.rotation.x = -Math.PI / 2; gd.position.y = 0.02; gd.renderOrder = 4; g.add(gd); A.meshes.push({ m: gd, c: 'a', g: 0.9, op: 0.45, pulse: 1 }); }
+  if (t === 'ice') {
+    A.shards = [];
+    for (let i = 0; i < 9; i++) {
+      const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 0), new THREE.MeshStandardMaterial({ color: new THREE.Color(0.75 + ca[0] * 0.25, 0.75 + ca[1] * 0.25, 0.75 + ca[2] * 0.25), emissive: auHdr(i % 2 ? cb : ca, 1), emissiveIntensity: 0.9, metalness: 0.1, roughness: 0.08, envMap: envTex, transparent: true, opacity: 0.88 }));
+      m.scale.set(0.55, 1.7, 0.55); g.add(m); A.shards.push({ m, a: i / 9 * TAU, y: 0.25 + (i * 0.37 % 1) * 1.1, r: 0.55 + (i % 3) * 0.08, sp: 0.55 + (i % 2) * 0.15, c: i % 2 ? 'b' : 'a' });
+    }
+  } else if (t === 'holy') {
+    [[0.05, 0.5, 0.55], [0.03, 0.32, 0.4], [0.08, 0.7, 0.25]].forEach(([r0, r1, op], i) => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, 3.4, 20, 1, true), auAdd(auBeamTex(0), i === 1 ? cb : ca, 1.3, op)); m.position.y = 1.7; m.renderOrder = 4; g.add(m);
+      A.meshes.push({ m, c: i === 1 ? 'b' : 'a', g: 1.3, op, pulse: 2 + i * 0.7 }); A.spin.push({ m, k: 0.3 * (i % 2 ? -1 : 1), y: true });
+    });
+  } else if (t === 'buff' || t === 'ground') {
+    const lay = t === 'buff' ? [[0.62, 0.7, 'a', 1, 0], [0.03, 0.85, 'b', -1, 1]] : [[0.03, 0.9, 'a', 1, 2], [0.035, 0.5, 'b', -1.6, 3]];
+    for (const [y, r, c, k, v] of lay) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), auAdd(auCircleTex(v), c === 'a' ? ca : cb, 2.2, 0.95)); m.rotation.x = -Math.PI / 2; m.position.y = y; m.renderOrder = 4; g.add(m);
+      A.meshes.push({ m, c, g: 2.2, op: 0.95, pulse: 0 }); A.spin.push({ m, k: 0.7 * k });
+    }
+    if (t === 'ground') {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 1.6, 24, 1, true), auAdd(auBeamTex(1), ca, 1.1, 0.5)); m.position.y = 0.8; m.renderOrder = 4; g.add(m); A.meshes.push({ m, c: 'a', g: 1.1, op: 0.5, pulse: 1.5 });
+    }
+  }
+  if (t === 'dark') { // persistent helix strands
+    const S = 5, per = 26; A.i0 = S * per;
+    for (let s = 0; s < S; s++) for (let i = 0; i < per; i++) { const j = s * per + i; A.mode[j] = 9; A.ph[j] = s / S * TAU; A.vel[j * 3] = i / (per - 1); A.vel[j * 3 + 1] = 0.5 + (s % 3) * 0.08; A.vel[j * 3 + 2] = s; A.life[j] = 1e9; A.max[j] = 1e9; const c = s % 2 && A.b >= 0 ? cb : ca; A.base.set(c, j * 3); }
+  }
+  return A;
+}
+function auSpawn(A, o) {
+  const span = A.N - A.i0; if (span <= 0) return; const i = A.i0 + (A.ri++ % span), j = i * 3;
+  A.pos[j] = o.x; A.pos[j + 1] = o.y; A.pos[j + 2] = o.z; A.vel[j] = o.vx || 0; A.vel[j + 1] = o.vy || 0; A.vel[j + 2] = o.vz || 0;
+  A.life[i] = A.max[i] = o.life; A.s0[i] = o.s0; A.s1[i] = o.s1 ?? o.s0; A.a0[i] = o.a ?? 1; A.mode[i] = o.mode || 0; A.ay[i] = o.ay || 0; A.ph[i] = Math.random() * TAU;
+  const c = o.c; A.base[j] = c[0]; A.base[j + 1] = c[1]; A.base[j + 2] = c[2];
+}
+function auPick(A, side) { const useB = A.b >= 0 && (side === undefined ? Math.random() < 0.5 : side > 0); return auCol(useB ? A.b : A.a, Math.random() * 0.15); }
+const auR = (a, b) => a + Math.random() * (b - a);
+function auBolt(A, x0, y0, z0, x1, y1, z1) {
+  let pts = [[x0, y0, z0], [x1, y1, z1]], d = 0.35;
+  for (let k = 0; k < 4; k++) { const n = []; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; n.push(a, [(a[0] + b[0]) / 2 + (Math.random() - .5) * d, (a[1] + b[1]) / 2 + (Math.random() - .5) * d, (a[2] + b[2]) / 2 + (Math.random() - .5) * d]); } n.push(pts[pts.length - 1]); pts = n; d *= 0.55; }
+  const c = auPick(A), life = auR(0.1, 0.22);
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1];
+    for (let s = 0; s < 2; s++) { const f = s / 2; auSpawn(A, { x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, z: a[2] + (b[2] - a[2]) * f, life, s0: -0.05, a: 1, c: [0.6 + c[0] * 0.6, 0.6 + c[1] * 0.6, 0.6 + c[2] * 0.6], mode: 3 }); }
+    if (i % 3 === 0) auSpawn(A, { x: a[0], y: a[1], z: a[2], life, s0: 0.22, a: 0.5, c, mode: 3 });
+  }
+  for (let k = 0; k < 3; k++) auSpawn(A, { x: x1, y: y1, z: z1, vx: auR(-1.5, 1.5), vy: auR(0, 2), vz: auR(-1.5, 1.5), ay: -5, life: auR(0.3, 0.6), s0: -0.04, s1: -0.015, c: [1, 0.85, 0.5], mode: 0 });
+}
+function auWeaponSeg(ch) {
+  const o = (ch.wCustom && ch.wCustom.length ? ch.wCustom[0] : ch.wDef && ch.wDef[0]); if (!o || !o.visible) return null;
+  if (!o.userData.auSeg) {
+    o.updateMatrixWorld(true); const inv = _auM.copy(o.matrixWorld).invert(), box = new THREE.Box3(), tmp = new THREE.Matrix4();
+    o.traverse(m => { if (m.isMesh && m.geometry) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox.clone().applyMatrix4(tmp.multiplyMatrices(inv, m.matrixWorld))); } });
+    if (box.isEmpty()) return null; const s = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+    const ax = s.x > s.y && s.x > s.z ? 'x' : s.y > s.z ? 'y' : 'z', a = c.clone(), b = c.clone(); a[ax] = box.min[ax]; b[ax] = box.max[ax];
+    o.userData.auSeg = [a, b];
+  }
+  return [o, o.userData.auSeg];
+}
+function auraTick(A, ch, st, dt) {
+  const fx = GFX.fx, t = (A.time += dt); A.acc += dt;
+  const ca = auCol(A.a), cb = A.b >= 0 ? auCol(A.b) : ca, mv = st.mv || 0;
+  const rate = r => { const n = r * dt * fx; return Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); };
+  if (A.t === 'fire') {
+    for (let k = rate(150); k-- > 0;) {
+      const side = Math.random() < 0.4, an = Math.random() * TAU, r = side ? auR(0.2, 0.42) : 0.5 * Math.sqrt(Math.random());
+      const x = Math.cos(an) * r, z = Math.sin(an) * r, y = side ? auR(0.2, 0.9) : 0.04;
+      auSpawn(A, { x, y, z, vx: -x * 0.6, vy: auR(1.1, 1.9), vz: -z * 0.6, ay: 0.8, life: auR(0.5, 0.9), s0: auR(0.14, 0.22), s1: auR(0.3, 0.45), a: 0.55, c: auPick(A), mode: 1 });
+    }
+    for (let k = rate(14); k-- > 0;) auSpawn(A, { x: auR(-0.5, 0.5), y: auR(0.2, 1), z: auR(-0.5, 0.5), vx: auR(-.3, .3), vy: auR(0.8, 1.6), vz: auR(-.3, .3), life: auR(0.8, 1.5), s0: -0.045, s1: -0.02, c: [1, 0.8, 0.4], mode: 2 });
+  } else if (A.t === 'ice') {
+    for (let k = rate(22); k-- > 0;) { const an = Math.random() * TAU, r = auR(0.3, 0.8); auSpawn(A, { x: Math.cos(an) * r, y: auR(0.05, 1.3), z: Math.sin(an) * r, vx: -Math.sin(an) * 0.4, vy: auR(0.05, 0.25), vz: Math.cos(an) * 0.4, life: auR(1.8, 2.8), s0: auR(0.4, 0.6), s1: auR(0.8, 1.1), a: 0.13, c: auPick(A), mode: 0 }); }
+    for (let k = rate(16); k-- > 0;) auSpawn(A, { x: auR(-0.7, 0.7), y: auR(0.1, 1.5), z: auR(-0.7, 0.7), vy: auR(-0.1, 0.15), life: auR(0.8, 1.6), s0: -0.04, s1: -0.015, c: [0.9, 1, 1], mode: 2 });
+    for (const s of A.shards) { const a = s.a + t * s.sp; s.m.position.set(Math.cos(a) * s.r, s.y + Math.sin(t * 1.3 + s.a) * 0.08, Math.sin(a) * s.r); s.m.rotation.set(t * 0.7 + s.a, t * 1.1, 0.4); if (A.a === 11 || A.b === 11) s.m.material.emissive.setRGB(...(s.c === 'b' ? cb : ca)); }
+  } else if (A.t === 'holy') {
+    for (let k = rate(18); k-- > 0;) auSpawn(A, { x: auR(-0.7, 0.7), y: auR(0.2, 2.2), z: auR(-0.7, 0.7), vy: auR(-0.4, -0.1), life: auR(1.2, 2.2), s0: -0.06, s1: -0.02, a: 1, c: [1, 0.97, 0.85], mode: 2 });
+    for (let k = rate(8); k-- > 0;) auSpawn(A, { x: auR(-0.5, 0.5), y: auR(0.3, 1.6), z: auR(-0.5, 0.5), vy: 0.1, life: 1.6, s0: 0.25, s1: 0.4, a: 0.18, c: auPick(A), mode: 0 });
+  } else if (A.t === 'dark') {
+    for (let k = rate(24); k-- > 0;) { const an = Math.random() * TAU, r = auR(0.2, 0.6); auSpawn(A, { x: Math.cos(an) * r, y: auR(0.05, 0.9), z: Math.sin(an) * r, vy: auR(0.3, 0.7), life: auR(1.2, 2), s0: auR(0.25, 0.35), s1: auR(0.5, 0.75), a: 0.2, c: auPick(A), mode: 0 }); }
+  } else if (A.t === 'lightning') {
+    if (A.acc > 0.06 / Math.max(0.35, fx)) {
+      A.acc = 0; const a0 = Math.random() * TAU, a1 = a0 + auR(1.2, 2.8), top = Math.random() < 0.35;
+      const p0 = top ? [auR(-0.8, 0.8), auR(1.6, 2.1), auR(-0.4, 0.4)] : [Math.cos(a0) * auR(0.35, 0.75), auR(0.2, 1.6), Math.sin(a0) * auR(0.35, 0.75)];
+      auBolt(A, ...p0, Math.cos(a1) * auR(0.25, 0.65), auR(0.05, 1.3), Math.sin(a1) * auR(0.25, 0.65));
+    }
+    for (let k = rate(6); k-- > 0;) auSpawn(A, { x: auR(-0.4, 0.4), y: auR(0.3, 1.4), z: auR(-0.4, 0.4), life: 0.5, s0: 0.5, s1: 0.7, a: 0.1, c: auPick(A), mode: 0 });
+  } else if (A.t === 'buff' || A.t === 'ground') {
+    for (let k = rate(A.t === 'buff' ? 26 : 22); k-- > 0;) { const an = Math.random() * TAU, r = auR(0.15, 0.8), up = Math.random() < 0.5; auSpawn(A, { x: Math.cos(an) * r, y: 0.05, z: Math.sin(an) * r, vy: auR(0.7, 1.4), life: auR(0.8, 1.4), s0: -0.05, s1: -0.02, c: up ? ca : cb, mode: 2 }); }
+  } else if (A.t === 'wrap') {
+    const ws = auWeaponSeg(ch);
+    if (ws) {
+      const [o, [a, b]] = ws; o.updateMatrixWorld(true); ch.root.updateMatrixWorld(true);
+      const pa = _auV.copy(a).applyMatrix4(o.matrixWorld), pb = _auV2.copy(b).applyMatrix4(o.matrixWorld); ch.root.worldToLocal(pa); ch.root.worldToLocal(pb);
+      const dx = pb.x - pa.x, dy = pb.y - pa.y, dz = pb.z - pa.z;
+      for (let k = rate(170); k-- > 0;) {
+        const f = Math.random(), side = Math.random() < 0.5 ? -1 : 1;
+        auSpawn(A, { x: pa.x + dx * f + side * auR(0.01, 0.05), y: pa.y + dy * f + auR(-0.02, 0.03), z: pa.z + dz * f + auR(-0.03, 0.03), vx: side * auR(0.15, 0.4), vy: auR(0.5, 1.1), vz: -auR(0.2, 0.6) - mv * 1.2, ay: 0.6, life: auR(0.3, 0.55), s0: auR(0.07, 0.11), s1: auR(0.15, 0.22), a: 0.7, c: side > 0 ? cb : ca, mode: 1 });
+      }
+      for (let k = rate(10); k-- > 0;) { const f = Math.random(); auSpawn(A, { x: pa.x + dx * f, y: pa.y + dy * f, z: pa.z + dz * f, vx: auR(-0.6, 0.6), vy: auR(0.4, 1.2), vz: auR(-0.6, 0.6), ay: -1, life: auR(0.4, 0.8), s0: -0.035, s1: -0.012, c: Math.random() < 0.5 ? ca : cb, mode: 2 }); }
+    }
+  }
+  // meshes: pulse, spin, rainbow refresh
+  for (const m of A.meshes) {
+    const c = m.c === 'b' ? cb : ca, p = m.pulse ? 0.75 + 0.25 * Math.sin(t * m.pulse * 2) : 1;
+    m.m.material.opacity = m.op * p; if (A.a === 11 || A.b === 11) m.m.material.color.setRGB(c[0] * m.g, c[1] * m.g, c[2] * m.g);
+  }
+  for (const s of A.spin) { if (s.y) s.m.rotation.y = t * s.k; else s.m.rotation.z = t * s.k; }
+  // particles
+  for (let i = 0; i < A.N; i++) {
+    const j = i * 3;
+    if (A.mode[i] === 9) { // helix strand
+      const k = A.vel[j], s = A.vel[j + 2], y = 0.05 + k * 1.45, an = A.ph[i] + y * 2.4 * (s % 2 ? -1 : 1) - t * 2.2, rad = A.vel[j + 1] * (0.55 + 0.6 * Math.sin(k * Math.PI));
+      A.pos[j] = Math.cos(an) * rad; A.pos[j + 1] = y; A.pos[j + 2] = Math.sin(an) * rad;
+      const sn = Math.sin(k * Math.PI), col = A.a === 11 || A.b === 11 ? (s % 2 && A.b >= 0 ? cb : ca) : [A.base[j], A.base[j + 1], A.base[j + 2]];
+      A.size[i] = 0.16 + 0.12 * sn; A.alpha[i] = 0.55 * sn * fx + 0.05; A.col[j] = col[0] * 1.8; A.col[j + 1] = col[1] * 1.8; A.col[j + 2] = col[2] * 1.8; continue;
+    }
+    if (A.life[i] <= 0) { A.alpha[i] = 0; continue; }
+    A.life[i] -= dt; const k = 1 - A.life[i] / A.max[i];
+    if (A.life[i] <= 0) { A.alpha[i] = 0; continue; }
+    A.vel[j + 1] += A.ay[i] * dt; A.pos[j] += A.vel[j] * dt; A.pos[j + 1] += A.vel[j + 1] * dt; A.pos[j + 2] += A.vel[j + 2] * dt;
+    const s0 = A.s0[i], s1 = A.s1[i]; A.size[i] = s0 + (s1 - s0) * k;
+    let al = A.a0[i] * (k < 0.15 ? k / 0.15 : 1) * (1 - Math.pow(k, 1.6)); const md = A.mode[i];
+    if (md === 2) al *= 0.55 + 0.45 * Math.sin(A.life[i] * 22 + A.ph[i]);
+    if (md === 3) al = A.a0[i] * (Math.sin(A.life[i] * 80) > -0.3 ? 1 : 0.3);
+    A.alpha[i] = al;
+    let r = A.base[j], g = A.base[j + 1], b = A.base[j + 2], gain = 2;
+    if (md === 1) { const hot = k < 0.25 ? 1 - k / 0.25 : 0, cool = 1 - k * 0.75; r = r * cool + hot * 0.9; g = g * cool + hot * 0.8; b = b * cool + hot * 0.6; gain = 2.4; }
+    A.col[j] = r * gain; A.col[j + 1] = g * gain; A.col[j + 2] = b * gain;
+  }
+  const at = A.geo.attributes; at.position.needsUpdate = at.color.needsUpdate = at.size.needsUpdate = at.alpha.needsUpdate = true;
+}
+function auraSync(ch, slot, key, lift) {
+  const k = key || '';
+  if ((ch[slot + 'Key'] || '') !== k) {
+    const old = ch[slot]; if (old) { ch.root.remove(old.g); old.geo.dispose(); old.g.traverse(m => { if (m.isMesh) { m.geometry.dispose(); m.material.dispose(); } }); }
+    ch[slot] = k ? buildAura(k) : null; ch[slot + 'Key'] = k;
+    if (ch[slot]) ch.root.add(ch[slot].g);
+  }
+  if (ch[slot]) ch[slot].g.position.y = lift;
+}
+function auraFrame() {
+  const v = renderer.getDrawingBufferSize(_auV); AU_UNI.uScale.value = v.y / (2 * Math.tan(camera.fov * Math.PI / 360));
+}
 function giveTickets(n, why) {
   pl.tickets += n;
   floatText(pl.x, 2.4, pl.z, `+${n} ตั๋วสุ่ม`, 'gold');
@@ -5725,12 +6004,13 @@ function giveTickets(n, why) {
 const GACHA = {
   weapon: { name: 'ตู้อาวุธ', desc: 'สุ่มอาวุธประจำอาชีพของคุณ ค่าสถานะสูงกว่าของดรอปทั่วไป 5–20%', slots: ['weapon'], icon: () => ICONS[CLASSES[pl.cls].icons[0]] },
   armor: { name: 'ตู้ชุดเกราะ', desc: 'สุ่มหมวก บ่าเกราะ เกราะอก ถุงมือ และรองเท้า ค่าสถานะสูงกว่าของดรอปทั่วไป 5–20%', slots: ['helm', 'shoulder', 'chest', 'gloves', 'boots'], icon: () => SLOT_ICON.chest },
+  aura: { name: 'ตู้ออร่า', desc: 'สุ่มออร่ารอบตัว 7 แบบ และเปลวห่ออาวุธ 1 แบบ เลือกสีเองได้ 12 สีและผสมสองสีได้ ไม่มีค่าสถานะ ได้ตัวซ้ำจะได้ทองคืน ใช้ตั๋วสุ่มเดียวกับที่ได้จากบอสประจำแมพ', icon: () => AURA_ICON, rates: [0, 0.6, 0.32, 0.08] },
   mount: { name: 'ตู้สัตว์ขี่', desc: 'สุ่มสัตว์ขี่และพาหนะวิเศษ 10 แบบ ขี่แล้ววิ่งเร็วกว่าเดินปกติ 10–18% และเพิ่มค่าสถานะถาวรตลอดที่ใช้งาน ได้ตัวซ้ำจะขึ้นดาว (สูงสุด 5 ดาว ค่าสถานะเพิ่มดาวละ 25%) ใช้ตั๋วสุ่มเดียวกับที่ได้จากบอสประจำแมพ', icon: () => MOUNT_ICON, rates: [0.4, 0.38, 0.18, 0.04] },
   pet: { name: 'ตู้สัตว์เลี้ยง', desc: 'สุ่มสัตว์เลี้ยงติดตามตัว เพิ่มพลังถาวร ได้ตัวซ้ำจะขึ้นดาว (สูงสุด 5 ดาว)', icon: () => PET_ICON },
   dgw: { name: 'ตู้อาวุธอเวจี', desc: 'อาวุธพิเศษประจำอาชีพระดับมหาตำนาน 2 แบบตามสาย (ได้แบบของสายตัวเอง 60%) ค่าสถานะสูงกว่าของดรอปและตู้อาวุธปกติมาก พร้อมหน้าตาอาวุธใหม่ทั้งชิ้น เลเวลอาวุธเท่ากับเลเวลตัวละครตอนสุ่ม ใช้ตั๋วอาวุธที่ได้จากหอคอยอเวจีเท่านั้น', slots: ['weapon'], icon: () => ICONS[CLASSES[pl.cls].icons[0]], cur: 'wpnTix', curName: 'ตั๋วอาวุธ', rateText: 'มหาตำนาน 100% · คุณภาพ ดี 70% · ยอดเยี่ยม 25% · สมบูรณ์แบบ 5%', noPity: true },
   cos: { name: 'ตู้คอสตูมพิเศษ', desc: 'คอสตูมสุดอลังการ ไม่มีค่าสถานะ แต่มาพร้อมปีก เขา หน้ากาก ออร่า และเอฟเฟ็กต์ประจำชุด ทุกชุดใส่ได้ทุกอาชีพ ได้ชุดซ้ำจะแลกเป็นทอง ใช้ตั๋วสุ่มคอสตูมจากหอคอยอเวจี', icon: () => COS_ICON, rates: [0, 0, 0.8, 0.2], cur: 'cosTix', curName: 'ตั๋วคอสตูม' },
 };
-const GTAB_LABEL = { weapon: 'อาวุธ', armor: 'ชุดเกราะ', mount: 'สัตว์ขี่', pet: 'สัตว์เลี้ยง', dgw: 'อาวุธอเวจี', cos: 'คอสตูม' };
+const GTAB_LABEL = { weapon: 'อาวุธ', armor: 'ชุดเกราะ', aura: 'ออร่า', mount: 'สัตว์ขี่', pet: 'สัตว์เลี้ยง', dgw: 'อาวุธอเวจี', cos: 'คอสตูม' };
 const DEF_RATES = [0.6, 0.3, 0.085, 0.015];
 function rollFor(bk, min) {
   const rt = GACHA[bk].rates || DEF_RATES, x = Math.random();
@@ -5780,6 +6060,7 @@ function gachaDraw(bk, n) {
     pl.pity[bk] = r === 3 ? 0 : p;
     if (bk === 'pet') res.push(drawPet(r));
     else if (bk === 'mount') res.push(drawMount(r));
+    else if (bk === 'aura') res.push(drawAura(r));
     else if (bk === 'cos') res.push(drawCos(r));
     else if (bk === 'dgw') res.push(drawDgWeapon());
     else {
@@ -5799,7 +6080,7 @@ function gachaDraw(bk, n) {
 function gachaHTML() {
   const b = GACHA[gtab], pity = 50 - (pl.pity[gtab] || 0), cur = b.cur || 'tickets', cn = b.curName || 'ตั๋ว', have = pl[cur];
   const rt = b.rates || DEF_RATES, pct = v => `${+(v * 100).toFixed(1)}%`;
-  const card = (x, i) => `<div class="gcard r${x.r}" style="--d:${(i * 0.06).toFixed(2)}s">${svgIcon(x.kind === 'pet' ? PET_ICON : x.kind === 'mount' ? MOUNT_ICON : x.kind === 'cos' ? COS_ICON : slotIcon(x.it.slot))}<b>${esc(x.name)}</b><small>${RAR.name[x.r]}</small><small>${esc(x.note)}</small></div>`;
+  const card = (x, i) => `<div class="gcard r${x.r}" style="--d:${(i * 0.06).toFixed(2)}s">${svgIcon(x.kind === 'pet' ? PET_ICON : x.kind === 'mount' ? MOUNT_ICON : x.kind === 'aura' ? AURA_ICON : x.kind === 'cos' ? COS_ICON : slotIcon(x.it.slot))}<b>${esc(x.name)}</b><small>${RAR.name[x.r]}</small><small>${esc(x.note)}</small></div>`;
   const pets = Object.keys(PETS).sort((a, c) => PETS[c].r - PETS[a].r);
   return `<section class="sec"><h3>ตู้สุ่ม<span>ตั๋วสุ่ม ${pl.tickets} · ตั๋วอาวุธ ${pl.wpnTix} · ตั๋วคอสตูม ${pl.cosTix}</span></h3>
     <div class="gtabs">${Object.keys(GACHA).map(k => `<button class="gtab${gtab === k ? ' on' : ''}" data-act="gtab" data-g="${k}">${GTAB_LABEL[k]}</button>`).join('')}</div>
@@ -5814,6 +6095,7 @@ function gachaHTML() {
       const own = pl.pets.find(p => p.type === t), P = PETS[t];
       return `<div class="petrow r${P.r}"><span class="pi">${svgIcon(PET_ICON)}</span><div><b>${P.name} ${own ? '★'.repeat(own.star) : ''}</b><small>${RAR.name[P.r]} · ${petBonusText(t, own ? own.star : 1)}</small></div>${own ? `<button class="mini${pl.petOn === t ? '' : ' gold'}" data-act="pet" data-type="${t}">${pl.petOn === t ? 'ให้พัก' : 'ติดตาม'}</button>` : '<span class="note">ยังไม่มี</span>'}</div>`;
     }).join('')}</div></section>` : ''}
+  ${gtab === 'aura' ? auraHTML() : ''}
   ${gtab === 'mount' ? `<section class="sec"><h3>สัตว์ขี่ของฉัน<span>${pl.mounts.length} / ${Object.keys(MOUNTS).length}</span></h3><div class="pets">${Object.keys(MOUNTS).sort((a, c) => MOUNTS[c].r - MOUNTS[a].r).map(t => {
       const own = pl.mounts.find(p => p.type === t), P = MOUNTS[t], on = pl.mountOn === t && pl.riding;
       return `<div class="petrow r${P.r}"><span class="pi">${svgIcon(MOUNT_ICON)}</span><div><b>${P.name} ${own ? '★'.repeat(own.star) : ''}${pl.mountOn === t ? ' <em class="mtag">ใช้งาน</em>' : ''}</b><small>${RAR.name[P.r]} · ${mountBonusText(t, own ? own.star : 1)}</small><small>${P.desc}</small></div>${own ? `<button class="mini${on ? '' : ' gold'}" data-act="mount" data-type="${t}">${on ? 'ลงจากหลัง' : 'ขี่'}</button>` : '<span class="note">ยังไม่มี</span>'}</div>`;
@@ -6218,6 +6500,13 @@ function animateChar(dt, t, ch = model, st = pl) {
     });
     MT.g.rotation.y = st.spin > 0 ? -st.spinA : 0;
   }
+  {
+    const me = st === pl, gone = st.dead || !ch.root.parent;
+    auraSync(ch, 'auFx', gone ? '' : me ? auKeyOf(pl.auraOn) : (st.au || ''), MT ? Math.max(0, ch.body.position.y) : 0);
+    auraSync(ch, 'wFx', gone ? '' : me ? auKeyOf(pl.wfxOn) : (st.wx || ''), 0);
+    if (ch.auFx) auraTick(ch.auFx, ch, st, dt);
+    if (ch.wFx) auraTick(ch.wFx, ch, st, dt);
+  }
   ch.head.rotation.z = Math.sin(t * 0.8) * 0.04;
   if (ch.ponytail) ch.ponytail.rotation.z = Math.sin(t * 1.3 + st.walk * 0.5) * (0.1 + 0.15 * mv);
   if (ch.halo) { ch.halo.rotation.z = t * 0.8; ch.halo.position.y = 0.95 + Math.sin(t * 2) * 0.03; }
@@ -6342,6 +6631,7 @@ function frame() {
   lastFrame = now;
   if (fpsEl && GFX.showFps) { fpsN++; if (now - fpsT > 500) { fpsEl.textContent = Math.round(fpsN * 1000 / (now - fpsT)) + ' FPS'; fpsN = 0; fpsT = now; } }
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  auraFrame();
   if (state === 'play') guard(update, dt);
   else if (mp.mode === 'host' && state !== 'menu') guard(worldUpdate, dt);
   const frozen = state === 'paused' || state === 'panel';
@@ -6395,7 +6685,7 @@ function myNetState() {
   return {
     c: pl.cls, nm: net.myName, l: pl.level, x: r2(pl.x), z: r2(pl.z), f: r2(pl.facing), mv: Math.round(pl.mv * 10) / 10,
     hp: Math.max(0, Math.round(pl.hp)), mh: S.maxHp, d: pl.dead ? 1 : 0, pvp: net.pvp ? 1 : 0, cp: S.cp, pk: pl.pvpKills || 0,
-    a: net.attacks, kb: net.kb, ch: net.chat, zn: MAP.name + (curZone ? ' · ' + curZone.name : ''), pt: pl.petOn, mt: isRiding() ? pl.mountOn : null, cs: pl.cos, mp: pl.map, wl: wlCode(lookOf(pl.eq && pl.eq.weapon)), vc: vc.on ? (vc.mic ? 2 : 1) : 0, gd: pl.guild ? pl.guild.id : '', gn: pl.guild ? pl.guild.name : '',
+    a: net.attacks, kb: net.kb, ch: net.chat, zn: MAP.name + (curZone ? ' · ' + curZone.name : ''), pt: pl.petOn, mt: isRiding() ? pl.mountOn : null, au: auKeyOf(pl.auraOn), wx: auKeyOf(pl.wfxOn), cs: pl.cos, mp: pl.map, wl: wlCode(lookOf(pl.eq && pl.eq.weapon)), vc: vc.on ? (vc.mic ? 2 : 1) : 0, gd: pl.guild ? pl.guild.id : '', gn: pl.guild ? pl.guild.name : '',
   };
 }
 function netTick(dt) {
@@ -6524,7 +6814,7 @@ function applyRemote(p, g) {
   }
   applyWeaponLook(r.ch, wlDecode(g.wl, r.cls));
   r.g = g; r.tx = clamp(num(g.x), -60, 60); r.tz = clamp(num(g.z), -60, 60); r.tf = num(g.f);
-  r.st.mv = clamp(num(g.mv), 0, 1); r.st.dead = !!g.d; r.st.mt = typeof g.mt === 'string' && MOUNTS[g.mt] ? g.mt : null;
+  r.st.mv = clamp(num(g.mv), 0, 1); r.st.dead = !!g.d; r.st.mt = typeof g.mt === 'string' && MOUNTS[g.mt] ? g.mt : null; { const A1 = auParse(g.au), A2 = auParse(g.wx); r.st.au = A1 && AURAS[A1.t].slot === 'aura' ? g.au : ''; r.st.wx = A2 && AURAS[A2.t].slot === 'weapon' ? g.wx : ''; }
   const pt = typeof g.pt === 'string' && PETS[g.pt] ? g.pt : null;
   if (r.ptype !== pt) {
     if (r.pet) scene.remove(r.pet.g);
