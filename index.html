@@ -4647,7 +4647,7 @@ function menuHTML() {
       `<button class="cls${k === menuCls ? ' on' : ''}" data-cls="${k}" role="radio" aria-checked="${k === menuCls}" style="--c:${PAL[k].ui}"><b>${c.th}</b><small>${c.en}</small></button>`).join('')}</div>
     <div class="clsinfo" id="clsInfo">${clsInfoHTML(menuCls)}</div>
     ${controlsHTML()}
-    <div class="mpbox"><p class="eyebrow">เล่นออนไลน์กับเพื่อน (สูงสุด 6 คน)</p>
+    <div class="mpbox"><p class="eyebrow">เล่นออนไลน์กับเพื่อน (สูงสุด 10 คน)</p>
       <div class="mprow"><input id="nameIn" maxlength="16" placeholder="ชื่อในเกม" value="${esc(net.myName)}" aria-label="ชื่อในเกม"><button class="btn primary" data-act="host">สร้างห้อง</button></div>
       <div class="mprow"><input id="codeIn" maxlength="5" placeholder="รหัสห้อง 5 ตัว" value="${esc(mp.pendingCode)}" aria-label="รหัสห้อง" autocapitalize="characters" autocomplete="off"><button class="btn" data-act="join">เข้าห้อง</button></div>
       <p class="note" id="mpStatus">${esc(mp.status || (sv ? `เข้าห้องด้วยตัวละครที่เซฟไว้: ${CLASSES[sv.cls].th} Lv ${sv.level}` : `เข้าห้องด้วยอาชีพที่เลือกด้านบน`))}</p></div>
@@ -6017,10 +6017,18 @@ function netTick(dt) {
   net.sendT = 0.1;
   const g = myNetState();
   if (mp.mode === 'client') { mpSend({ t: 'st', g }); return; }
-  const p = {};
-  if (g) p[selfId()] = g;
-  for (const [id, pg] of mp.players) p[id] = pg;
-  mpBroadcast({ t: 's', m: pl.map, p, e: enemySnap(), py: Object.fromEntries(mp.party), df: dg.on ? dg.floor : 0 });
+  /* each player gets full detail only for people on their own map, and monsters only on the host's map */
+  const all = [];
+  if (g) all.push([selfId(), g]);
+  for (const [id, pg] of mp.players) all.push([id, pg]);
+  const lite = pg => ({ c: pg.c, nm: pg.nm, l: pg.l, mp: pg.mp, cp: pg.cp });
+  const es = enemySnap(), py = Object.fromEntries(mp.party), df = dg.on ? dg.floor : 0;
+  for (const [cid, c] of mp.conns) {
+    if (!c.open) continue;
+    const cm = Math.round(num((mp.players.get(cid) || {}).mp, pl.map)), p = {};
+    for (const [id, pg] of all) p[id] = Math.round(num(pg.mp, pl.map)) === cm ? pg : lite(pg);
+    try { c.send({ t: 's', m: pl.map, p, e: cm === pl.map ? es : [], py, df }); } catch (_) { /* dropped */ }
+  }
 }
 function remoteName(r) { return (r.g && typeof r.g.nm === 'string' && r.g.nm.trim().slice(0, 16)) || (r.by && net.names[r.by]) || `${CLASSES[r.cls] ? CLASSES[r.cls].th : 'ผู้เล่น'}นิรนาม`; }
 function nameOfPeer(peer) { const r = net.remotes.get(peer); return r ? remoteName(r) : 'ผู้เล่นอื่น'; }
@@ -6246,7 +6254,7 @@ function onlineHTML() {
         <b style="font-family:var(--f-display);font-size:30px;letter-spacing:.22em;color:var(--gold)">${esc(mp.code)}</b>
         <div class="row2"><button class="mini gold" data-act="copylink">คัดลอกลิงก์ชวนเพื่อน</button><button class="mini" data-act="copycode">คัดลอกรหัส</button></div>
         <span class="note" id="copyNote"></span></div>`;
-  return `<section class="sec"><h3>ห้องออนไลน์<span>${mp.mode === 'solo' ? 'เล่นคนเดียว' : mpRoomCount() + ' / 6 คน'}</span></h3>${head}
+  return `<section class="sec"><h3>ห้องออนไลน์<span>${mp.mode === 'solo' ? 'เล่นคนเดียว' : mpRoomCount() + ' / 10 คน'}</span></h3>${head}
     ${row(PAL[pl.cls].ui, (net.myName || 'คุณ') + ' (คุณ)', net.pvp ? 'PvP' : '', `Lv ${pl.level} ${CLASSES[pl.cls].th} · CP ${S.cp}`, `ชนะ PvP ${pl.pvpKills || 0} ครั้ง`)}
     ${list.map(r => row(PAL[r.cls].ui, remoteName(r), r.g.pvp ? 'PvP' : '', `Lv ${Math.round(num(r.g.l, 1))} ${CLASSES[r.cls].th} · CP ${Math.round(num(r.g.cp))}`, `${typeof r.g.zn === 'string' ? r.g.zn.slice(0, 30) : ''} · ชนะ PvP ${Math.round(num(r.g.pk))} ครั้ง`)).join('')}
     ${far.map(([id, g]) => { const m = MAPS[Math.round(num(g.mp))], ok = m && !m.hidden && mapOpen(m); return `<div class="prow" style="--c:${PAL[g.c].ui}"><b>${esc(typeof g.nm === 'string' && g.nm.trim() ? g.nm.trim().slice(0, 16) : CLASSES[g.c].th)}</b><span class="tag">${m ? (m.hidden ? 'หอคอย' : 'แมพอื่น') : ''}</span><small>${esc(`Lv ${Math.round(num(g.l, 1))} ${CLASSES[g.c].th} · อยู่ที่${m ? m.name : '?'}`)}</small><small>${ok ? `<button class="mini gold" data-act="travel" data-m="${m.id}">ไปหา</button>` : m && m.hidden ? 'กำลังลุยหอคอย' : m ? 'ต้อง Lv ' + m.min : ''}</small></div>`; }).join('')}</section>
@@ -6404,7 +6412,7 @@ function clientOnData(m) {
     applyEnemySnap(m.e);
     if (m.py && typeof m.py === 'object') {
       const before = JSON.stringify([...mp.party]);
-      mp.party = new Map(Object.entries(m.py).filter(([k, v]) => typeof v === 'string').slice(0, 8));
+      mp.party = new Map(Object.entries(m.py).filter(([k, v]) => typeof v === 'string').slice(0, 12));
       if (JSON.stringify([...mp.party]) !== before && state === 'panel' && ptab === 'online') renderPanel();
     }
     const df = clamp(Math.round(num(m.df)), 0, DG_MAX);
@@ -6424,7 +6432,7 @@ function clientOnData(m) {
     const me = selfId(), pick = (o, lo, hi) => o && typeof o === 'object' && o[me] !== undefined ? clamp(num(o[me], 1), lo, hi) : 1;
     if (Array.isArray(m.c) && m.c.includes(me)) rewardKill({ ...info, xm: pick(m.xm, 0.1, 3), gm: pick(m.gm, 0.1, 3), dm: pick(m.dm, 0.1, 4), loot: !Array.isArray(m.lt) || m.lt.includes(me) });
   } else if (m.t === 'fx') clientFx(m);
-  else if (m.t === 'full') { mp.status = 'ห้องนี้เต็มแล้ว (สูงสุด 6 คน)'; showMenu(); }
+  else if (m.t === 'full') { mp.status = 'ห้องนี้เต็มแล้ว (สูงสุด 10 คน)'; showMenu(); }
 }
 
 function genCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 5; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
@@ -6450,7 +6458,7 @@ function mpHost(tries = 0) {
   peer.on('connection', conn => {
     conn.on('open', () => {
       if (mp.mode !== 'host') { conn.close(); return; }
-      if (mp.conns.size >= 5) { try { conn.send({ t: 'full' }); } catch (_) { /* ignore */ } setTimeout(() => conn.close(), 400); return; }
+      if (mp.conns.size >= 9) { try { conn.send({ t: 'full' }); } catch (_) { /* ignore */ } setTimeout(() => conn.close(), 400); return; }
       mp.conns.set(conn.peer, conn); updateNetChip();
     });
     conn.on('data', m => { if (mp.conns.get(conn.peer) === conn) hostOnData(conn, m); });
@@ -6553,7 +6561,7 @@ function partyApply(who, a, id) {
   if (mp.mode !== 'host') return;
   const cur = partyOf(who);
   if (a === 'create' && !cur) mp.party.set(who, who);
-  else if (a === 'join' && !cur && id !== who && partyOf(id) === id && partyMembers(id).length < 6) mp.party.set(who, id);
+  else if (a === 'join' && !cur && id !== who && partyOf(id) === id && partyMembers(id).length < 10) mp.party.set(who, id);
   else if (a === 'leave' && cur) {
     mp.party.delete(who);
     if (cur === who) { const rest = partyMembers(who); const nl = rest[0]; for (const m of rest) { if (nl) mp.party.set(m, nl); } if (rest.length === 1) mp.party.delete(rest[0]); }
