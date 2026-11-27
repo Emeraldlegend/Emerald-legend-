@@ -361,6 +361,9 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
 .cell .pl,.slot .pl{position:absolute;right:3px;top:2px;font-size:9.5px;font-weight:600;color:var(--gold)}
 .cell .up{position:absolute;right:3px;bottom:2px;font-size:10px;color:#7dffb8}
 .cell .gx{position:absolute;left:3px;bottom:2px;font-size:9px;color:var(--gold)}
+.cell.mk{outline:2px solid #ff8a9a;outline-offset:1px}.cell.mk::after{content:'✓';position:absolute;right:3px;bottom:1px;font-size:13px;font-weight:700;color:#ff8a9a}
+.invtools{flex-wrap:wrap;align-items:center}
+.lootsel{font:13px var(--f-ui);background:rgba(0,0,0,.4);color:var(--ink);border:1px solid var(--edge);padding:5px 6px;max-width:100%}
 .cell.sel,.slot.sel{outline:2px solid var(--rc);outline-offset:1px;box-shadow:0 0 14px -2px var(--rc)}
 .bagside{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;min-height:0}
 .invtabs{display:flex;gap:4px;border-bottom:1px solid var(--edge)}
@@ -536,7 +539,7 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
     <section class="bagside">
       <div class="invtabs" id="invTabs"></div>
       <div class="grid" id="invGrid"></div>
-      <div class="row2"><button class="mini gold" data-act="best">สวมของที่ดีที่สุด</button><button class="mini" data-act="sell0">ขายของธรรมดา</button><label class="toggle"><input type="checkbox" id="invAuto"> ขายของธรรมดาอัตโนมัติ</label><span class="note" id="invCount"></span></div>
+      <div class="row2 invtools" id="invTools"></div>
     </section>
   </div>
   <div class="idetail" id="invDetail" hidden></div>
@@ -2322,7 +2325,7 @@ function craftMissing(t) {
   if (pl.level < R.lv) out.push(`ต้องการ Lv ${R.lv}`);
   R.mats.forEach(([k, n]) => { const h = pl.mats[k] || 0; if (h < n) out.push(`ขาด${MATS[k].th} ${n - h}`); });
   if (pl.gold < R.gold) out.push(`ทองขาด ${(R.gold - pl.gold).toLocaleString()}`);
-  if (pl.bag.length >= 40) out.push('กระเป๋าเต็ม');
+  if (pl.bag.length >= BAG_MAX) out.push('กระเป๋าเต็ม');
   return out;
 }
 /* gold needed to buy every missing material (null when a boss-only one is missing) */
@@ -3509,11 +3512,13 @@ const pl = {
   atkCd: 0, qCd: 0, eCd: 0, dashCd: 0, potCd: 0, invuln: 0, hurtT: 0, dashT: 0, dashX: 0, dashZ: 0,
   attackAnim: 0, alt: false, spin: 0, spinA: 0, dead: false, deadT: 0, kills: 0, time: 0,
   attr: { str: 0, vit: 0, agi: 0, int: 0, dex: 0, luk: 0 }, stp: 0, sp: 0, skl: [1, 1, 1, 1], path: 0, cd: [0, 0, 0, 0], bf: {}, bag: [], eq: { weapon: null, armor: null, acc: null },
-  autoSell: false, bounty: null, newItem: false, tickets: 0, pity: {}, pets: [], petOn: null, cos: null, cosOwned: [], map: 0, dgBest: 0, dgClaim: [], cosTix: 0, wpnTix: 0, sid: null, mats: {}, guild: null,
+  autoSell: 0, bounty: null, newItem: false, tickets: 0, pity: {}, pets: [], petOn: null, cos: null, cosOwned: [], map: 0, dgBest: 0, dgClaim: [], cosTix: 0, wpnTix: 0, sid: null, mats: {}, guild: null,
 };
 let S = {};
 const MAXLV = 100;
-const expNext = L => Math.round(40 * Math.pow(L, 1.5) + 20);
+/* EXP curve: the base curve times a slowdown that grows with level (≈7 h of farming to Lv 100) */
+const expBase = L => 40 * Math.pow(L, 1.5) + 20;
+const expNext = L => Math.round(expBase(L) * (2 + 0.07 * L));
 function eqStats() {
   const t = { atk: 0, hp: 0, def: 0, crit: 0 };
   for (const s of SLOTS) { const it = pl.eq[s]; if (!it) continue; const st = itemStats(it); for (const k in t) t[k] += st[k]; }
@@ -3598,9 +3603,13 @@ function statLine(it) {
   if (s.def) p.push(`DEF ${(s.def * 100).toFixed(1)}%`); if (s.crit) p.push(`CRIT ${(s.crit * 100).toFixed(1)}%`);
   return p.join(' · ');
 }
+const BAG_MAX = 100;
+/* loot filter: 0 keep everything, 1 sell common, 2 sell common+good, 3 sell everything below epic (gacha/crafted/abyss weapons are always kept) */
+const LOOT_OPTS = [[0, 'เก็บทุกอย่าง'], [1, 'ขายอัตโนมัติ: ธรรมดา'], [2, 'ขายอัตโนมัติ: ธรรมดา + ดี'], [3, 'ขายอัตโนมัติ: ต่ำกว่ามหากาพย์']];
+const lootSelect = id => `<select id="${id}" class="lootsel" aria-label="คัดของที่เก็บได้">${LOOT_OPTS.map(([v, t]) => `<option value="${v}"${pl.autoSell === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
 const sellPrice = it => Math.round((5 + it.lvl * 2) * (1 + it.r * 1.5) * (1 + (it.plus || 0) * 0.3));
 function addItem(it, quiet = false) {
-  if ((!quiet && pl.autoSell && it.r === 0) || pl.bag.length >= 40) {
+  if ((!quiet && pl.autoSell && it.r < pl.autoSell && !it.skin && !it.craft) || pl.bag.length >= BAG_MAX) {
     const g = sellPrice(it); pl.gold += g; floatText(pl.x, 1.6, pl.z, `ขาย${itemName(it)} +${g}`, 'gold'); return false;
   }
   pl.bag.push(it); pl.newItem = true;
@@ -3971,7 +3980,7 @@ function rewardKill(e) {
 }
 function newBounty() { pl.bounty = { need: 15, minLv: Math.max(1, pl.level - 4), prog: 0 }; updateQuestUI(); }
 function completeBounty() {
-  const gold = 40 + pl.level * 15, xp = Math.round(S.next * 0.2);
+  const gold = 40 + pl.level * 15, xp = Math.round(expBase(pl.level) * 0.3);
   pl.gold += gold; pl.potions += 2; SFX.quest();
   toast('ค่าหัวสำเร็จ', `+${gold} ทอง · +${xp} EXP · +2 ยา`);
   newBounty(); gainExp(xp); saveGame();
@@ -4661,7 +4670,7 @@ function menuHTML() {
       `<button class="cls${k === menuCls ? ' on' : ''}" data-cls="${k}" role="radio" aria-checked="${k === menuCls}" style="--c:${PAL[k].ui}"><b>${c.th}</b><small>${c.en}</small></button>`).join('')}</div>
     <div class="clsinfo" id="clsInfo">${clsInfoHTML(menuCls)}</div>
     ${controlsHTML()}
-    <div class="mpbox"><p class="eyebrow">เล่นออนไลน์กับเพื่อน (สูงสุด 10 คน)</p>
+    <div class="mpbox"><p class="eyebrow">เล่นออนไลน์กับเพื่อน (สูงสุด 20 คน)</p>
       <div class="mprow"><input id="nameIn" maxlength="16" placeholder="ชื่อในเกม" value="${esc(net.myName)}" aria-label="ชื่อในเกม"><button class="btn primary" data-act="host">สร้างห้อง</button></div>
       <div class="mprow"><input id="codeIn" maxlength="5" placeholder="รหัสห้อง 5 ตัว" value="${esc(mp.pendingCode)}" aria-label="รหัสห้อง" autocapitalize="characters" autocomplete="off"><button class="btn" data-act="join">เข้าห้อง</button></div>
       <p class="note" id="mpStatus">${esc(mp.status || (sv ? `เข้าห้องด้วยตัวละครที่เซฟไว้: ${CLASSES[sv.cls].th} Lv ${sv.level}` : `เข้าห้องด้วยอาชีพที่เลือกด้านบน`))}</p></div>
@@ -4782,7 +4791,7 @@ function startGame(save) {
     const m = migrateItem({ ...it });
     if (!pl.eq[m.slot]) pl.eq[m.slot] = m; else pl.bag.push(m);
   }
-  pl.autoSell = !!save?.autoSell; pl.bounty = save?.bounty || null; pl.newItem = false;
+  pl.autoSell = save?.autoSell === true ? 1 : clamp(Math.round(+(save?.autoSell) || 0), 0, 3); pl.bounty = save?.bounty || null; pl.newItem = false;
   pl.pvpKills = save?.pvpKills || 0; pl.pvpDeath = false;
   pl.tickets = Math.max(0, Math.round(num(save?.tickets))); pl.pity = Object.assign({}, save?.pity || {});
   pl.pets = Array.isArray(save?.pets) ? save.pets.filter(p => p && PETS[p.type]).map(p => ({ type: p.type, star: clamp(Math.round(num(p.star, 1)), 1, 5) })) : [];
@@ -4887,9 +4896,9 @@ function bagHTML() {
   return `<section class="sec"><h3>กำลังสวมใส่<span>CP ${S.cp}</span></h3><div class="slots">${SLOTS.map(s => pl.eq[s] ? itemCard(pl.eq[s], true) : `<div class="item empty"><b>${SLOT_NAME[s]}</b><small>ว่าง</small></div>`).join('')}</div></section>
   ${sel ? `<div class="detail"><b style="color:${RAR.css[sel.r]}">${itemName(sel)}</b><span class="note">${RAR.name[sel.r]} · Lv ${sel.lvl} · ${SLOT_NAME[sel.slot]}</span><span>${statLine(sel)}</span>${inBag ? cmpHTML(sel) : ''}
     <div class="row2">${inBag ? `<button class="mini gold" data-act="equip" data-id="${sel.id}">สวมใส่</button><button class="mini" data-act="sell" data-id="${sel.id}">ขาย +${sellPrice(sel)} ทอง</button>` : '<span class="note">ชิ้นนี้สวมอยู่ เลือกของในกระเป๋าเพื่อเปลี่ยน</span>'}</div></div>` : ''}
-  <section class="sec"><h3>กระเป๋า<span>${pl.bag.length} / 40</span></h3>
+  <section class="sec"><h3>กระเป๋า<span>${pl.bag.length} / ${BAG_MAX}</span></h3>
     <div class="row2"><button class="mini gold" data-act="best">สวมของที่ดีที่สุด</button><button class="mini" data-act="sellall" data-r="0" ${pl.bag.some(x => x.r === 0) ? '' : 'disabled'}>ขายของธรรมดาทั้งหมด</button><button class="mini" data-act="sellall" data-r="1" ${pl.bag.some(x => x.r <= 1) ? '' : 'disabled'}>ขายธรรมดาและหายาก</button></div>
-    <label class="toggle"><input type="checkbox" id="autoSell" ${pl.autoSell ? 'checked' : ''}> ขายของธรรมดาอัตโนมัติเมื่อเก็บได้</label>
+    <label class="toggle">คัดของที่เก็บได้ ${lootSelect('autoSell')}</label>
     ${list.length ? `<div class="items">${list.map(it => itemCard(it, false)).join('')}</div>` : '<p class="note">กระเป๋ายังว่าง ล่ามอนสเตอร์เพื่อเก็บอุปกรณ์ ตัวที่มีดาว ★ และบอสดรอปของดีกว่า</p>'}</section>`;
 }
 const mpPrice = () => Math.round(potPrice() * 0.8);
@@ -4960,7 +4969,7 @@ function panelClick(e) {
   renderPanel();
   const nb = pcard.querySelector('.pbody'); if (nb && a !== 'tab') nb.scrollTop = st;
 }
-pcard.addEventListener('change', e => { if (e.target.id === 'autoSell') { pl.autoSell = e.target.checked; } });
+pcard.addEventListener('change', e => { if (e.target.id === 'autoSell') { pl.autoSell = clamp(+e.target.value || 0, 0, 3); } });
 panel.addEventListener('click', e => { if (e.target === panel) closePanel(); });
 
 /* ---------- world map + travel ---------- */
@@ -5497,7 +5506,7 @@ const SLOT_ICON = {
 };
 const slotIcon = s => s === 'weapon' ? ICONS[CLASSES[pl.cls].icons[0]] : SLOT_ICON[s];
 const INV_TABS = [['all', 'ทั้งหมด', null], ['weapon', 'อาวุธ', ['weapon']], ['armor', 'ชุดเกราะ', ['helm', 'shoulder', 'chest', 'gloves', 'boots']], ['acc', 'ประดับ', ['necklace', 'ring']], ['cos', 'แต่งกาย', null]];
-const inv = { open: false, tab: 'all', sel: null, r: null, scene: null, cam: null, chars: {}, ch: null, st: null, rot: 0.5, drag: null, pet: null, petType: null, w: 0, h: 0 };
+const inv = { open: false, tab: 'all', sort: 'rar', multi: false, marks: new Set(), sel: null, r: null, scene: null, cam: null, chars: {}, ch: null, st: null, rot: 0.5, drag: null, pet: null, petType: null, w: 0, h: 0 };
 function invEnsure() {
   if (inv.r) return;
   const cv = $('invCanvas');
@@ -5550,7 +5559,7 @@ function invRender(dt, t) {
 }
 function cellHTML(it, worn, slot) {
   const cur = pl.eq[it.slot], better = !worn && (!cur || itemScore(it) > itemScore(cur));
-  return `<button class="${worn ? 'slot' : 'cell'} r${it.r}${inv.sel === it.id ? ' sel' : ''}" data-act="pick" data-id="${it.id}" aria-label="${esc(itemName(it))} Lv ${it.lvl}">${svgIcon(slotIcon(it.slot))}<span class="lv">${it.lvl}</span>${it.plus ? `<span class="pl">+${it.plus}</span>` : ''}${better ? '<span class="up">▲</span>' : ''}${it.g && !worn ? '<span class="gx">✦</span>' : ''}${worn ? `<small>${SLOT_NAME[slot]}</small>` : ''}</button>`;
+  return `<button class="${worn ? 'slot' : 'cell'} r${it.r}${inv.sel === it.id ? ' sel' : ''}${!worn && inv.multi && inv.marks.has(it.id) ? ' mk' : ''}" data-act="pick" data-id="${it.id}" aria-label="${esc(itemName(it))} Lv ${it.lvl}">${svgIcon(slotIcon(it.slot))}<span class="lv">${it.lvl}</span>${it.plus ? `<span class="pl">+${it.plus}</span>` : ''}${better ? '<span class="up">▲</span>' : ''}${it.g && !worn ? '<span class="gx">✦</span>' : ''}${worn ? `<small>${SLOT_NAME[slot]}</small>` : ''}</button>`;
 }
 function invRenderUI() {
   const c = CLASSES[pl.cls];
@@ -5561,26 +5570,33 @@ function invRenderUI() {
   $('slotL').innerHTML = ['helm', 'shoulder', 'chest', 'boots'].map(slot).join('');
   $('slotR').innerHTML = ['weapon', 'gloves', 'necklace', 'ring'].map(slot).join('');
   $('invTabs').innerHTML = INV_TABS.map(([k, l]) => `<button class="itab${inv.tab === k ? ' on' : ''}" data-act="itab" data-tab="${k}">${l}</button>`).join('');
-  $('invCount').textContent = `${pl.bag.length} / 40`;
+  if ($('invCount')) $('invCount').textContent = `${pl.bag.length} / ${BAG_MAX}`;
   if (inv.tab === 'cos') {
     $('invGrid').innerHTML = `<div style="grid-column:1/-1">${cosListHTML()}<p class="note" style="margin-top:8px">คอสตูมไม่มีค่าสถานะ ได้จากตู้คอสตูมพิเศษในเมนูสุ่ม โดยใช้ตั๋วคอสตูมจากหอคอยอเวจี</p></div>`;
     $('invDetail').hidden = true; return;
   }
   const f = INV_TABS.find(x => x[0] === inv.tab)[2];
-  const list = pl.bag.filter(it => !f || f.includes(it.slot)).sort((a, b) => b.r - a.r || b.lvl - a.lvl || itemScore(b) - itemScore(a));
+  const SORTS = { rar: (a, b) => b.r - a.r || b.lvl - a.lvl || itemScore(b) - itemScore(a), lvl: (a, b) => b.lvl - a.lvl || b.r - a.r, pow: (a, b) => itemScore(b) - itemScore(a), new: (a, b) => b.id - a.id };
+  const list = pl.bag.filter(it => !f || f.includes(it.slot)).sort(SORTS[inv.sort] || SORTS.rar);
   const cells = list.map(it => cellHTML(it, false));
-  const total = inv.tab === 'all' ? 40 : Math.max(10, Math.ceil(list.length / 5) * 5);
+  const total = inv.tab === 'all' ? BAG_MAX : Math.max(10, Math.ceil(list.length / 5) * 5);
+  for (const id of [...inv.marks]) if (!pl.bag.some(x => x.id === id)) inv.marks.delete(id);
+  const mg = pl.bag.filter(x => inv.marks.has(x.id)).reduce((g, x) => g + sellPrice(x), 0), cnt = r => pl.bag.filter(x => x.r <= r && !x.skin && !x.craft).length;
+  $('invTools').innerHTML = inv.multi
+    ? `<span class="note">แตะของเพื่อเลือก · เลือกแล้ว ${inv.marks.size} ชิ้น</span><button class="mini" data-act="mkall">เลือกทั้งหน้า</button><button class="mini gold" data-act="sellmk" ${inv.marks.size ? '' : 'disabled'}>ขายที่เลือก +${mg} ทอง</button><button class="mini" data-act="multi">เสร็จ</button>`
+    : `<button class="mini gold" data-act="best">สวมของที่ดีที่สุด</button><button class="mini" data-act="multi">เลือกขายหลายชิ้น</button><button class="mini" data-act="sellr" data-r="0" ${cnt(0) ? '' : 'disabled'}>ขายธรรมดา (${cnt(0)})</button><button class="mini" data-act="sellr" data-r="1" ${cnt(1) ? '' : 'disabled'}>ขายธรรมดา+ดี (${cnt(1)})</button>
+       <label class="toggle">เรียง <select id="invSort" class="lootsel" aria-label="เรียงของ">${[['rar', 'ความหายาก'], ['pow', 'พลัง'], ['lvl', 'เลเวล'], ['new', 'ได้มาล่าสุด']].map(([v, t]) => `<option value="${v}"${inv.sort === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+       <label class="toggle">คัดของ ${lootSelect('invAuto')}</label><span class="note" id="invCount">${pl.bag.length} / ${BAG_MAX}</span>`;
   while (cells.length < total) cells.push('<div class="cell empty" aria-hidden="true"></div>');
   $('invGrid').innerHTML = cells.join('');
-  $('invCount').textContent = `${pl.bag.length} / 40`;
-  $('invAuto').checked = pl.autoSell;
+  if ($('invCount')) $('invCount').textContent = `${pl.bag.length} / ${BAG_MAX}`;
   const sel = [...pl.bag, ...Object.values(pl.eq).filter(Boolean)].find(x => x.id === inv.sel), d = $('invDetail');
   if (!sel) { d.hidden = true; d.innerHTML = ''; return; }
   const worn = pl.eq[sel.slot] === sel;
   d.hidden = false;
   d.innerHTML = `<div class="dhead r${sel.r}"><span class="dicon">${svgIcon(slotIcon(sel.slot))}</span><div><b>${esc(itemName(sel))}</b><small>${RAR.name[sel.r]} · Lv ${sel.lvl} · ${SLOT_NAME[sel.slot]}${sel.g ? ' · จากตู้สุ่ม' : ''}${worn ? ' · สวมอยู่' : ''}</small></div><button class="pclose" data-act="dclose" aria-label="ปิดรายละเอียด">×</button></div>
     <span>${statLine(sel)}</span>${worn ? '' : cmpHTML(sel)}
-    <div class="row2">${worn ? `<button class="mini" data-act="unequip" data-id="${sel.id}" ${pl.bag.length >= 40 ? 'disabled' : ''}>ถอดออก</button>` : `<button class="mini gold" data-act="equip" data-id="${sel.id}">สวมใส่</button><button class="mini" data-act="sell" data-id="${sel.id}">ขาย +${sellPrice(sel)} ทอง</button>`}</div>`;
+    <div class="row2">${worn ? `<button class="mini" data-act="unequip" data-id="${sel.id}" ${pl.bag.length >= BAG_MAX ? 'disabled' : ''}>ถอดออก</button>` : `<button class="mini gold" data-act="equip" data-id="${sel.id}">สวมใส่</button><button class="mini" data-act="sell" data-id="${sel.id}">ขาย +${sellPrice(sel)} ทอง</button>`}</div>`;
 }
 function openInventory() {
   if (state !== 'play' && state !== 'panel') return;
@@ -5598,12 +5614,17 @@ $('inv').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
   audio();
   const a = b.dataset.act, grid = $('invGrid'), st = grid.scrollTop;
-  if (a === 'pick') { const id = +b.dataset.id; inv.sel = inv.sel === id ? null : id; }
+  if (a === 'pick' && inv.multi) { const id = +b.dataset.id; if (pl.bag.some(x => x.id === id)) { if (inv.marks.has(id)) inv.marks.delete(id); else inv.marks.add(id); } }
+  else if (a === 'pick') { const id = +b.dataset.id; inv.sel = inv.sel === id ? null : id; }
+  else if (a === 'multi') { inv.multi = !inv.multi; inv.marks.clear(); inv.sel = null; }
+  else if (a === 'mkall') { const f = INV_TABS.find(x => x[0] === inv.tab); const fl = f && f[2]; for (const x of pl.bag) if (!fl || fl.includes(x.slot)) inv.marks.add(x.id); }
+  else if (a === 'sellmk') { let g = 0; pl.bag = pl.bag.filter(x => { if (inv.marks.has(x.id)) { g += sellPrice(x); return false; } return true; }); pl.gold += g; if (g) { SFX.pickup(); floatText(pl.x, 1.8, pl.z, `+${g} ทอง`, 'gold'); } inv.marks.clear(); inv.multi = false; }
+  else if (a === 'sellr') { const rr = +b.dataset.r; let g = 0; pl.bag = pl.bag.filter(x => { if (x.r <= rr && !x.skin && !x.craft) { g += sellPrice(x); return false; } return true; }); pl.gold += g; if (g) SFX.pickup(); inv.sel = null; }
   else if (a === 'slot') { const s = b.dataset.slot; inv.tab = s === 'weapon' ? 'weapon' : (s === 'necklace' || s === 'ring') ? 'acc' : 'armor'; inv.sel = null; }
   else if (a === 'itab') { inv.tab = b.dataset.tab; inv.sel = null; }
   else if (a === 'dclose') inv.sel = null;
   else if (a === 'equip') { equipItem(+b.dataset.id); inv.sel = null; SFX.pickup(); }
-  else if (a === 'unequip') { const it = Object.values(pl.eq).find(x => x && x.id === +b.dataset.id); if (it && pl.bag.length < 40) { pl.eq[it.slot] = null; pl.bag.push(it); recalc(); SFX.pickup(); } inv.sel = null; }
+  else if (a === 'unequip') { const it = Object.values(pl.eq).find(x => x && x.id === +b.dataset.id); if (it && pl.bag.length < BAG_MAX) { pl.eq[it.slot] = null; pl.bag.push(it); recalc(); SFX.pickup(); } inv.sel = null; }
   else if (a === 'sell') { const i = pl.bag.findIndex(x => x.id === +b.dataset.id); if (i >= 0) { pl.gold += sellPrice(pl.bag[i]); pl.bag.splice(i, 1); SFX.pickup(); } inv.sel = null; }
   else if (a === 'sell0') { let g = 0; pl.bag = pl.bag.filter(x => { if (x.r === 0) { g += sellPrice(x); return false; } return true; }); pl.gold += g; if (g) SFX.pickup(); inv.sel = null; }
   else if (a === 'best') { equipBest(); inv.sel = null; SFX.pickup(); }
@@ -5612,7 +5633,7 @@ $('inv').addEventListener('click', e => {
   if (a !== 'itab' && a !== 'slot') grid.scrollTop = st;
 });
 $('invClose').addEventListener('click', () => { audio(); closeInventory(); });
-$('invAuto').addEventListener('change', e => { pl.autoSell = e.target.checked; });
+$('inv').addEventListener('change', e => { if (e.target.id === 'invAuto') pl.autoSell = clamp(+e.target.value || 0, 0, 3); else if (e.target.id === 'invSort') { inv.sort = e.target.value; invRenderUI(); } });
 function autoCast(tg) {
   const P = curPath(), hpF = pl.hp / S.maxHp;
   const many = enemies.filter(e => e.alive && Math.hypot(e.x - pl.x, e.z - pl.z) < 7).length;
@@ -6031,7 +6052,7 @@ function netTick(dt) {
   if (mp.mode === 'solo') return;
   net.sendT -= dt;
   if (net.sendT > 0) return;
-  net.sendT = 0.1;
+  net.sendT = mpRoomCount() > 10 ? 0.15 : 0.1;
   const g = myNetState();
   if (mp.mode === 'client') { mpSend({ t: 'st', g }); return; }
   /* each player gets full detail only for people on their own map, and monsters only on the host's map */
@@ -6275,7 +6296,7 @@ function onlineHTML() {
         <b style="font-family:var(--f-display);font-size:30px;letter-spacing:.22em;color:var(--gold)">${esc(mp.code)}</b>
         <div class="row2"><button class="mini gold" data-act="copylink">คัดลอกลิงก์ชวนเพื่อน</button><button class="mini" data-act="copycode">คัดลอกรหัส</button></div>
         <span class="note" id="copyNote"></span></div>`;
-  return `<section class="sec"><h3>ห้องออนไลน์<span>${mp.mode === 'solo' ? 'เล่นคนเดียว' : mpRoomCount() + ' / 10 คน'}</span></h3>${head}
+  return `<section class="sec"><h3>ห้องออนไลน์<span>${mp.mode === 'solo' ? 'เล่นคนเดียว' : mpRoomCount() + ' / 20 คน'}</span></h3>${head}
     ${row(PAL[pl.cls].ui, (net.myName || 'คุณ') + ' (คุณ)', net.pvp ? 'PvP' : '', `Lv ${pl.level} ${CLASSES[pl.cls].th} · CP ${S.cp}`, `ชนะ PvP ${pl.pvpKills || 0} ครั้ง`)}
     ${list.map(r => row(PAL[r.cls].ui, remoteName(r), r.g.pvp ? 'PvP' : '', `Lv ${Math.round(num(r.g.l, 1))} ${CLASSES[r.cls].th} · CP ${Math.round(num(r.g.cp))}`, `${typeof r.g.zn === 'string' ? r.g.zn.slice(0, 30) : ''} · ชนะ PvP ${Math.round(num(r.g.pk))} ครั้ง`)).join('')}
     ${far.map(([id, g]) => { const m = MAPS[Math.round(num(g.mp))], ok = m && !m.hidden && mapOpen(m); return `<div class="prow" style="--c:${PAL[g.c].ui}"><b>${esc(typeof g.nm === 'string' && g.nm.trim() ? g.nm.trim().slice(0, 16) : CLASSES[g.c].th)}</b><span class="tag">${m ? (m.hidden ? 'หอคอย' : 'แมพอื่น') : ''}</span><small>${esc(`Lv ${Math.round(num(g.l, 1))} ${CLASSES[g.c].th} · อยู่ที่${m ? m.name : '?'}`)}</small><small>${ok ? `<button class="mini gold" data-act="travel" data-m="${m.id}">ไปหา</button>` : m && m.hidden ? 'กำลังลุยหอคอย' : m ? 'ต้อง Lv ' + m.min : ''}</small></div>`; }).join('')}</section>
@@ -6437,7 +6458,7 @@ function clientOnData(m) {
     applyEnemySnap(m.e);
     if (m.py && typeof m.py === 'object') {
       const before = JSON.stringify([...mp.party]);
-      mp.party = new Map(Object.entries(m.py).filter(([k, v]) => typeof v === 'string').slice(0, 12));
+      mp.party = new Map(Object.entries(m.py).filter(([k, v]) => typeof v === 'string').slice(0, 24));
       if (JSON.stringify([...mp.party]) !== before && state === 'panel' && ptab === 'online') renderPanel();
     }
     const df = clamp(Math.round(num(m.df)), 0, DG_MAX);
@@ -6458,7 +6479,7 @@ function clientOnData(m) {
     const me = selfId(), pick = (o, lo, hi) => o && typeof o === 'object' && o[me] !== undefined ? clamp(num(o[me], 1), lo, hi) : 1;
     if (Array.isArray(m.c) && m.c.includes(me)) rewardKill({ ...info, xm: pick(m.xm, 0.1, 3), gm: pick(m.gm, 0.1, 3), dm: pick(m.dm, 0.1, 4), loot: !Array.isArray(m.lt) || m.lt.includes(me) });
   } else if (m.t === 'fx') clientFx(m);
-  else if (m.t === 'full') { mp.status = 'ห้องนี้เต็มแล้ว (สูงสุด 10 คน)'; showMenu(); }
+  else if (m.t === 'full') { mp.status = 'ห้องนี้เต็มแล้ว (สูงสุด 20 คน)'; showMenu(); }
 }
 
 function genCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 5; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
@@ -6485,7 +6506,7 @@ function mpHost(tries = 0) {
   peer.on('connection', conn => {
     conn.on('open', () => {
       if (mp.mode !== 'host') { conn.close(); return; }
-      if (mp.conns.size >= 9) { try { conn.send({ t: 'full' }); } catch (_) { /* ignore */ } setTimeout(() => conn.close(), 400); return; }
+      if (mp.conns.size >= 19) { try { conn.send({ t: 'full' }); } catch (_) { /* ignore */ } setTimeout(() => conn.close(), 400); return; }
       mp.conns.set(conn.peer, conn); updateNetChip();
     });
     conn.on('data', m => { if (mp.conns.get(conn.peer) === conn) hostOnData(conn, m); });
