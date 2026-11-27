@@ -113,6 +113,8 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
 .act.locked .lk{display:grid}
 #bDash{width:52px;height:52px;right:189px;bottom:14px}
 #bPot{width:46px;height:46px;right:182px;bottom:77px;color:#ff8a9a}
+#bMana{width:44px;height:44px;right:200px;bottom:138px;color:#7ac8ff}
+#bMana .n{background:#2a6ad8}
 
 #joyzone{position:fixed;left:0;top:28%;bottom:0;width:50%;display:none;touch-action:none}
 .touch #joyzone{display:block}
@@ -393,7 +395,7 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
 .petrow .pi svg{width:62%;height:62%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .petrow b{font-size:13px;color:var(--rc)}
 .petrow small{display:block;font-size:11px;color:var(--muted)}
-@media (max-width:760px),(orientation:portrait){
+@media (orientation:portrait),(max-width:560px){
   .invbody{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:10px;padding:10px 12px}
   .doll{grid-template-columns:58px minmax(0,1fr) 58px;height:min(46vh,300px)}
   .slot{width:58px;height:58px}
@@ -425,8 +427,11 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
   .slot{width:52px;height:52px}
   .slotcol{gap:4px}
   .stage{min-height:0}
-  .invbody{padding:8px 12px;gap:12px}
+  .invbody{padding:6px 12px;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:minmax(0,1fr)}
   .invtop{padding:4px 0 4px 12px}
+  .invname .bar{width:90px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(50px,1fr))}
+  .itab{padding:6px 2px;font-size:12px}
 }
 .mpbox{display:grid;gap:8px;padding:10px 12px;background:rgba(255,255,255,.035);border-left:2px solid var(--gold)}
 .mprow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
@@ -492,6 +497,7 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
 <div id="joyzone"><div id="joybase"><div id="joystick"></div></div></div>
 <div id="actions" hidden>
   <button class="act" id="bPot" aria-label="ใช้ยาฟื้นพลัง"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v5L5 18a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3L14 8V3M7 14h10"/></svg><span class="n" id="potNum">3</span><span class="k">H</span></button>
+  <button class="act" id="bMana" aria-label="ใช้ยามานา"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v5L5 18a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3L14 8V3M9.5 15.5l2.5-3 2.5 3-2.5 3z"/></svg><span class="n" id="manaNum">3</span><span class="k">J</span></button>
   <button class="act" id="bQ" aria-label="สกิล 1"></button>
   <button class="act" id="bE" aria-label="สกิล 2"></button>
   <button class="act" id="bR" aria-label="สกิล 3"></button>
@@ -504,7 +510,7 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
 <div id="inv" hidden role="dialog" aria-label="กระเป๋าและอุปกรณ์">
   <div class="invtop">
     <div class="invname"><b id="invCls">นักล่า</b><small id="invLv">Lv 1</small><div class="bar xp"><i id="invXp"></i></div></div>
-    <div class="invcur"><span>CP <b id="invCp">0</b></span><span>ทอง <b id="invGold">0</b></span><span>ตั๋ว <b id="invTix">0</b></span><span>ยา <b id="invPot">0</b></span></div>
+    <div class="invcur"><span>CP <b id="invCp">0</b></span><span>ทอง <b id="invGold">0</b></span><span>ตั๋ว <b id="invTix">0</b></span><span>ยา <b id="invPot">0</b></span><span>มานา <b id="invMana">0</b></span></div>
     <button class="pclose" id="invClose" aria-label="ปิดกระเป๋า">×</button>
   </div>
   <div class="invbody">
@@ -3485,7 +3491,7 @@ function spawnBoss() {
    ===================================================================== */
 const pl = {
   cls: 'hunter', x: 0, z: 3, facing: 0, moveAngle: 0, aimAngle: 0, aimHold: 0, mv: 0, walk: 0,
-  level: 1, exp: 0, gold: 0, potions: 3, hp: 100, mp: 60,
+  level: 1, exp: 0, gold: 0, potions: 3, mpots: 3, mpotCd: 0, hp: 100, mp: 60,
   atkCd: 0, qCd: 0, eCd: 0, dashCd: 0, potCd: 0, invuln: 0, hurtT: 0, dashT: 0, dashX: 0, dashZ: 0,
   attackAnim: 0, alt: false, spin: 0, spinA: 0, dead: false, deadT: 0, kills: 0, time: 0,
   attr: { str: 0, vit: 0, agi: 0, int: 0, dex: 0, luk: 0 }, stp: 0, sp: 0, skl: [1, 1, 1, 1], path: 0, cd: [0, 0, 0, 0], bf: {}, bag: [], eq: { weapon: null, armor: null, acc: null },
@@ -3533,7 +3539,7 @@ const QUESTS = [
 const Q = { stage: 0, prog: 0 };
 const SAVE_KEY = 'emerald-legends-v1';
 const saveData = () => ({
-  v: 2, cls: pl.cls, level: pl.level, exp: pl.exp, gold: pl.gold, potions: pl.potions, stage: Q.stage, prog: Q.prog, bossDefeated,
+  v: 2, cls: pl.cls, level: pl.level, exp: pl.exp, gold: pl.gold, potions: pl.potions, mpots: pl.mpots, stage: Q.stage, prog: Q.prog, bossDefeated,
   attr: pl.attr, stp: pl.stp, sp: pl.sp, skl: pl.skl, path: pl.path, bag: pl.bag, eq: pl.eq, autoSell: pl.autoSell, bounty: pl.bounty, kills: pl.kills, itemId, pvpKills: pl.pvpKills || 0,
   tickets: pl.tickets, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgClaim: pl.dgClaim, cosTix: pl.cosTix, wpnTix: pl.wpnTix, sid: pl.sid, mats: pl.mats,
 });
@@ -3660,7 +3666,7 @@ function updateFloaters(dt) {
 let toastTimer = 0;
 function toast(title, sub = '') { $('toastTitle').textContent = title; $('toastSub').textContent = sub; $('toast').classList.add('show'); toastTimer = 2.4; }
 const hud = {
-  hp: $('hpFill'), hpT: $('hpText'), mp: $('mpFill'), mpT: $('mpText'), xp: $('xpFill'), lv: $('lvNum'), gold: $('goldNum'), pot: $('potNum'),
+  hp: $('hpFill'), hpT: $('hpText'), mp: $('mpFill'), mpT: $('mpText'), xp: $('xpFill'), lv: $('lvNum'), gold: $('goldNum'), pot: $('potNum'), mana: $('bMana'), manaN: $('manaNum'),
   q: $('bQ'), e: $('bE'), r: $('bR'), x: $('bX'), d: $('bDash'), p: $('bPot'), a: $('bAtk'), boss: $('boss'), bossFill: $('bossFill'),
 };
 let hurtFlash = 0;
@@ -3668,7 +3674,7 @@ function updateHUD() {
   hud.hp.style.transform = `scaleX(${clamp(pl.hp / S.maxHp, 0, 1)})`; hud.hpT.textContent = `${Math.ceil(Math.max(0, pl.hp))} / ${S.maxHp}`;
   hud.mp.style.transform = `scaleX(${clamp(pl.mp / S.maxMp, 0, 1)})`; hud.mpT.textContent = `${Math.floor(pl.mp)} / ${S.maxMp}`;
   hud.xp.style.transform = `scaleX(${clamp(pl.exp / S.next, 0, 1)})`;
-  hud.lv.textContent = pl.level; hud.gold.textContent = pl.gold; hud.pot.textContent = pl.potions;
+  hud.lv.textContent = pl.level; hud.gold.textContent = pl.gold; hud.pot.textContent = pl.potions; hud.manaN.textContent = pl.mpots;
   $('cpNum').textContent = S.cp; $('ticketCnt').textContent = pl.tickets; $('ticketCnt').hidden = !pl.tickets;
   $('dotChar').hidden = !(pl.stp > 0 || pl.sp > 0); $('dotBag').hidden = !pl.newItem;
   $('bShop').hidden = !(state === 'play' && nearShrine());
@@ -3681,6 +3687,7 @@ function updateHUD() {
   });
   hud.d.style.setProperty('--cd', (pl.dashCd / S.dashCd).toFixed(3)); hud.p.style.setProperty('--cd', (pl.potCd / 1).toFixed(3));
   hud.p.classList.toggle('nomp', pl.potions <= 0);
+  hud.mana.style.setProperty('--cd', pl.mpotCd.toFixed(3)); hud.mana.classList.toggle('nomp', pl.mpots <= 0);
   const showBoss = bossAlive && boss && (Math.hypot(pl.x - boss.x, pl.z - boss.z) < 28 || boss.hp < boss.maxHp);
   hud.boss.hidden = !showBoss;
   if (showBoss) hud.bossFill.style.transform = `scaleX(${Math.max(0, boss.hp / boss.maxHp)})`;
@@ -3833,6 +3840,7 @@ function updateDrops(dt) {
     if (d.t > 0.4 && dist < 0.6 && !pl.dead) {
       if (d.kind === 'coin') { const gv = Math.max(1, Math.round(d.amount * (S.goldMul || 1))); pl.gold += gv; floatText(pl.x, 1.4, pl.z, `+${gv}`, 'gold'); }
       else if (d.kind === 'item') addItem(d.item);
+      else if (Math.random() < 0.4) { pl.mpots++; floatText(pl.x, 1.5, pl.z, '+ยามานา', 'exp'); }
       else { pl.potions++; floatText(pl.x, 1.5, pl.z, '+ยาฟื้นพลัง', 'heal'); }
       SFX.pickup(); scene.remove(d.g); drops.splice(i, 1); continue;
     }
@@ -3914,20 +3922,21 @@ function killFx(e) {
 function killEnemy(e) {
   if (!e.alive) return;
   const info = { id: e.id, kind: e.kind, name: e.name, fam: e.fam, lvl: e.lvl, elite: e.elite, boss: e.boss, gold: e.gold.map(v => Math.round(v)), exp: e.exp, x: r2(e.x), z: r2(e.z), y: r2(e.y || 0) };
-  const mine = mp.mode === 'solo' || (e.hitBy && e.hitBy.has(selfId()));
+  const R = partyShare(e), me = selfId();
+  const mine = mp.mode === 'solo' || R.c.includes(me);
   killFx(e); removeEnemy(e);
   if (e.boss) { bossAlive = false; bossDefeated = true; beacon.visible = false; boss = null; bossRespawnT = 180; bossReady[MAP.id] = pl.time + 180; curZone = null; }
-  if (mp.mode === 'host') mpBroadcast({ t: 'kill', ...info, c: [...(e.hitBy || [])] });
-  if (mine) rewardKill(info);
+  if (mp.mode === 'host') mpBroadcast({ t: 'kill', ...info, c: R.c, xm: R.xm, gm: R.gm, dm: R.dm, lt: R.lt });
+  if (mine) rewardKill(mp.mode === 'solo' ? info : { ...info, xm: R.xm[me] || 1, gm: R.gm[me] || 1, dm: R.dm[me] || 1, loot: R.lt.includes(me) });
 }
 function rewardKill(e) {
   const n = e.boss ? 12 : e.elite ? 4 : 1;
-  for (let i = 0; i < n; i++) spawnDrop('coin', e.x, e.z, Math.max(1, Math.round(rnd(e.gold[0], e.gold[1]) / n)));
+  for (let i = 0; i < n; i++) spawnDrop('coin', e.x, e.z, Math.max(1, Math.round(rnd(e.gold[0], e.gold[1]) * (e.gm || 1) / n)));
   if (Math.random() < (e.boss ? 1 : e.elite ? 0.5 : e.fam === 'wisp' ? 0.12 : 0.08)) spawnDrop('potion', e.x, e.z);
   const chance = e.boss ? 1 : e.elite ? 0.75 : 0.07;
-  for (let i = 0; i < (e.boss ? 3 : 1); i++) if (Math.random() < chance) spawnDrop('item', e.x, e.z, 0, genItem(e.lvl, e.boss ? 2 : e.elite ? 1 : 0));
+  if (e.loot !== false) for (let i = 0; i < (e.boss ? 3 : 1); i++) if (Math.random() < chance * (e.dm || 1)) spawnDrop('item', e.x, e.z, 0, genItem(e.lvl, e.boss ? 2 : e.elite ? 1 : 0));
   pl.kills++;
-  const xp = Math.max(1, Math.round(e.exp * expMul(e.lvl) * (S.expMul || 1)));
+  const xp = Math.max(1, Math.round(e.exp * expMul(e.lvl) * (S.expMul || 1) * (e.xm || 1)));
   floatText(e.x, e.y + (e.boss ? 3.6 : 1.3), e.z, `+${xp} EXP`, 'exp');
   const q = QUESTS[Q.stage];
   gainExp(xp);
@@ -4006,7 +4015,8 @@ function respawn() {
   }
   bossGlow(boss, 1); clearBuffs(); if (boss) Object.assign(boss, { fury: false, chg: null, skCd: 3 });
   hideOverlay(); state = 'play';
-  if (wasDg) exitDungeon('dead'); else toast('ฟื้นคืนชีพที่ศาลเจ้า', lost ? `เสียทอง ${lost}` : '');
+  if (wasDg && dgStay()) { pl.x = 0; pl.z = 13; toast('ฟื้นคืนชีพในหอคอย', 'เพื่อนในห้องยังสู้อยู่ กลับไปช่วยได้เลย'); }
+  else if (wasDg) exitDungeon('dead'); else toast('ฟื้นคืนชีพที่ศาลเจ้า', lost ? `เสียทอง ${lost}` : '');
   saveGame();
 }
 
@@ -4462,6 +4472,12 @@ function dash() {
   const d = Math.hypot(dx, dz); pl.dashX = dx / d; pl.dashZ = dz / d;
   pl.dashT = 0.18; pl.invuln = Math.max(pl.invuln, 0.35); pl.dashCd = S.dashCd; SFX.dash();
 }
+function useMana() {
+  if (state !== 'play' || pl.dead || pl.mpotCd > 0 || pl.mpots <= 0 || pl.mp >= S.maxMp) { if (pl.mpots <= 0) SFX.deny(); return; }
+  pl.mpots--; pl.mpotCd = 1;
+  const m = Math.round(S.maxMp * 0.5); pl.mp = Math.min(S.maxMp, pl.mp + m);
+  floatText(pl.x, 1.8, pl.z, `+${m} MP`, 'exp'); burst(pl.x, 1, pl.z, hdr(0.4, 1.2, 2.8), 16, 2, 0.8, -1); SFX.heal();
+}
 function usePotion() {
   if (state !== 'play' || pl.dead || pl.potCd > 0 || pl.potions <= 0 || pl.hp >= S.maxHp) { if (pl.potions <= 0) SFX.deny(); return; }
   pl.potions--; pl.potCd = 1;
@@ -4514,6 +4530,7 @@ addEventListener('keydown', e => {
     if (e.code === 'KeyX') castSkill(3);
     if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') dash();
     if (e.code === 'KeyH') usePotion();
+    if (e.code === 'KeyJ') useMana();
     if (e.code === 'KeyT') toggleAuto();
   }
   if (state === 'play' || state === 'panel') {
@@ -4572,6 +4589,7 @@ holdBtn(hud.r, () => castSkill(2));
 holdBtn(hud.x, () => castSkill(3));
 holdBtn(hud.d, dash);
 holdBtn(hud.p, usePotion);
+holdBtn(hud.mana, useMana);
 $('bChar').addEventListener('click', () => { audio(); openPanel('char'); });
 $('bMap').addEventListener('click', () => { audio(); openPanel('map'); });
 $('zone').addEventListener('click', () => { audio(); openPanel('map'); });
@@ -4735,7 +4753,7 @@ function startGame(save) {
   if (save && Array.isArray(save.cosOwned)) pl.cosTix += save.cosOwned.filter(c => typeof c === 'string' && !COSTUMES[c]).length;
   pl.path = save ? clamp(Math.round(num(save.path)), 0, 1) : menuPath;
   clearWorld(); setClass(k);
-  pl.level = Math.min(MAXLV, save?.level || 1); pl.exp = save?.exp || 0; pl.gold = save?.gold || 0; pl.potions = save?.potions ?? 3;
+  pl.level = Math.min(MAXLV, save?.level || 1); pl.exp = save?.exp || 0; pl.gold = save?.gold || 0; pl.potions = save?.potions ?? 3; pl.mpots = Math.max(0, Math.round(+(save?.mpots ?? 3) || 0));
   Q.stage = save?.stage || 0; Q.prog = save?.prog || 0; bossDefeated = !!save?.bossDefeated;
   pl.attr = Object.assign({ str: 0, vit: 0, agi: 0, int: 0, dex: 0, luk: 0 }, save?.attr || {});
   for (const k in pl.attr) if (!ATTR_TH[k]) delete pl.attr[k]; else pl.attr[k] = Math.max(0, Math.round(num(pl.attr[k])));
@@ -4762,7 +4780,7 @@ function startGame(save) {
   curZone = null; bossRespawnT = 0;
   { const sm = MAPS[Math.round(num(save?.map))]; loadMap(sm && !sm.hidden && pl.level >= sm.min ? sm.id : 0); }
   calcStats();
-  Object.assign(pl, { hp: S.maxHp, mp: S.maxMp, x: 0, z: 3, facing: Math.PI, dead: false, atkCd: 0, cd: [0, 0, 0, 0], dashCd: 0, potCd: 0, invuln: 1, dashT: 0, spin: 0, kills: save?.kills || 0, aimHold: 0 });
+  Object.assign(pl, { hp: S.maxHp, mp: S.maxMp, x: 0, z: 3, facing: Math.PI, dead: false, atkCd: 0, cd: [0, 0, 0, 0], dashCd: 0, potCd: 0, mpotCd: 0, invuln: 1, dashT: 0, spin: 0, kills: save?.kills || 0, aimHold: 0 });
   model.body.rotation.x = 0; model.body.position.y = 0; clearBuffs(); pathAsk = false;
   state = 'play'; hideOverlay(); $('keys').hidden = false; refreshWeaponLook();
   updateQuestUI();
@@ -4859,11 +4877,13 @@ function bagHTML() {
     <label class="toggle"><input type="checkbox" id="autoSell" ${pl.autoSell ? 'checked' : ''}> ขายของธรรมดาอัตโนมัติเมื่อเก็บได้</label>
     ${list.length ? `<div class="items">${list.map(it => itemCard(it, false)).join('')}</div>` : '<p class="note">กระเป๋ายังว่าง ล่ามอนสเตอร์เพื่อเก็บอุปกรณ์ ตัวที่มีดาว ★ และบอสดรอปของดีกว่า</p>'}</section>`;
 }
+const mpPrice = () => Math.round(potPrice() * 0.8);
 function shopHTML() {
   const pp = potPrice(), bp = boxPrice();
   return `<section class="sec"><h3>ร้านค้าศาลเจ้า<span>ทอง ${pl.gold}</span></h3>
     <div class="alloc">
       <div>ยาฟื้นพลัง<small>ฟื้น 45% ของพลังชีวิต · มีอยู่ ${pl.potions} ขวด</small></div><b>${pp}</b><button class="mini" data-act="buy" data-w="pot1" ${pl.gold < pp ? 'disabled' : ''}>ซื้อ 1</button><button class="mini" data-act="buy" data-w="pot10" ${pl.gold < pp * 9 ? 'disabled' : ''}>10 ขวด · ${pp * 9}</button>
+      <div>ยามานา<small>ฟื้น 50% ของมานา · มีอยู่ ${pl.mpots} ขวด</small></div><b>${mpPrice()}</b><button class="mini" data-act="buy" data-w="mp1" ${pl.gold < mpPrice() ? 'disabled' : ''}>ซื้อ 1</button><button class="mini" data-act="buy" data-w="mp10" ${pl.gold < mpPrice() * 9 ? 'disabled' : ''}>ซื้อ 10 (จ่าย 9)</button>
       <div>กล่องสมบัติ<small>สุ่มอุปกรณ์ Lv ${pl.level} ระดับหายากขึ้นไป</small></div><b>${bp}</b><button class="mini gold" data-act="buy" data-w="box" ${pl.gold < bp ? 'disabled' : ''}>เปิดกล่อง</button><span></span>
     </div></section>
   <section class="sec"><h3>ตีบวกอุปกรณ์<span>สูงสุด +10</span></h3>
@@ -4888,6 +4908,7 @@ function panelClick(e) {
   if (a === 'copylink' || a === 'copycode') { copyText(a === 'copylink' ? inviteLink() : mp.code); return; }
   if (a === 'travel') { travelTo(+b.dataset.m); return; }
   if (a === 'dgo') { enterDungeon(+b.dataset.f); return; }
+  if (a === 'pty') { partyAct(b.dataset.a || '', b.dataset.id || ''); return; }
   if (a === 'dgexit') { exitDungeon(); return; }
   if (a === 'fpath') forgePath = +b.dataset.p === 1 ? 1 : 0;
   else if (a === 'craft') doCraft(+b.dataset.p === 1 ? 1 : 0, clamp(Math.round(num(b.dataset.t)), 0, 3));
@@ -4907,6 +4928,8 @@ function panelClick(e) {
     const w = b.dataset.w, pp = potPrice(), bp = boxPrice();
     if (w === 'pot1' && pl.gold >= pp) { pl.gold -= pp; pl.potions++; SFX.pickup(); }
     else if (w === 'pot10' && pl.gold >= pp * 9) { pl.gold -= pp * 9; pl.potions += 10; SFX.pickup(); }
+    else if (w === 'mp1' && pl.gold >= mpPrice()) { pl.gold -= mpPrice(); pl.mpots++; SFX.pickup(); }
+    else if (w === 'mp10' && pl.gold >= mpPrice() * 9) { pl.gold -= mpPrice() * 9; pl.mpots += 10; SFX.pickup(); }
     else if (w === 'box' && pl.gold >= bp) {
       pl.gold -= bp;
       const it = genItem(pl.level, Math.random() < 0.06 ? 3 : Math.random() < 0.3 ? 2 : 1);
@@ -4927,6 +4950,7 @@ panel.addEventListener('click', e => { if (e.target === panel) closePanel(); });
 /* ---------- world map + travel ---------- */
 const mapOpen = m => pl.level >= m.min;
 let travelLock = () => '';
+let partyAct = () => {};
 const mapMons = m => [...new Set(m.bands.flatMap(b => b.kinds.map(k => k[0])))].map(k => DEF[k].name).join(' · ');
 function loadMap(id) {
   const m = MAPS[id] || MAPS[0];
@@ -4980,6 +5004,8 @@ const DG_REWARD = {
   80: { items: [4, 4, 4, 4], cos: 4, wpn: 5 }, 100: { items: [4, 4, 4, 4, 4], cos: 8, wpn: 10 },
 };
 let dungeonLock = () => '';
+/* online hooks: who runs the floors, what happens on death, party scaling, floor-clear relay */
+let dgDriver = () => true, dgStay = () => false, dgPartyMul = () => 1, dgClearNet = F => {};
 const dgHpMul = F => 2 * 2 ** ((F - 1) / 25), dgDmgMul = F => 1.5 * 2 ** ((F - 1) / 40);
 const dgLevel = F => Math.min(130, pl.level + 2 + Math.floor(F / 10));
 const dgStartMax = () => Math.min(DG_MAX, Math.floor((pl.dgBest || 0) / 10) * 10 + 1);
@@ -4990,7 +5016,7 @@ function dgPool(F) {
   return [...new Set(pick.flatMap(m => m.bands.flatMap(b => b.kinds.map(k => k[0]))))];
 }
 function dgBuff(e) {
-  const F = dg.floor || 1, hm = dgHpMul(F) * (e.boss ? 1.3 : 1);
+  const F = dg.floor || 1, hm = dgHpMul(F) * (e.boss ? 1.3 : 1) * dgPartyMul();
   e.hp *= hm; e.maxHp = e.hp; e.dmg *= dgDmgMul(F); e.exp = Math.round(e.exp * 1.6);
   e.aggro = 60; e.dg = true; e.speed *= 1 + Math.min(0.25, F * 0.003);
 }
@@ -5138,6 +5164,7 @@ function dgSpawn() {
   burst(0, 1, 0, hdr(1.8, 0.5, 2.8), 40, 6, 1); SFX.boom && SFX.boom();
 }
 function updateDungeon(dt) {
+  if (!dgDriver()) return;
   bossRespawnT = 0;
   if (dg.phase === 'intro') { dg.t -= dt; if (dg.t <= 0) { dg.phase = 'fight'; dgSpawn(); } }
   else if (dg.phase === 'fight') { if (!enemies.length && !pl.dead) floorClear(); }
@@ -5153,6 +5180,10 @@ function dgItem(F, r) {
 }
 function floorClear() {
   const F = dg.floor; dg.phase = 'clear'; dg.t = 3.2;
+  dgClearNet(F); dgRewards(F);
+}
+/* the personal part of a floor clear: every player in the room runs this for themselves */
+function dgRewards(F) {
   const first = F > (pl.dgBest || 0); if (first) pl.dgBest = F;
   pl.hp = Math.min(S.maxHp, pl.hp + S.maxHp * 0.25); pl.mp = Math.min(S.maxMp, pl.mp + S.maxMp * 0.25);
   const gold = Math.round((20 + pl.level * 4) * (1 + F * 0.08)); pl.gold += gold;
@@ -5505,7 +5536,7 @@ function invRenderUI() {
   const c = CLASSES[pl.cls];
   $('invCls').textContent = c.th; $('invLv').textContent = `Lv ${pl.level}`;
   $('invXp').style.transform = `scaleX(${pl.level >= MAXLV ? 1 : clamp(pl.exp / S.next, 0, 1)})`;
-  $('invCp').textContent = S.cp; $('invGold').textContent = pl.gold; $('invTix').textContent = pl.tickets; $('invPot').textContent = pl.potions;
+  $('invCp').textContent = S.cp; $('invGold').textContent = pl.gold; $('invTix').textContent = pl.tickets; $('invPot').textContent = pl.potions; $('invMana').textContent = pl.mpots;
   const slot = s => pl.eq[s] ? cellHTML(pl.eq[s], true, s) : `<button class="slot empty" data-act="slot" data-slot="${s}" aria-label="${SLOT_NAME[s]} ว่าง">${svgIcon(slotIcon(s))}<small>${SLOT_NAME[s]}</small></button>`;
   $('slotL').innerHTML = ['helm', 'shoulder', 'chest', 'boots'].map(slot).join('');
   $('slotR').innerHTML = ['weapon', 'gloves', 'necklace', 'ring'].map(slot).join('');
@@ -5602,6 +5633,7 @@ function autoHunt(dt, out) {
   if (auto.detour > 0) { auto.detour -= dt; const px = -mz * auto.dside, pz = mx * auto.dside; mx = px; mz = pz; }
   auto.lx = pl.x; auto.lz = pl.z;
   if (pl.hp < S.maxHp * 0.35) usePotion();
+  if (pl.mp < S.maxMp * 0.2) useMana();
   out.x = mx; out.z = mz;
 }
 
@@ -5857,7 +5889,7 @@ function update(dt) {
   moveVec.x = mx; moveVec.z = mz;
   if (pl.dead) ml = 0;
   pl.mv += ((ml > 0.1 ? ml : 0) - pl.mv) * Math.min(1, dt * 10);
-  ['atkCd', 'dashCd', 'potCd', 'invuln', 'hurtT', 'aimHold', 'spin'].forEach(k => { pl[k] = Math.max(0, pl[k] - dt); });
+  ['atkCd', 'dashCd', 'potCd', 'mpotCd', 'invuln', 'hurtT', 'aimHold', 'spin'].forEach(k => { pl[k] = Math.max(0, pl[k] - dt); });
   { const hs = 1 + bfv('haste'); for (let i = 0; i < 4; i++) pl.cd[i] = Math.max(0, pl.cd[i] - dt * hs); }
   updateBuffs(dt); updateAllies(dt);
   if (!pl.dead) {
@@ -5985,7 +6017,7 @@ function netTick(dt) {
   const p = {};
   if (g) p[selfId()] = g;
   for (const [id, pg] of mp.players) p[id] = pg;
-  mpBroadcast({ t: 's', m: pl.map, p, e: enemySnap() });
+  mpBroadcast({ t: 's', m: pl.map, p, e: enemySnap(), py: Object.fromEntries(mp.party), df: dg.on ? dg.floor : 0 });
 }
 function remoteName(r) { return (r.g && typeof r.g.nm === 'string' && r.g.nm.trim().slice(0, 16)) || (r.by && net.names[r.by]) || `${CLASSES[r.cls] ? CLASSES[r.cls].th : 'ผู้เล่น'}นิรนาม`; }
 function nameOfPeer(peer) { const r = net.remotes.get(peer); return r ? remoteName(r) : 'ผู้เล่นอื่น'; }
@@ -6212,8 +6244,9 @@ function onlineHTML() {
   return `<section class="sec"><h3>ห้องออนไลน์<span>${mp.mode === 'solo' ? 'เล่นคนเดียว' : (list.length + 1) + ' / 6 คน'}</span></h3>${head}
     ${row(PAL[pl.cls].ui, (net.myName || 'คุณ') + ' (คุณ)', net.pvp ? 'PvP' : '', `Lv ${pl.level} ${CLASSES[pl.cls].th} · CP ${S.cp}`, `ชนะ PvP ${pl.pvpKills || 0} ครั้ง`)}
     ${list.map(r => row(PAL[r.cls].ui, remoteName(r), r.g.pvp ? 'PvP' : '', `Lv ${Math.round(num(r.g.l, 1))} ${CLASSES[r.cls].th} · CP ${Math.round(num(r.g.cp))}`, `${typeof r.g.zn === 'string' ? r.g.zn.slice(0, 30) : ''} · ชนะ PvP ${Math.round(num(r.g.pk))} ครั้ง`)).join('')}</section>
+  ${partyHTML()}
   <section class="sec"><h3>เล่นด้วยกัน</h3>
-    <p class="note">มอนสเตอร์และบอสประจำแมพเป็นตัวเดียวกันสำหรับทุกคนในห้อง ใครช่วยตีจะได้ EXP ตั๋วสุ่ม และของดรอปของตัวเองแยกกัน ไม่ต้องแย่งกันเก็บ เจ้าห้องเป็นคนเลือกแมพ เพื่อนในห้องจะย้ายตามไปอัตโนมัติ</p></section>
+    <p class="note">มอนสเตอร์และบอสประจำแมพเป็นตัวเดียวกันสำหรับทุกคนในห้อง ใครช่วยตีจะได้ EXP ตั๋วสุ่ม และของดรอปของตัวเองแยกกัน ไม่ต้องแย่งกันเก็บ เจ้าห้องเป็นคนเลือกแมพและพาเข้าหอคอยอเวจี เพื่อนในห้องจะย้ายตามไปอัตโนมัติ ในหอคอยมอนจะแกร่งขึ้นตามจำนวนคน ตายแล้วฟื้นในหอคอยต่อได้ และทุกคนได้รางวัลชั้นของตัวเอง</p></section>
   <section class="sec"><h3>กติกา PvP</h3>
     <p class="note">กดปุ่มดาบไขว้ (หรือ V) เพื่อเปิด PvP ผู้เล่นที่เปิด PvP ทั้งสองฝ่ายเท่านั้นจึงโจมตีกันได้ ศาลเจ้ากลางป่าเป็นเขตปลอดภัย ดาเมจระหว่างผู้เล่นเหลือประมาณ 45% แพ้ PvP ไม่เสียทอง และปิด PvP ได้เมื่อไม่ได้ถูกโจมตีมา 5 วินาที</p></section>`;
 }
@@ -6224,7 +6257,7 @@ function onlineHTML() {
    ===================================================================== */
 const KINDS = Object.keys(DEF);
 const PEER_PREFIX = 'emerald-legends-v1-';
-const mp = { mode: 'solo', peer: null, conns: new Map(), host: null, code: '', pendingCode: '', status: '', players: new Map(), enemySeq: 0, mirrors: new Map(), joining: false };
+const mp = { mode: 'solo', peer: null, conns: new Map(), host: null, code: '', pendingCode: '', status: '', players: new Map(), enemySeq: 0, mirrors: new Map(), joining: false, party: new Map(), lootRR: new Map() };
 try { net.myName = (localStorage.getItem('emerald-legends-name') || '').slice(0, 16); } catch (_) { /* storage blocked */ }
 { const h = location.hash.match(/^#join-([A-Za-z0-9]{5})$/); if (h) mp.pendingCode = h[1].toUpperCase(); }
 const selfId = () => (mp.mode !== 'solo' && mp.peer && mp.peer.id) || 'me';
@@ -6317,6 +6350,8 @@ function hostOnData(conn, m) {
     const n = (i, hi) => clamp(num(v[i]), 0, hi);
     applyStatus(e, { stun: n(0, 5), root: n(1, 5), brk: n(2, 10), dot: n(3, 1e6) ? [n(3, 1e6), n(4, 8)] : null, pull: n(5, 4), slow: n(6, 8) }, clamp(num(m.x), -90, 90), clamp(num(m.z), -90, 90));
     e.hitBy.add(id);
+  } else if (m.t === 'pty') {
+    partyApply(id, String(m.a || ''), String(m.id || ''));
   } else if (m.t === 'needBoss') {
     if (!bossAlive && !(bossDefeated && bossRespawnT > 0)) spawnBoss();
   }
@@ -6346,8 +6381,16 @@ function clientOnData(m) {
     }
     for (const id of [...net.remotes.keys()]) if (!Object.prototype.hasOwnProperty.call(p, id)) { const r = net.remotes.get(id); chatLog(null, `${remoteName(r)} ออกจากป่า`); removeRemote(id); }
     applyEnemySnap(m.e);
+    if (m.py && typeof m.py === 'object') {
+      const before = JSON.stringify([...mp.party]);
+      mp.party = new Map(Object.entries(m.py).filter(([k, v]) => typeof v === 'string').slice(0, 8));
+      if (JSON.stringify([...mp.party]) !== before && state === 'panel' && ptab === 'online') renderPanel();
+    }
+    const df = clamp(Math.round(num(m.df)), 0, DG_MAX);
+    if (dg.on && df && df !== dg.floor) { dg.floor = df; curZone = null; const ti = dgThemeOf(df); if (ti !== dg.theme) { applyDgTheme(ti); toast(`${DG_THEMES[ti].name} · ชั้น ${df}`, 'เจ้าห้องพาลุยต่อ'); } }
     updateNetChip();
   } else if (m.t === 'hurt') hurtPlayer(clamp(num(m.d), 0, 1e5), !!m.m);
+  else if (m.t === 'dgclr') { if (dg.on) dgRewards(clamp(Math.round(num(m.f)), 1, DG_MAX)); }
   else if (m.t === 'kill') {
     const kind = KINDS.includes(m.kind) ? m.kind : 'slime';
     const info = {
@@ -6357,7 +6400,8 @@ function clientOnData(m) {
     };
     const e = mp.mirrors.get(info.id);
     killFx(info); if (e) removeEnemy(e);
-    if (Array.isArray(m.c) && m.c.includes(selfId())) rewardKill(info);
+    const me = selfId(), pick = (o, lo, hi) => o && typeof o === 'object' && o[me] !== undefined ? clamp(num(o[me], 1), lo, hi) : 1;
+    if (Array.isArray(m.c) && m.c.includes(me)) rewardKill({ ...info, xm: pick(m.xm, 0.1, 3), gm: pick(m.gm, 0.1, 3), dm: pick(m.dm, 0.1, 4), loot: !Array.isArray(m.lt) || m.lt.includes(me) });
   } else if (m.t === 'fx') clientFx(m);
   else if (m.t === 'full') { mp.status = 'ห้องนี้เต็มแล้ว (สูงสุด 6 คน)'; showMenu(); }
 }
@@ -6391,7 +6435,7 @@ function mpHost(tries = 0) {
     conn.on('data', m => { if (mp.conns.get(conn.peer) === conn) hostOnData(conn, m); });
     const gone = () => {
       if (mp.conns.get(conn.peer) !== conn) return;
-      mp.conns.delete(conn.peer); mp.players.delete(conn.peer);
+      mp.conns.delete(conn.peer); mp.players.delete(conn.peer); partyApply(conn.peer, 'leave', '');
       const r = net.remotes.get(conn.peer); if (r) chatLog(null, `${remoteName(r)} ออกจากป่า`);
       removeRemote(conn.peer); updateNetChip();
     };
@@ -6435,13 +6479,26 @@ function dropShared() {
 }
 function followMap(id) {
   if (state === 'panel') closePanel();
-  dropShared(); clearWorld(); loadMap(id);
-  Object.assign(pl, { x: 0, z: 3, invuln: 1.5, dashT: 0 });
+  const toDg = !!(MAPS[id] && MAPS[id].dungeon);
+  if (toDg && !dg.on) { dg.ret = pl.map; dg.bd = bossDefeated; }
+  if (!toDg) dgEnd();
+  dropShared(); clearWorld(); loadMap(toDg || !MAPS[id].hidden ? id : 0);
+  if (toDg) { dg.on = true; dg.theme = -1; dg.phase = 'fight'; applyDgTheme(dgThemeOf(dg.floor || 1)); }
+  Object.assign(pl, { x: 0, z: toDg ? 13 : 3, invuln: 1.5, dashT: 0 });
   camera.position.set(pl.x + camOffset.x, camOffset.y, pl.z + camOffset.z);
   ringFx(pl.x, pl.z, hdr(...MAP.beam), 0.3, 4, 0.8);
   toast(`เจ้าห้องพาไป${MAP.name}`, `Lv ${MAP.min}–${MAP.max} · บอส ${DEF[MAP.boss].name}`);
 }
-dungeonLock = () => mp.mode !== 'solo' ? 'หอคอยอเวจีเล่นได้คนเดียว ออกจากห้องออนไลน์ก่อนแล้วค่อยเข้า' : '';
+dungeonLock = () => mp.mode === 'client' ? 'คุณอยู่ในห้องของเพื่อน เจ้าห้องเป็นคนพาทุกคนเข้าหอคอย บอกเจ้าห้องให้กดเริ่มชั้นในแท็บแผนที่' : '';
+dgDriver = () => mp.mode !== 'client';
+dgStay = () => mp.mode !== 'solo';
+dgPartyMul = () => 1 + 0.6 * (mpPlayerCount() - 1);
+dgClearNet = F => mpBroadcast({ t: 'dgclr', f: F });
+partyAct = (a, id) => {
+  if (mp.mode === 'solo') { toast('ต้องอยู่ในห้องออนไลน์ก่อน', 'สร้างห้องหรือเข้าห้องเพื่อนจากเมนูหลัก'); return; }
+  if (mp.mode === 'client') mpSend({ t: 'pty', a, id }); else partyApply(selfId(), a, id);
+  if (mp.mode === 'host') renderPanel();
+};
 travelLock = () => mp.mode === 'client' ? 'คุณอยู่ในห้องของเพื่อน เจ้าห้องเป็นคนเลือกแมพ และทุกคนในห้องจะย้ายตามไปด้วยกัน' : '';
 statusHook = (e, o, x, z) => {
   if (mp.mode !== 'client' || !e.mirror) return;
@@ -6455,11 +6512,54 @@ bossHitArea = function (x, z, r, dmg, mag = true, hit = null) {
     if (Math.hypot(t.x - x, t.z - z) < r) { if (hit) hit.add(t.id); hitTarget(t, dmg, mag); }
   }
 };
+/* ---------- parties: the host keeps who is in which party (member -> leader) ---------- */
+const partyOf = id => mp.party.get(id) || '';
+const inRoom = id => id === selfId() || net.remotes.has(id);
+function partyMembers(L) { return [...mp.party].filter(([m, l]) => l === L && inRoom(m)).map(([m]) => m); }
+function partyApply(who, a, id) {
+  if (mp.mode !== 'host') return;
+  const cur = partyOf(who);
+  if (a === 'create' && !cur) mp.party.set(who, who);
+  else if (a === 'join' && !cur && id !== who && partyOf(id) === id && partyMembers(id).length < 6) mp.party.set(who, id);
+  else if (a === 'leave' && cur) {
+    mp.party.delete(who);
+    if (cur === who) { const rest = partyMembers(who); const nl = rest[0]; for (const m of rest) { if (nl) mp.party.set(m, nl); } if (rest.length === 1) mp.party.delete(rest[0]); }
+    else if (partyMembers(cur).length < 2 && mp.party.get(cur) === cur && partyMembers(cur).length === 1) { /* leader alone keeps the party open */ }
+  }
+  if (state === 'panel' && ptab === 'online') renderPanel();
+}
+/* how a kill is shared: everyone in a party with a contributor gets full gold and boosted EXP,
+   and item drops go round-robin between party members so loot is split evenly */
+function partyShare(e) {
+  const hit = [...(e.hitBy || [])], c = new Set(hit), xm = {}, gm = {}, dm = {}, lt = [];
+  if (mp.mode === 'solo') return { c: [selfId()], xm, gm, dm, lt: [selfId()] };
+  const done = new Set();
+  for (const id of hit) {
+    const L = partyOf(id); if (!L || done.has(L)) continue; done.add(L);
+    const mem = partyMembers(L), n = mem.length; if (n < 2) continue;
+    for (const m of mem) { c.add(m); xm[m] = 1 + 0.1 * (n - 1); gm[m] = 1; dm[m] = 1 + 0.5 * (n - 1); }
+    const k = mp.lootRR.get(L) || 0; mp.lootRR.set(L, k + 1); lt.push(mem[k % n]);
+  }
+  for (const id of hit) if (!xm[id]) lt.push(id);
+  return { c: [...c], xm, gm, dm, lt };
+}
+function partyHTML() {
+  if (mp.mode === 'solo') return '';
+  const me = selfId(), mine = partyOf(me), nm = id => id === me ? (net.myName || 'คุณ') + ' (คุณ)' : net.remotes.has(id) ? remoteName(net.remotes.get(id)) : 'ผู้เล่น';
+  const leaders = [...new Set([...mp.party.values()])].filter(L => L !== mine && inRoom(L));
+  const body = mine
+    ? `<div class="pets">${partyMembers(mine).map(id => `<div class="petrow"><div><b>${esc(nm(id))}</b><small>${id === mine ? 'หัวหน้าปาร์ตี้' : 'สมาชิก'}</small></div></div>`).join('')}</div>
+       <div class="row2"><button class="mini" data-act="pty" data-a="leave">ออกจากปาร์ตี้</button></div>`
+    : `<div class="row2"><button class="mini gold" data-act="pty" data-a="create">สร้างปาร์ตี้</button>${leaders.map(L => `<button class="mini" data-act="pty" data-a="join" data-id="${esc(L)}">เข้าปาร์ตี้ของ ${esc(nm(L))}</button>`).join('')}</div>`;
+  return `<section class="sec"><h3>ปาร์ตี้<span>${mine ? partyMembers(mine).length + ' คน' : 'ยังไม่มีปาร์ตี้'}</span></h3>${body}
+    <p class="note">ในปาร์ตี้ ใครในทีมตีมอนตาย ทุกคนได้ทองเต็มจำนวน และได้ EXP เพิ่มคนละ 10% ต่อเพื่อน 1 คน ส่วนของดรอปจะหารเท่ากัน คือวนแจกให้สมาชิกทีละคนตามลำดับ และโอกาสดรอปเพิ่ม 50% ต่อเพื่อน 1 คน</p></section>`;
+}
 function hostLost() {
   if (mp.mode !== 'client') return;
   const p = mp.peer;
   mp.host = null; mp.peer = null; mp.mode = 'solo'; mp.code = '';
   try { if (p) p.destroy(); } catch (_) { /* ignore */ }
+  mp.party.clear(); if (dg.on) { exitDungeon(); }
   dropShared();
   toast('เจ้าห้องออกจากเกมแล้ว', 'เล่นต่อคนเดียวได้ ความคืบหน้ายังอยู่ครบ');
   updateNetChip();
@@ -6470,7 +6570,7 @@ function mpLeave() {
   try { if (mp.host) mp.host.close(); } catch (_) { /* ignore */ }
   for (const c of mp.conns.values()) { try { c.close(); } catch (_) { /* ignore */ } }
   try { if (mp.peer) mp.peer.destroy(); } catch (_) { /* ignore */ }
-  mp.conns.clear(); mp.players.clear(); mp.host = null; mp.peer = null; mp.mode = 'solo'; mp.code = '';
+  mp.conns.clear(); mp.players.clear(); mp.party.clear(); mp.host = null; mp.peer = null; mp.mode = 'solo'; mp.code = '';
   if (wasClient) dropShared(); else for (const id of [...net.remotes.keys()]) removeRemote(id);
   updateNetChip();
 }
