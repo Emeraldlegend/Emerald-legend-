@@ -3726,7 +3726,9 @@ function saveGame() {
   roster.last = pl.sid; writeRoster();
 }
 function loadSave(sid = roster.last) { return roster.slots.find(d => d.sid === sid) || null; }
-function deleteChar(sid) { roster = readRoster(); roster.slots = roster.slots.filter(d => d.sid !== sid); if (roster.last === sid) roster.last = roster.slots.length ? roster.slots[roster.slots.length - 1].sid : null; writeRoster(); }
+let lbDeleteChar = () => {};
+function deleteChar(sid) {
+  try { lbDeleteChar(sid); } catch (_) { /* leaderboard optional */ } roster = readRoster(); roster.slots = roster.slots.filter(d => d.sid !== sid); if (roster.last === sid) roster.last = roster.slots.length ? roster.slots[roster.slots.length - 1].sid : null; writeRoster(); }
 
 /* =====================================================================
    11. HUD / DOM
@@ -5837,7 +5839,7 @@ function lbRows(mode) {
     const g = o.g; if (!g || !CLASSES[g.c] || seen.has(o.id)) continue; seen.add(o.id);
     const [csK, moK] = typeof g.cs === 'string' ? g.cs.split('|') : [null, null], mo = typeof g.mo === 'string' ? g.mo : moK;
     const A1 = auParse(g.au), A2 = auParse(g.wx);
-    rows.push({ id: o.id, name: String(o.name || '').slice(0, 16) || `${CLASSES[g.c].th}นิรนาม`, cls: g.c, lv: clamp(Math.round(num(g.l, 1)), 1, MAXLV + 5),
+    rows.push({ id: o.id, alt: !!o.alt, name: String(o.name || '').slice(0, 16) || `${CLASSES[g.c].th}นิรนาม`, cls: g.c, lv: clamp(Math.round(num(g.l, 1)), 1, MAXLV + 5),
       tb: clamp(Math.round(num(g.tb)), 0, DG_MAX), td: clamp(num(g.td), 0, 1e15), cs: csK && COSTUMES[csK] ? csK : null, mo: mo && MOUNTS[mo] ? mo : null,
       wl: g.wl, au: A1 && AURAS[A1.t].slot === 'aura' ? g.au : '', wx: A2 && AURAS[A2.t].slot === 'weapon' ? g.wx : '' });
   }
@@ -5952,7 +5954,7 @@ function rankHTML() {
   if (!hasG) LB.tab = 'auto';
   const rows = lbRows(LB.tab === 'online' ? 'online' : 'auto'), me = rows.find(r => r.me), medal = ['#ffc850', '#d8e0ec', '#e0985a'];
   const tabs = hasG ? `<div class="row2"><button class="mini${LB.tab !== 'online' ? ' gold' : ''}" data-act="lbtab" data-t="auto">ทุกคน (ถาวร)</button><button class="mini${LB.tab === 'online' ? ' gold' : ''}" data-act="lbtab" data-t="online">ออนไลน์ตอนนี้</button></div>` : '';
-  const row = r => `<div class="lbrow${r.me ? ' me' : ''}"><span class="lbn" ${medal[r.rank - 1] ? `style="background:${medal[r.rank - 1]};color:#2a1a0a"` : ''}>${r.rank}</span><div><b>${esc(r.name)}${r.me ? ' (คุณ)' : ''}</b><small>${CLASSES[r.cls].th} · Lv ${r.lv}</small></div><em>${r.tb ? `ชั้น ${r.tb}` : 'ยังไม่ลง'}</em><strong>⚔ ${fmtDmg(r.td)}</strong></div>`;
+  const row = r => `<div class="lbrow${r.me ? ' me' : ''}"><span class="lbn" ${medal[r.rank - 1] ? `style="background:${medal[r.rank - 1]};color:#2a1a0a"` : ''}>${r.rank}</span><div><b>${esc(r.name)}${r.me ? ' (คุณ)' : r.alt ? ' (ตัวอื่นของคุณ)' : ''}</b><small>${CLASSES[r.cls].th} · Lv ${r.lv}</small></div><em>${r.tb ? `ชั้น ${r.tb}` : 'ยังไม่ลง'}</em><strong>⚔ ${fmtDmg(r.td)}</strong></div>`;
   const above = rows[me.rank - 2];
   return `<section class="sec"><h3>ทำเนียบผู้พิชิตหอคอย<span>${LB.mode === 'all' ? `อันดับถาวร ${rows.length} คน` : `ออนไลน์อยู่ ${rows.length} คน`}</span></h3>${tabs}
     <div class="lbme"><div><small>อันดับของคุณตอนนี้</small><b>${me.rank} / ${rows.length}</b></div><div><small>ดาเมจสูงสุดต่อรอบ</small><b>⚔ ${fmtDmg(me.td)}</b></div><div><small>ชั้นในรอบนั้น</small><b>${me.tb} / ${DG_MAX}</b></div></div>
@@ -8280,14 +8282,16 @@ function fbMyDoc() {
     td: Math.min(1e15, Math.max(0, Math.round(pl.dgRec.d || 0))), cs: `${pl.cos && COSTUMES[pl.cos] ? pl.cos : ''}${pl.mountOn && MOUNTS[pl.mountOn] ? '|' + pl.mountOn : ''}`.slice(0, 24), wl: Math.round(num(wlCode(lookOf(pl.eq && pl.eq.weapon)))),
     au: auKeyOf(pl.auraOn) || '', wx: auKeyOf(pl.wfxOn) || '' };
 }
+const fbSidOk = sid => typeof sid === 'string' && /^s[0-9]{1,4}$/.test(sid);
+const fbDocId = sid => `${fbLB.uid}_${sid}`;
 function fbPush(force) {
-  if (!fbLB.ready || fbLB.busy || state === 'menu' || !pl.cls) return;
-  const d = fbMyDoc(), sig = JSON.stringify(d), now = Date.now();
+  if (!fbLB.ready || fbLB.busy || state === 'menu' || !pl.cls || !fbSidOk(pl.sid)) return;
+  const d = fbMyDoc(), sig = pl.sid + JSON.stringify(d), now = Date.now();
   if (sig === fbLB.lastSig) return;
   if (!force && now - fbLB.lastW < 20000) return;
   if (force && now - fbLB.lastW < 3000) { clearTimeout(fbLB.retry); fbLB.retry = setTimeout(() => fbPush(true), 3200); return; }
   const F = fbLB.F; fbLB.busy = true; fbLB.lastW = now;
-  F.setDoc(F.doc(fbLB.db, 'tower', fbLB.uid), { ...d, t: F.serverTimestamp() })
+  F.setDoc(F.doc(fbLB.db, 'tower', fbDocId(pl.sid)), { ...d, t: F.serverTimestamp() })
     .then(() => { fbLB.lastSig = sig; fbLB.err = ''; })
     .catch(e => { fbLB.err = (e && e.code) || 'write-failed'; console.warn('leaderboard write', e); })
     .finally(() => { fbLB.busy = false; });
@@ -8300,14 +8304,17 @@ async function fbInit() {
     const cred = await Au.signInAnonymously(auth);
     Object.assign(fbLB, { uid: cred.user.uid, db, F, ready: true });
     F.onSnapshot(F.query(F.collection(db, 'tower'), F.orderBy('td', 'desc'), F.limit(50)), snap => {
-      fbLB.docs = snap.docs.filter(x => x.id !== fbLB.uid).map(x => { const g = x.data() || {}; return { id: 'fb:' + x.id, name: typeof g.nm === 'string' ? g.nm : '', g }; });
+      fbLB.raw = snap.docs.filter(x => x.id !== fbLB.uid).map(x => { const g = x.data() || {}; return { docId: x.id, id: 'fb:' + x.id, alt: x.id.startsWith(fbLB.uid + '_'), name: typeof g.nm === 'string' ? g.nm : '', g }; });
+      fbLB.docs = true;
       fbLB.err = ''; LB.t = 0;
     }, e => { fbLB.err = (e && e.code) || 'read-failed'; console.warn('leaderboard read', e); });
+    F.deleteDoc(F.doc(db, 'tower', fbLB.uid)).catch(() => {}); // old single-row record from before per-character rows
     setInterval(() => fbPush(false), 20000);
     setTimeout(() => fbPush(true), 4000);
   } catch (e) { fbLB.err = (e && (e.code || e.message)) || 'init-failed'; console.warn('leaderboard init', e); }
 }
-lbGlobal = () => fbLB.docs;
+lbGlobal = () => fbLB.raw ? fbLB.raw.filter(o => !(fbSidOk(pl.sid) && o.docId === fbDocId(pl.sid))) : null;
+lbDeleteChar = sid => { if (fbLB.ready && fbSidOk(sid)) fbLB.F.deleteDoc(fbLB.F.doc(fbLB.db, 'tower', fbDocId(sid))).catch(e => console.warn('leaderboard delete', e)); };
 lbStatus = () => !fbLB.err ? (fbLB.docs ? '' : 'กำลังเชื่อมต่ออันดับถาวร…') : /permission/.test(fbLB.err) ? 'เชื่อมต่ออันดับถาวรไม่ได้: กฎ Firestore ยังไม่อนุญาต (permission-denied)' : /admin-restricted|operation-not-allowed/.test(fbLB.err) ? 'เชื่อมต่ออันดับถาวรไม่ได้: ยังไม่ได้เปิด Anonymous sign-in ใน Firebase Authentication' : /unauthorized-domain/.test(fbLB.err) ? 'เชื่อมต่ออันดับถาวรไม่ได้: ต้องเพิ่มโดเมนเว็บนี้ใน Authorized domains' : `เชื่อมต่ออันดับถาวรไม่ได้ (${fbLB.err}) ตอนนี้แสดงเฉพาะคนที่ออนไลน์`;
 document.addEventListener('visibilitychange', () => { if (document.hidden) fbPush(true); });
 lbPersist = () => fbPush(true);
