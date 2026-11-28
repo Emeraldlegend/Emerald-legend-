@@ -332,6 +332,46 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
 .mapc.locked{opacity:.45}
 .dgsec{border-left:3px solid #b46aff;background:linear-gradient(135deg,rgba(180,106,255,.12),rgba(255,255,255,.02))}
 .dgsec h3{color:#d6b0ff}
+.cdslots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.cdslot{display:grid;grid-template-columns:40px 1fr;grid-template-rows:auto auto;column-gap:7px;align-items:center;text-align:left;padding:6px;border-radius:10px;border:1px solid var(--rc,rgba(255,255,255,.15));background:rgba(255,255,255,.04);color:inherit;font:inherit;min-width:0}
+.cdslot .cdmini{grid-row:span 2;width:40px;height:40px}.cdslot b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cdslot small{font-size:10px;color:var(--muted)}
+.cdslot.pick{border-color:var(--gold);border-style:dashed;animation:cdpk 1s ease-in-out infinite alternate}@keyframes cdpk{to{background:rgba(255,207,90,.14)}}
+.cdslot.empty{display:flex;flex-direction:column;justify-content:center;align-items:center;border-style:dashed;min-height:56px;color:var(--muted);font-size:12px}
+.cdslot small i,.cds i{font-style:normal;color:#3b3450}.cdslot small i.on,.cds i.on{color:#ffd45a}
+.cr0{--rc:#e3e3e3}.cr1{--rc:#5cb8ff}.cr2{--rc:#c77dff}.cr3{--rc:#ffcf5a}.cr4{--rc:#ff8ad8}
+.cdmini{display:grid;place-items:center;border-radius:8px;overflow:hidden;background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.14),rgba(0,0,0,.25))}
+.cdmini img,.cda img{width:100%;height:100%;object-fit:contain}
+.cdart0{font-size:20px;font-weight:700;color:var(--muted)}
+.cdfilt{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:6px 0}.cdfilt .btn{padding:5px 9px;font-size:11.5px}.cdfilt .btn.on{border-color:var(--mc,var(--gold));color:var(--mc,var(--gold))}
+.cdown{font-size:12px;color:var(--muted);display:flex;gap:5px;align-items:center;margin-left:auto}
+.cdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.cdtile{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 4px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font:inherit;min-width:0}
+.cdtile .cdmini{width:58px;height:58px}.cdtile b{font-size:11.5px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cdtile.none .cdmini{filter:grayscale(1) brightness(.45)}.cdtile.none b{color:var(--muted)}.cdtile.sel{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.cdpips{display:flex;gap:2px}.cdpips i{width:15px;height:15px;border-radius:4px;font-style:normal;font-size:10px;font-weight:700;line-height:15px;text-align:center;color:#120e1a;background:rgba(255,255,255,.08)}
+.cdpips i.cp0.on{background:#e3e3e3}.cdpips i.cp1.on{background:#5cb8ff}.cdpips i.cp2.on{background:#c77dff}.cdpips i.cp3.on{background:#ffcf5a}.cdpips i.cp4.on{background:#ff8ad8}
+.cdup{position:absolute;top:3px;right:3px;font-style:normal;font-size:9.5px;font-weight:700;padding:1px 5px;border-radius:6px;background:#3fd07f;color:#06200f}
+.cddet{margin:8px 0;padding:10px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1)}
+.cddh{display:flex;align-items:center;gap:8px;margin-bottom:6px}.cddh b{font-size:16px}.cddh small{color:var(--muted);flex:1}.cddh .btn{padding:4px 10px;font-size:12px}
+.cdrow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);gap:8px;overflow-x:auto;padding-bottom:4px}
+.cdf{border-radius:12px;padding:4px;background:linear-gradient(150deg,var(--rc),color-mix(in srgb,var(--rc) 35%,#000) 50%,var(--rc))}
+.cdf.cr4{background:linear-gradient(150deg,#ff8ad8,#7a5cff 30%,#5cf0ff 55%,#ffe36a 78%,#ff8ad8)}
+.cdf.five{box-shadow:0 0 16px color-mix(in srgb,var(--rc) 70%,transparent)}
+.cdf.none{filter:grayscale(.85) brightness(.6)}
+.cdi{border-radius:9px;background:#141020;padding-bottom:7px;display:flex;flex-direction:column;height:100%}
+.cda{position:relative;height:96px;background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--rc) 35%,#1a1426),#0d0a16);border-radius:9px 9px 0 0;display:grid;place-items:center}
+.cda em{position:absolute;top:5px;left:5px;font-style:normal;font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--rc);color:#140f1c}
+.cds{position:absolute;bottom:3px;left:0;right:0;text-align:center;font-size:14px;letter-spacing:1px}
+.cdn{padding:5px 8px 2px;font-size:13px;color:var(--rc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cdi ul{list-style:none;margin:0;padding:0 8px;display:grid;gap:1px;font-size:11px}.cdi li{display:flex;justify-content:space-between}.cdi li.off{color:#5d5670}
+.cdft{display:flex;gap:5px;align-items:center;padding:5px 8px 0;font-size:10.5px;color:var(--muted)}.cdbar{flex:1;height:5px;background:#2a2438;border-radius:3px;overflow:hidden}.cdbar i{display:block;height:100%;background:var(--rc)}
+.cdft .max{font-weight:700;color:#140f1c;background:linear-gradient(90deg,#ffe28a,#ffb84a);padding:1px 7px;border-radius:999px}
+.cdbtns{display:flex;gap:4px;padding:6px 8px 0}.cdbtns .btn{flex:1;padding:5px 4px;font-size:11.5px}
+.clslist{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:5px;margin-top:8px}
+.clsit{display:grid;gap:1px;text-align:left;padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font:inherit;min-width:0}
+.clsit b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.clsit small{font-size:10.5px;color:var(--muted)}.clsit.sel{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.clsdet{display:grid;gap:5px;padding:10px;border-radius:10px;background:rgba(127,224,255,.07);border:1px solid rgba(127,224,255,.3);font-size:13px}.clsdet small{color:#ff8494}
+.rdgc.stn{border-color:rgba(127,224,255,.45)}.stnsec{border-left-color:#7fe0ff}.stnsec h3{color:#a8ecff}
 .dgdiffs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
 .dgd{display:grid;gap:2px;text-align:left;padding:10px 12px;border-color:color-mix(in srgb,var(--dc) 50%,transparent)}
 .dgd b{font-size:15px;color:var(--dc)}.dgd small{font-size:11px;color:var(--muted)}
@@ -3876,7 +3916,7 @@ const pl = {
   atkCd: 0, qCd: 0, eCd: 0, dashCd: 0, potCd: 0, invuln: 0, hurtT: 0, dashT: 0, dashX: 0, dashZ: 0,
   attackAnim: 0, alt: false, spin: 0, spinA: 0, dead: false, deadT: 0, kills: 0, time: 0,
   attr: { str: 0, vit: 0, agi: 0, int: 0, dex: 0, luk: 0 }, stp: 0, sp: 0, skl: [1, 1, 1, 1], path: 0, cd: [0, 0, 0, 0], bf: {}, bag: [], eq: { weapon: null, armor: null, acc: null },
-  autoSell: 0, bounty: null, newItem: false, tickets: 0, pity: {}, pets: [], petOn: null, mounts: [], mountOn: null, riding: false, auras: [], auraOn: null, wfxOn: null, auraCol: {}, runes: [], runeDust: 0, cos: null, cosOwned: [], map: 0, dgBest: 0, dgRec: { f: 0, d: 0 }, dgRun: null, dgClaim: [], cosTix: 0, wpnTix: 0, sid: null, mats: {}, guild: null,
+  autoSell: 0, bounty: null, newItem: false, tickets: 0, pity: {}, pets: [], petOn: null, mounts: [], mountOn: null, riding: false, auras: [], auraOn: null, wfxOn: null, auraCol: {}, cards: {}, stones: 0, runes: [], runeDust: 0, cos: null, cosOwned: [], map: 0, dgBest: 0, dgRec: { f: 0, d: 0 }, dgRun: null, dgClaim: [], cosTix: 0, wpnTix: 0, sid: null, mats: {}, guild: null,
 };
 let S = {};
 const MAXLV = 100;
@@ -3924,7 +3964,7 @@ const SAVE_KEY = 'emerald-legends-v1';
 const saveData = () => ({
   v: 2, cls: pl.cls, level: pl.level, exp: pl.exp, gold: pl.gold, potions: pl.potions, mpots: pl.mpots, stage: Q.stage, prog: Q.prog, bossDefeated,
   attr: pl.attr, stp: pl.stp, sp: pl.sp, skl: pl.skl, path: pl.path, bag: pl.bag, eq: pl.eq, autoSell: pl.autoSell, bounty: pl.bounty, kills: pl.kills, itemId, pvpKills: pl.pvpKills || 0,
-  tickets: pl.tickets, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, runes: pl.runes, runeDust: pl.runeDust, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgRec: { f: pl.dgRec.f, d: Math.round(pl.dgRec.d) }, dgClaim: pl.dgClaim, dgBE: pl.dgBE || 0, dgBH: pl.dgBH || 0, dgClE: pl.dgClE || [], dgClH: pl.dgClH || [], cosTix: pl.cosTix, wpnTix: pl.wpnTix, sid: pl.sid, mats: pl.mats, guild: pl.guild,
+  tickets: pl.tickets, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, runes: pl.runes, runeDust: pl.runeDust, cards: pl.cards, stones: pl.stones || 0, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgRec: { f: pl.dgRec.f, d: Math.round(pl.dgRec.d) }, dgClaim: pl.dgClaim, dgBE: pl.dgBE || 0, dgBH: pl.dgBH || 0, dgClE: pl.dgClE || [], dgClH: pl.dgClH || [], cosTix: pl.cosTix, wpnTix: pl.wpnTix, sid: pl.sid, mats: pl.mats, guild: pl.guild,
 });
 
 /* ---------- items ---------- */
@@ -3947,6 +3987,8 @@ function migrateItem(it) {
   else if (it.slot === 'acc') it.slot = it.acc === 1 ? 'necklace' : 'ring';
   if (!SLOT_STATS[it.slot]) it.slot = 'ring';
   sanitizeItemRunes(it);
+  if (it.cls !== undefined) { it.cls = clamp(Math.round(num(it.cls)), 0, 3); if (!it.cls) delete it.cls; }
+  if (it.card !== undefined && (typeof it.card !== 'string' || !cardOk(it.card))) delete it.card;
   return it;
 }
 function genItem(lvl, minR = 0) {
@@ -3956,12 +3998,12 @@ function genItem(lvl, minR = 0) {
   return { id: itemId++, slot, r, lvl: Math.max(1, lvl), plus: 0, v: +rnd(0.9, 1.1).toFixed(3) };
 }
 function itemStats(it) {
-  const m = RAR.mul[it.r] * (it.v || 1) * (1 + 0.1 * (it.plus || 0)), L = it.lvl, s = SLOT_STATS[it.slot] || SLOT_STATS.ring;
+  const m = RAR.mul[it.r] * (it.v || 1) * (1 + 0.1 * (it.plus || 0)) * (CLS_MUL[it.cls | 0] || 1), L = it.lvl, s = SLOT_STATS[it.slot] || SLOT_STATS.ring;
   const cb = it.craft ? 0.03 + 0.02 * (it.craft.tier || 0) : it.skin ? 0.06 : 0;
   return { atk: Math.round((s[0] + s[1] * L) * m), hp: Math.round((s[2] + s[3] * L) * m), def: +((s[4] + s[5] * L) * m).toFixed(3), crit: +((s[6] + s[7] * L) * m + cb).toFixed(3) };
 }
 const itemScore = it => { const s = itemStats(it); return s.atk * 4 + s.hp * 0.6 + s.def * 1500 + s.crit * 900; };
-const itemName = it => `${it.skin && DGW[it.skin] ? DGW[it.skin].name : it.craft && WTIER[it.craft.tier] ? craftName(it.craft) : (it.slot === 'weapon' ? WEAPON_NAME[pl.cls] : SLOT_NAME[it.slot]) + (RAR.adj[it.r] || '')}${it.plus ? ` +${it.plus}` : ''}`;
+const itemName = it => `${it.skin && DGW[it.skin] ? DGW[it.skin].name : it.craft && WTIER[it.craft.tier] ? craftName(it.craft) : (it.slot === 'weapon' ? WEAPON_NAME[pl.cls] : SLOT_NAME[it.slot]) + (RAR.adj[it.r] || '')}${it.plus ? ` +${it.plus}` : ''}${it.cls ? ' ' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][it.cls] : ''}`;
 function statLine(it) {
   const s = itemStats(it), p = [];
   if (s.atk) p.push(`ATK +${s.atk}`); if (s.hp) p.push(`HP +${s.hp}`);
@@ -4373,6 +4415,7 @@ function rewardKill(e) {
   if (Math.random() < (e.boss ? 1 : e.elite ? 0.5 : e.fam === 'wisp' ? 0.12 : 0.08)) spawnDrop('potion', e.x, e.z);
   const chance = e.boss ? 1 : e.elite ? 0.75 : 0.07;
   if (e.loot !== false) for (let i = 0; i < (e.boss ? 3 : 1); i++) if (Math.random() < chance * (e.dm || 1)) spawnDrop('item', e.x, e.z, 0, genItem(e.lvl, e.boss ? 2 : e.elite ? 1 : 0));
+  if (e.loot !== false) cardDrop(e);
   pl.kills++;
   const xp = Math.max(1, Math.round(e.exp * expMul(e.lvl) * (S.expMul || 1) * (e.xm || 1)));
   floatText(e.x, e.y + (e.boss ? 3.6 : 1.3), e.z, `+${xp} EXP`, 'exp');
@@ -4382,7 +4425,7 @@ function rewardKill(e) {
   if (!q && pl.bounty && e.lvl >= pl.bounty.minLv) { pl.bounty.prog++; updateQuestUI(); if (pl.bounty.prog >= pl.bounty.need) completeBounty(); }
   if (e.boss && dg.on) {
     bossAlive = false; beacon.visible = false; boss = null; shake(0.8); curZone = null;
-    toast(`ปราบ${e.name}!`, dg.mode === 'rune' ? `บอสดันเจี้ยนรูน สเต็ป ${dg.floor} ล้มแล้ว` : `บอสหอคอยชั้น ${dg.floor} ล้มแล้ว`);
+    toast(`ปราบ${e.name}!`, dg.mode === 'rune' ? `บอส${isStoneDg() ? 'เหมืองหิน' : 'ดันเจี้ยนรูน'} สเต็ป ${dg.floor} ล้มแล้ว` : `บอสหอคอยชั้น ${dg.floor} ล้มแล้ว`);
   } else if (e.boss) {
     shake(0.8); curZone = null;
     bossReady[MAP.id] = pl.time + 180;
@@ -5244,6 +5287,7 @@ function startGame(save) {
   pl.wfxOn = save && AURAS[save.wfxOn] && AURAS[save.wfxOn].slot === 'weapon' && pl.auras.includes(save.wfxOn) ? save.wfxOn : null;
   pl.auraCol = {};
   pl.runes = Array.isArray(save?.runes) ? save.runes.map(cleanRune).filter(Boolean).slice(0, RUNE_MAX) : []; pl.runeDust = clamp(Math.round(num(save?.runeDust)), 0, 1e7);
+  cardsLoad(save); pl.stones = clamp(Math.round(num(save?.stones)), 0, 1e6);
   RN.item = RN.rune = null;
   if (save && save.auraCol && typeof save.auraCol === 'object') for (const t in save.auraCol) { const c = save.auraCol[t]; if (AURAS[t] && Array.isArray(c) && auValid(c[0]) && (c[1] === -1 || auValid(c[1]))) pl.auraCol[t] = [c[0], c[1]]; }
   setPet(pl.petOn); gres = [];
@@ -5344,7 +5388,7 @@ function bagHTML() {
   const worn = Object.values(pl.eq).filter(Boolean), sel = [...pl.bag, ...worn].find(x => x.id === selId), inBag = sel && pl.bag.includes(sel);
   const list = [...pl.bag].sort((a, b) => b.r - a.r || b.lvl - a.lvl || itemScore(b) - itemScore(a));
   return `<section class="sec"><h3>กำลังสวมใส่<span>CP ${S.cp}</span></h3><div class="slots">${SLOTS.map(s => pl.eq[s] ? itemCard(pl.eq[s], true) : `<div class="item empty"><b>${SLOT_NAME[s]}</b><small>ว่าง</small></div>`).join('')}</div></section>
-  ${sel ? `<div class="detail"><b style="color:${RAR.css[sel.r]}">${itemName(sel)}</b><span class="note">${RAR.name[sel.r]} · Lv ${sel.lvl} · ${SLOT_NAME[sel.slot]}</span><span>${statLine(sel)}</span>${runeLinesHTML(sel)}${inBag ? cmpHTML(sel) : ''}
+  ${sel ? `<div class="detail"><b style="color:${RAR.css[sel.r]}">${itemName(sel)}</b><span class="note">${RAR.name[sel.r]} · Lv ${sel.lvl} · ${SLOT_NAME[sel.slot]}</span><span>${statLine(sel)}</span>${cardLineHTML(sel)}${runeLinesHTML(sel)}${inBag ? cmpHTML(sel) : ''}
     <div class="row2">${inBag ? `<button class="mini gold" data-act="equip" data-id="${sel.id}">สวมใส่</button><button class="mini" data-act="sell" data-id="${sel.id}">ขาย +${sellPrice(sel)} ทอง</button>` : '<span class="note">ชิ้นนี้สวมอยู่ เลือกของในกระเป๋าเพื่อเปลี่ยน</span>'}</div></div>` : ''}
   <section class="sec"><h3>กระเป๋า<span>${pl.bag.length} / ${BAG_MAX}</span></h3>
     <div class="row2"><button class="mini gold" data-act="best">สวมของที่ดีที่สุด</button><button class="mini" data-act="sellall" data-r="0" ${pl.bag.some(x => x.r === 0) ? '' : 'disabled'}>ขายของธรรมดาทั้งหมด</button><button class="mini" data-act="sellall" data-r="1" ${pl.bag.some(x => x.r <= 1) ? '' : 'disabled'}>ขายธรรมดาและหายาก</button></div>
@@ -5368,9 +5412,9 @@ function shopHTML() {
 const greetFor = tab => TOWN.greet && MAP.town && (TOWN.greet.tab === tab || (TOWN.greet.tab === 'dungeon' && tab === 'map')) ? npcSayHTML() : '';
 function renderPanel() {
   const shopOK = nearShrine();
-  const tabs = [['char', 'ตัวละคร'], ['bag', 'กระเป๋า'], ['map', 'แผนที่'], ['rune', 'รูน'], ['gacha', 'สุ่ม'], ['shop', 'ร้านค้า'], ['online', 'ออนไลน์']];
+  const tabs = [['char', 'ตัวละคร'], ['bag', 'กระเป๋า'], ['map', 'แผนที่'], ['card', 'การ์ด'], ['rune', 'รูน'], ['cls', 'คลาส'], ['gacha', 'สุ่ม'], ['shop', 'ร้านค้า'], ['online', 'ออนไลน์']];
   pcard.innerHTML = `<div class="ptabs" role="tablist">${tabs.map(([k, l]) => `<button class="ptab${ptab === k ? ' on' : ''}" role="tab" aria-selected="${ptab === k}" data-act="tab" data-tab="${k}" ${k === 'shop' && !shopOK ? 'disabled title="ใช้ได้ที่ศาลเจ้ากลางป่า"' : ''}>${l}${k === 'char' && (pl.stp || pl.sp) ? ' •' : ''}</button>`).join('')}<button class="pclose" data-act="close" aria-label="ปิด">×</button></div>
-  <div class="pbody">${ptab === 'char' ? charHTML() + towerStatHTML() : ptab === 'bag' ? bagHTML() : ptab === 'online' ? onlineHTML() : ptab === 'rune' ? runeHTML() : ptab === 'rank' ? rankHTML() : greetFor(ptab) + (ptab === 'gacha' ? gachaHTML() : ptab === 'map' ? (TOWN.greet && TOWN.greet.id === 'gate' && MAP.town ? runeDgHTML() + dungeonHTML() + mapHTML() : mapHTML()) : shopHTML())}</div>`;
+  <div class="pbody">${ptab === 'char' ? charHTML() + towerStatHTML() : ptab === 'bag' ? bagHTML() : ptab === 'online' ? onlineHTML() : ptab === 'rune' ? runeHTML() : ptab === 'card' ? cardHTML() : ptab === 'cls' ? clsHTML() : ptab === 'rank' ? rankHTML() : greetFor(ptab) + (ptab === 'gacha' ? gachaHTML() : ptab === 'map' ? (TOWN.greet && TOWN.greet.id === 'gate' && MAP.town ? runeDgHTML() + stoneDgHTML() + dungeonHTML() + mapHTML() : mapHTML()) : shopHTML())}</div>`;
 }
 pcard.addEventListener('click', e => {
   try { panelClick(e); } catch (err) { console.warn(err); if (ptab === 'forge') { forgeMsg = { bad: true, t: 'เกิดข้อผิดพลาด: ' + esc(String(err && err.message || err)) }; renderPanel(); } }
@@ -5392,6 +5436,8 @@ function panelClick(e) {
   else if (a === 'craft') doCraft(+b.dataset.p === 1 ? 1 : 0, clamp(Math.round(num(b.dataset.t)), 0, 3));
   else if (a === 'buymat') buyMats(clamp(Math.round(num(b.dataset.t)), 0, 3));
   if (a.startsWith('rn')) { runeAct(a, b); renderPanel(); return; }
+  if (a.startsWith('cd')) { cardAct(a, b); renderPanel(); { const bd = pcard.querySelector('.pbody'); if (bd) bd.scrollTop = a === 'cdSel' && CD.sel ? 0 : st; } return; }
+  if (a.startsWith('cl') && a !== 'close') { clsAct(a, b); renderPanel(); { const bd = pcard.querySelector('.pbody'); if (bd) bd.scrollTop = a === 'clSel' ? 0 : st; } return; }
   if (a === 'lbtab') { LB.tab = b.dataset.t === 'online' ? 'online' : 'auto'; renderPanel(); return; }
   if (a === 'tab') { if (b.dataset.tab === 'bag') { panel.hidden = true; openInventory(); return; } ptab = b.dataset.tab; selId = null; forgeMsg = null; }
   else if (a === 'stat') { const n = Math.min(pl.stp, +b.dataset.n); pl.attr[b.dataset.k] += n; pl.stp -= n; recalc(); SFX.pickup(); }
@@ -5620,7 +5666,7 @@ function applyDgTheme(i) {
   dg.theme = i; curZone = null;
 }
 
-function dgNetMode(s) { if (s === 'r50' || s === 'r80') { dg.mode = 'rune'; dg.tier = s === 'r80' ? 80 : 50; } else if (s === 't' || s === 'te' || s === 'th') { dg.mode = 'tower'; if (s !== 't') dg.diff = s === 'th' ? 'hard' : 'easy'; } }
+function dgNetMode(s) { if (/^r\d+$/.test(s) && RDG[+s.slice(1)]) { dg.mode = 'rune'; dg.tier = +s.slice(1); } else if (s === 't' || s === 'te' || s === 'th') { dg.mode = 'tower'; if (s !== 't') dg.diff = s === 'th' ? 'hard' : 'easy'; } }
 const dgThemeNow = () => dg.mode === 'rune' ? RUNE_THEME : dgThemeOf(dg.floor || 1);
 function dgNetFloor(df) {
   if (dg.mode === 'rune') { df = clamp(df, 1, 3); if (df !== dg.floor) { dg.floor = df; curZone = null; if (dg.theme !== RUNE_THEME) applyDgTheme(RUNE_THEME); toast(`ดันเจี้ยนรูน สเต็ป ${df}/3`, 'เจ้าห้องพาลุยต่อ'); } return; }
@@ -5713,6 +5759,12 @@ function dgRewards(F) {
     giveTickets(D.tixB, `พิชิตหอคอยชั้น ${F} (${D.name})`); pl.wpnTix += D.wpnB; pl.cosTix += D.cosB;
     floatText(pl.x, 3.0, pl.z, `+${D.wpnB} ตั๋วอาวุธ · +${D.cosB} ตั๋วคอสตูม`, 'gold');
     msg += ` · +${D.tixB} ตั๋วสุ่ม · +${D.wpnB} ตั๋วอาวุธ · +${D.cosB} ตั๋วคอสตูม`;
+    { const st = (hard ? 2 : 1) + (F >= DG_MAX ? 5 : 0); giveStones(st, `หอคอยชั้น ${F}`); msg += ` · +${st} หินวิวัฒน์`; }
+    if (F >= DG_MAX) {   // clearing all 100 floors: random cards (hard 3 · easy 2)
+      const got = []; for (let i = 0; i < (hard ? 3 : 2); i++) got.push(cardPrize());
+      msg += ` · การ์ดสุ่ม ${got.length} ใบ`;
+      chatLog(null, `รางวัลพิชิตหอคอย 100 ชั้น (${D.name}): การ์ด ${got.join(', ')}`);
+    }
   } else if (F % 5 === 0) {
     giveTickets(D.tix5, `ผ่านหอคอยชั้น ${F} (${D.name})`);
     msg += ` · +${D.tix5} ตั๋วสุ่ม`;
@@ -5735,7 +5787,7 @@ function dgRewards(F) {
 }
 function exitDungeon(why = '') {
   if (!dg.on) return;
-  const F = dg.floor, ret = dg.ret, mode = dg.mode, tier = dg.tier, got = dg.got || [];
+  const F = dg.floor, ret = dg.ret, mode = dg.mode, tier = dg.tier, got = dg.got || [], stoneRun = isStoneDg(), stones = dg.stones || 0;
   dgEnd();
   if (state === 'panel') closePanel();
   onTravel(MAPS[ret] && !MAPS[ret].hidden ? ret : 0);
@@ -5744,6 +5796,13 @@ function exitDungeon(why = '') {
   Object.assign(pl, { x: 0, z: 3, facing: Math.PI, invuln: 1.5, dashT: 0 });
   camera.position.set(pl.x + camOffset.x, camOffset.y, pl.z + camOffset.z);
   arriveMap(); netRescan(); saveGame();
+  if (stoneRun) {
+    const sum = `ได้หินวิวัฒน์ ${stones} ก้อน · มีทั้งหมด ${pl.stones}`;
+    if (why === 'done') toast('ผ่านเหมืองหินวิวัฒน์ครบ 3 สเต็ป!', `${sum} · อัปคลาสอุปกรณ์ได้ที่แท็บ คลาส`);
+    else if (why === 'dead') toast(`พ่ายแพ้ที่สเต็ป ${F}`, `${sum} · หินที่ได้แล้วยังอยู่ครบ`);
+    else toast('ออกจากเหมือง', sum);
+    return;
+  }
   if (mode === 'rune') {
     const sum = got.length ? `ได้รูน ${got.length} ชิ้น · ผงรูนรวม ${pl.runeDust}` : 'ยังไม่ได้รูน';
     if (why === 'done') toast(`พิชิตดันเจี้ยนรูน T${tier} ครบ 3 สเต็ป!`, `${sum} · นำรูนไปให้อาจารย์รูนิกในเมืองมรกตสลักลงอุปกรณ์`);
@@ -5767,8 +5826,8 @@ function dungeonHTML() {
   }).join('');
   const seg = Object.entries(DG_DIFF).map(([k, d]) => `<button class="btn seg dgd${DGSEL === k ? ' on' : ''}" style="--dc:${d.color}" data-act="dgdiff" data-d="${k}" aria-pressed="${DGSEL === k}"><b>${d.name}</b><small>Lv ${d.min}+ · ผ่านสูงสุด ${dgBestOf(k)}</small></button>`).join('');
   const desc = DGSEL === 'hard'
-    ? `ชั้น 1 มอน Lv 50 ไล่ไปจนชั้น 100 เป็น Lv 100 แกร่ง ×1.5 → ×8 · ได้ตั๋วเยอะกว่าและของดีกว่า ทุก 5 ชั้น +2 ตั๋วสุ่ม · ชั้นบอส (ทุก 10 ชั้น) +4 ตั๋วสุ่ม +2 ตั๋วอาวุธ +1 ตั๋วคอสตูม · ผ่านครบ 100 ชั้นได้ตั๋วรวมราว 134 ใบ`
-    : `ชั้น 1 มอน Lv 20 ไล่ไปจนชั้น 100 เป็น Lv 80 แกร่ง ×1 → ×4 ค่อย ๆ เพิ่มทีละนิด · ทุก 5 ชั้น +1 ตั๋วสุ่ม · ชั้นบอส (ทุก 10 ชั้น) +3 ตั๋วสุ่ม +1 ตั๋วอาวุธ +1 ตั๋วคอสตูม · ผ่านครบ 100 ชั้นได้ตั๋วรวมราว 86 ใบ`;
+    ? `ชั้น 1 มอน Lv 50 ไล่ไปจนชั้น 100 เป็น Lv 100 แกร่ง ×1.5 → ×8 · ได้ตั๋วเยอะกว่าและของดีกว่า ทุก 5 ชั้น +2 ตั๋วสุ่ม · ชั้นบอส (ทุก 10 ชั้น) +4 ตั๋วสุ่ม +2 ตั๋วอาวุธ +1 ตั๋วคอสตูม · ผ่านครบ 100 ชั้นได้ตั๋วรวมราว 134 ใบ และการ์ดสุ่ม 3 ใบ`
+    : `ชั้น 1 มอน Lv 20 ไล่ไปจนชั้น 100 เป็น Lv 80 แกร่ง ×1 → ×4 ค่อย ๆ เพิ่มทีละนิด · ทุก 5 ชั้น +1 ตั๋วสุ่ม · ชั้นบอส (ทุก 10 ชั้น) +3 ตั๋วสุ่ม +1 ตั๋วอาวุธ +1 ตั๋วคอสตูม · ผ่านครบ 100 ชั้นได้ตั๋วรวมราว 86 ใบ และการ์ดสุ่ม 2 ใบ`;
   return `<section class="sec dgsec"><h3>หอคอยอเวจีร้อยชั้น<span>อีซี่ ${pl.dgBE || 0} · ฮาร์ด ${pl.dgBH || 0} / ${DG_MAX}</span></h3>
     ${dg.on && dg.mode === 'tower' ? `<div class="dgbtns"><span class="dgnow">กำลังลุยชั้น ${dg.floor} · โหมด${dgD().name}</span><button class="btn" data-act="dgexit">ออกจากหอคอย</button></div>`
       : `<p class="note">เลือกโหมดก่อนเข้า</p><div class="dgdiffs">${seg}</div>
@@ -6002,7 +6061,10 @@ const runeTierMul = t => t >= 80 ? 1.8 : 1;
 const RDG = {
   50: { lv: 55, minLv: 50, lands: [2, 3], bosses: ['tigerKing', 'scorpionQueen', 'fireDragon'] },
   80: { lv: 85, minLv: 80, lands: [4, 5], bosses: ['frostGiant', 'fireDragon', 'pharaoh'] },
+  30: { lv: 32, minLv: 30, lands: [1, 2], bosses: ['golem', 'tigerKing', 'scorpionQueen'], stone: true },
+  85: { lv: 88, minLv: 80, lands: [3, 4, 5], bosses: ['fireDragon', 'frostGiant', 'pharaoh'], stone: true },
 };
+const isStoneDg = () => dg.mode === 'rune' && !!(RDG[dg.tier] && RDG[dg.tier].stone);
 const RDG_HP = [2.2, 3.6, 5.6], RDG_DMG = [1.4, 1.85, 2.4], RDG_N = [8, 10, 12], RUNE_THEME = 5;
 let runeSeq = 1;
 function genRune(tier, step, kind) {
@@ -6026,6 +6088,7 @@ function sanitizeItemRunes(it) {
 function runeBonus() {
   const b = Object.fromEntries(Object.keys(RUNE_KIND).map(k => [k, 0]));
   for (const s of SLOTS) { const it = pl.eq[s]; if (!it || !it.runes) continue; for (const ru of it.runes) if (ru && RUNE_KIND[ru.k]) b[ru.k] += ru.v; }
+  cardBonusInto(b);
   b.def = Math.min(0.5, b.def); b.mdef = Math.min(0.5, b.mdef); b.aspd = Math.min(0.8, b.aspd);
   return b;
 }
@@ -6123,21 +6186,21 @@ function enterRune(tier) {
   if (state === 'menu' || pl.dead) return;
   const T = RDG[tier]; if (!T) return;
   const lock = dungeonLock(); if (lock) { toast('เข้าดันเจี้ยนไม่ได้', lock); SFX.deny(); return; }
-  if (pl.level < T.minLv) { toast('ดันเจี้ยนรูนยังไม่เปิด', `โหมดนี้ต้องการเลเวล ${T.minLv}`); SFX.deny(); return; }
+  if (pl.level < T.minLv) { toast(T.stone ? 'เหมืองยังไม่เปิด' : 'ดันเจี้ยนรูนยังไม่เปิด', `โหมดนี้ต้องการเลเวล ${T.minLv}`); SFX.deny(); return; }
   if (state === 'panel') closePanel();
   if (!dg.on) { dg.ret = pl.map; dg.bd = bossDefeated; }
-  onTravel(DG_ID); dgEnd(); clearWorld(); loadMap(DG_ID); dg.on = true; dg.mode = 'rune'; dg.tier = tier; dg.theme = -1; dg.got = [];
+  onTravel(DG_ID); dgEnd(); clearWorld(); loadMap(DG_ID); dg.on = true; dg.mode = 'rune'; dg.tier = tier; dg.theme = -1; dg.got = []; dg.stones = 0;
   Object.assign(pl, { x: 0, z: 13, facing: Math.PI, invuln: 2, dashT: 0 });
   camera.position.set(pl.x + camOffset.x, camOffset.y, pl.z + camOffset.z);
   pillarFx(pl.x, pl.z, hdr(0.6, 2.6, 2.2), 1.2, 7, 1.0); SFX.quest();
   netRescan(); startFloor(1); saveGame();
-  warpShow(`ดันเจี้ยนรูน · โหมด Lv ${tier}`, 'ลุย 3 สเต็ป · บอสเก่งขึ้นทุกสเต็ป', '#30e0c0');
+  warpShow(T.stone ? `เหมืองหินวิวัฒน์ · Lv ${T.minLv}+` : `ดันเจี้ยนรูน · โหมด Lv ${tier}`, T.stone ? 'ลุย 3 สเต็ป เก็บหินไปอัปคลาสอุปกรณ์' : 'ลุย 3 สเต็ป · บอสเก่งขึ้นทุกสเต็ป', T.stone ? '#7fe0ff' : '#30e0c0');
 }
 function runeStartStep(F) {
   dg.floor = F; dg.phase = 'intro'; dg.t = F === 1 ? 3 : 2.6; curZone = null;
   if (dg.theme !== RUNE_THEME) applyDgTheme(RUNE_THEME);
   const T = RDG[dg.tier] || RDG[50], boss = T.bosses[F - 1];
-  toast(`ดันเจี้ยนรูน T${dg.tier} · สเต็ป ${F}/3`, `${F === 1 ? 'มอนสเตอร์และบอสปกติ' : F === 2 ? 'มอนสเตอร์และบอสที่เก่งขึ้น' : 'บอสที่แกร่งที่สุด'} · ${DEF[boss].name} Lv ${T.lv + (F - 1) * 3 + 3}`);
+  toast(isStoneDg() ? `เหมืองหินวิวัฒน์ · สเต็ป ${F}/3` : `ดันเจี้ยนรูน T${dg.tier} · สเต็ป ${F}/3`, `${F === 1 ? 'มอนสเตอร์และบอสปกติ' : F === 2 ? 'มอนสเตอร์และบอสที่เก่งขึ้น' : 'บอสที่แกร่งที่สุด'} · ${DEF[boss].name} Lv ${T.lv + (F - 1) * 3 + 3}`);
   ringFx(0, 0, hdr(0.6, 2.6, 2.2), 0.5, 9, 0.9);
 }
 function runeSpawn() {
@@ -6146,7 +6209,7 @@ function runeSpawn() {
   const kind = T.bosses[F - 1], home = MAPS.find(m => m.boss === kind) || MAPS[0];
   Object.assign(MAPS[DG_ID], { minion: home.minion, rage: home.rage });
   boss = spawnEnemy(kind, 0, -9, lv + 3); bossAlive = true; bossGlow(boss, 1 + F * 0.25);
-  $('bossName').textContent = `${boss.name} · ดันเจี้ยนรูน สเต็ป ${F} · Lv ${boss.lvl}`;
+  $('bossName').textContent = `${boss.name} · ${isStoneDg() ? 'เหมืองหิน' : 'ดันเจี้ยนรูน'} สเต็ป ${F} · Lv ${boss.lvl}`;
   for (let i = 0; i < RDG_N[F - 1]; i++) { const [x, z] = dgSpawnAt(); spawnEnemy(pool[Math.floor(Math.random() * pool.length)], x, z, lv, Math.random() < 0.08 * F); }
   burst(0, 1, 0, hdr(0.6, 2.6, 2.2), 40, 6, 1);
 }
@@ -6158,6 +6221,13 @@ function runeBuff(e) {
 function runeRewards(F) {
   F = clamp(F, 1, 3);
   pl.hp = Math.min(S.maxHp, pl.hp + S.maxHp * 0.3); pl.mp = Math.min(S.maxMp, pl.mp + S.maxMp * 0.3);
+  if (isStoneDg()) {
+    const n = (STONE_REW[dg.tier] || STONE_REW[30])[F - 1], gold = Math.round((30 + pl.level * 4) * F);
+    giveStones(n, `เหมืองหินวิวัฒน์ สเต็ป ${F}`); pl.gold += gold; dg.stones = (dg.stones || 0) + n;
+    toast(`ผ่านสเต็ป ${F}/3!`, `+${n} หินวิวัฒน์ (มี ${pl.stones}) · +${gold} ทอง${F < 3 ? ` · สเต็ป ${F + 1} เริ่มใน 3 วินาที` : ''}`);
+    SFX.quest(); pillarFx(pl.x, pl.z, hdr(1.2, 2.2, 2.8), 1.2, 7, 1.0);
+    recalc(); saveGame(); return;
+  }
   const tier = dg.tier >= 80 ? 80 : 50, n = F === 3 ? 2 : 1, dust = Math.round([10, 18, 30][F - 1] * (tier >= 80 ? 1.6 : 1)), gold = Math.round((40 + pl.level * 5) * F);
   const got = [];
   for (let i = 0; i < n; i++) { if (pl.runes.length >= RUNE_MAX) { pl.runeDust += 15; continue; } const ru = genRune(tier, F); pl.runes.push(ru); got.push(ru); }
@@ -6169,11 +6239,233 @@ function runeRewards(F) {
   recalc(); saveGame();
 }
 function runeDgHTML() {
-  const inRune = dg.on && dg.mode === 'rune', lock = dungeonLock();
+  const inRune = dg.on && dg.mode === 'rune' && !isStoneDg(), lock = dungeonLock();
   const card = (t) => { const T = RDG[t], ok = pl.level >= T.minLv; return `<div class="rdgc"><b>โหมด Lv ${t}</b><small>มอนสเตอร์ Lv ${T.lv}–${T.lv + 9} · บอส ${T.bosses.map(k => DEF[k].name).join(' › ')}</small><small>รูน T${t} · พลังรูน ×${runeTierMul(t)}</small><button class="btn${ok ? ' primary' : ''}" data-act="rdgo" data-t="${t}" ${ok && !lock && !dg.on ? '' : 'disabled'}>${ok ? 'เข้าดันเจี้ยน' : `ต้องการ Lv ${t}`}</button></div>`; };
   return `<section class="sec dgsec"><h3>ดันเจี้ยนรูน<span>3 สเต็ป</span></h3>
     <p class="note">สเต็ป 1 มอนสเตอร์กับบอสปกติ · สเต็ป 2 บอสเก่งขึ้น · สเต็ป 3 บอสเก่งที่สุด ผ่านแต่ละสเต็ปได้รูนสุ่มชนิดและผงรูน สเต็ป 3 ได้รูน 2 ชิ้นและมีโอกาสได้รูนระดับสูง ตายกลางทางรูนที่ได้แล้วยังอยู่</p>
     ${inRune ? `<div class="dgbtns"><span class="dgnow">กำลังลุยดันเจี้ยนรูน T${dg.tier} สเต็ป ${dg.floor}/3</span><button class="btn" data-act="dgexit">ออกจากดันเจี้ยน</button></div>` : `<div class="rdg">${card(50)}${card(80)}</div>`}
+    ${lock ? `<p class="note">${lock}</p>` : ''}</section>`;
+}
+
+/* =====================================================================
+   MONSTER CARDS — any kill can drop that monster's card; the rarity is
+   rolled on the spot (common 6% · rare 5% · epic 4% · legendary 2% ·
+   mythic 1%). Every card starts at ★1 with one stat; duplicates raise
+   the star (cost grows with star and rarity) and unlock one more stat
+   line per star. Six equipped cards add their stats.
+   ===================================================================== */
+const CARD_RATE = [0.06, 0.05, 0.04, 0.02, 0.01];
+/* one card socket on every piece of gear (weapon + 7 wearables); the card lives on the item */
+const CARD_SLOTS = 8;
+const cardCost = (r, s) => s + 1 + r;              // ★s → ★s+1 : common 2,3,4,5 · rare 3,4,5,6 …
+const CARD_FAM_KEY = { slime: 'hp', wisp: 'matk', beast: 'atk', bug: 'crit', fly: 'aspd', undead: 'mdef', golem: 'def', boss: 'cdmg' };
+function cardKinds() {
+  if (cardKinds.list) return cardKinds.list;
+  const seen = new Set(), out = [];
+  for (const m of MAPS) {
+    if (m.hidden || m.town || m.dungeon) continue;
+    const ks = [...(m.bands || []).flatMap(b => b.kinds.map(k => k[0])), m.minion, m.boss];
+    for (const k of ks) if (DEF[k] && !seen.has(k)) { seen.add(k); out.push({ kind: k, map: m.id }); }
+  }
+  return (cardKinds.list = out);
+}
+const cardMapOf = kind => (cardKinds().find(c => c.kind === kind) || {}).map ?? -1;
+function cardLines(kind) {
+  if (!cardLines.c) cardLines.c = {};
+  if (cardLines.c[kind]) return cardLines.c[kind];
+  let h = 7; for (const ch of kind) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const R = mulberry32(h), keys = Object.keys(RUNE_KIND), first = CARD_FAM_KEY[DEF[kind] && DEF[kind].fam] || keys[h % keys.length];
+  const rest = keys.filter(k => k !== first).sort(() => R() - 0.5);
+  return (cardLines.c[kind] = [first, ...rest.slice(0, 4)]);
+}
+const cardVal = (k, r, s) => RUNE_KIND[k].b * 0.6 * RAR.mul[r] * (1 + 0.25 * (s - 1));
+const cardKey = (kind, r) => `${kind}:${r}`;
+const cardParse = key => { const i = key.lastIndexOf(':'); return { kind: key.slice(0, i), r: +key.slice(i + 1) }; };
+function cardOk(key) { const { kind, r } = cardParse(String(key)); return !!DEF[kind] && r >= 0 && r <= 4 && Number.isInteger(r); }
+function cardsLoad(save) {
+  pl.cards = {};
+  const src = save && save.cards && typeof save.cards === 'object' ? save.cards : {};
+  for (const [k, v] of Object.entries(src)) if (cardOk(k) && v && typeof v === 'object') pl.cards[k] = { s: clamp(Math.round(num(v.s, 1)), 1, 5), n: clamp(Math.round(num(v.n, 0)), 0, 999) };
+}
+function cardBonusInto(b) {
+  if (!pl.cards) return;
+  for (const sl of SLOTS) {
+    const it = pl.eq[sl], key = it && it.card, c = key && pl.cards[key]; if (!c) continue;
+    const { kind, r } = cardParse(key), L = cardLines(kind);
+    for (let i = 0; i < c.s; i++) b[L[i]] += cardVal(L[i], r, c.s);
+  }
+}
+/* no cards inside any dungeon — only from field kills, plus the tower's floor-100 prize */
+function cardDrop(e) {
+  if (!DEF[e.kind] || MAP.town || dg.on || MAP.dungeon) return;
+  const x = Math.random(); let r = -1, acc = 0;
+  for (let i = 4; i >= 0; i--) { acc += CARD_RATE[i]; if (x < acc) { r = i; break; } }
+  if (r < 0) return;
+  // which card is random too: any monster of this map
+  const all = cardKinds(), here = all.filter(c => c.map === MAP.id), pool = here.length ? here : all;
+  cardGive(pool[Math.floor(Math.random() * pool.length)].kind, r, e);
+}
+/* guaranteed card (tower prize): rarity weighted like the drop rates (6:5:4:2:1), any monster in the game */
+function cardPrize() {
+  const tot = CARD_RATE.reduce((a, b) => a + b, 0); let x = Math.random() * tot, r = 0;
+  for (; r < 4; r++) { x -= CARD_RATE[r]; if (x < 0) break; }
+  const all = cardKinds(), kind = all[Math.floor(Math.random() * all.length)].kind;
+  cardGive(kind, r, { x: pl.x, z: pl.z, y: 0.6 });
+  return `${DEF[kind].name} (${RAR.name[r]})`;
+}
+function cardGive(kind, r, e) {
+  const key = cardKey(kind, r), have = pl.cards[key];
+  if (have) have.n++; else pl.cards[key] = { s: 1, n: 0 };
+  const nm = `การ์ด${DEF[kind].name} (${RAR.name[r]})`;
+  floatText(e.x, (e.y || 0) + 2.2, e.z, (have ? '+1 ' : 'ใหม่! ') + nm, 'r' + r);
+  chatLog(null, have ? `ได้${nm} ซ้ำ · มี ${have.n} ใบ${have.s < 5 && have.n >= cardCost(r, have.s) ? ' · อัปดาวได้แล้ว!' : ''}` : `ได้${nm} ใบใหม่เข้าสมุดสะสม!`);
+  if (r >= 3) { toast(`ได้${nm}!`, have ? 'เก็บไว้อัปดาวได้ที่แท็บ การ์ด' : 'การ์ดหายากมาก! ใส่ได้ที่แท็บ การ์ด'); SFX.quest(); }
+  if (state === 'panel' && ptab === 'card') renderPanel();
+}
+const CD = { sel: null, map: -2, own: false, msg: null, put: null };
+const cardHolder = key => allGear().find(g => g.card === key) || null;
+function cardLineHTML(it) {
+  const key = it && it.card, c = key && pl.cards && pl.cards[key];
+  if (!c) return `<div class="rlines"><div class="rline empty"><i class="rdot"></i><span>ช่องการ์ด</span><b>ว่าง</b></div></div>`;
+  const { kind, r } = cardParse(key), L = cardLines(kind);
+  return `<div class="rlines"><div class="rline" style="--rk:${RAR.css[r]}"><i class="rdot"></i><span>การ์ด</span><b>${esc(DEF[kind].name)} ${'★'.repeat(c.s)}</b><small>${RAR.name[r]} · ${L.slice(0, c.s).map(k => RUNE_KIND[k].s + ' ' + cardValTxt(k, r, c.s)).join(' · ')}</small></div></div>`;
+}
+const cardArt = kind => { let u = ''; try { u = bossPortrait(kind); } catch (_) { u = ''; } return u ? `<img src="${u}" alt="" loading="lazy">` : `<span class="cdart0">${esc((DEF[kind].name || '?').slice(0, 1))}</span>`; };
+const cardStars = s => [1, 2, 3, 4, 5].map(i => `<i class="${i <= s ? 'on' : ''}">★</i>`).join('');
+const cardValTxt = (k, r, s) => `+${(cardVal(k, r, s) * 100).toFixed(1)}%`;
+function cardFace(kind, r, c, extra = '') {
+  const L = cardLines(kind), s = c ? c.s : 0;
+  const lines = L.map((k, i) => `<li class="${c && i < s ? '' : 'off'}"><span>${RUNE_KIND[k].s}</span><b>${c && i < s ? cardValTxt(k, r, s) : '★' + (i + 1)}</b></li>`).join('');
+  return `<div class="cdf cr${r}${c ? '' : ' none'}${s === 5 ? ' five' : ''}"><div class="cdi"><div class="cda">${cardArt(kind)}<em>${RAR.name[r]}</em><div class="cds">${cardStars(s)}</div></div>
+    <b class="cdn">${esc(DEF[kind].name)}</b><ul>${lines}</ul>${extra}</div></div>`;
+}
+function cardHTML() {
+  const kinds = cardKinds(), owned = Object.keys(pl.cards).length, total = kinds.length * 5;
+  const putting = CD.put && pl.cards[CD.put];
+  const slots = SLOTS.map(sl => {
+    const it = pl.eq[sl], key = it && it.card, c = key && pl.cards[key];
+    if (!it) return `<div class="cdslot empty"><span>${SLOT_NAME[sl]}</span><small>ยังไม่สวมอุปกรณ์</small></div>`;
+    if (putting) return `<button class="cdslot pick${c ? ' cr' + cardParse(key).r : ''}" data-act="cdPut" data-s="${sl}"><span class="cdmini">${c ? cardArt(cardParse(key).kind) : '＋'}</span><b>${SLOT_NAME[sl]}</b><small>${c ? 'แตะเพื่อสลับ' : 'แตะเพื่อใส่'}</small></button>`;
+    if (!c) return `<div class="cdslot empty"><span>${SLOT_NAME[sl]}</span><small>ช่องการ์ดว่าง</small></div>`;
+    const { kind, r } = cardParse(key);
+    return `<button class="cdslot cr${r}" data-act="cdSel" data-k="${esc(kind)}"><span class="cdmini">${cardArt(kind)}</span><b>${SLOT_NAME[sl]} · ${esc(DEF[kind].name)}</b><small>${RAR.name[r]} · ${cardStars(c.s)}</small></button>`;
+  }).join('');
+  const tot = Object.fromEntries(Object.keys(RUNE_KIND).map(k => [k, 0])); cardBonusInto(tot);
+  const sum = Object.entries(tot).filter(([, v]) => v > 0).map(([k, v]) => `${RUNE_KIND[k].s} +${(v * 100).toFixed(1)}%`).join(' · ') || 'ยังไม่ได้ใส่การ์ด';
+  // detail of one monster: its five rarities side by side
+  let detail = '';
+  if (CD.sel && DEF[CD.sel]) {
+    const k = CD.sel;
+    detail = `<div class="cddet"><div class="cddh"><b>${esc(DEF[k].name)}</b><small>${MAPS[cardMapOf(k)] ? MAPS[cardMapOf(k)].name : ''}</small><button class="btn" data-act="cdSel" data-k="">ปิด</button></div>
+      ${CD.msg ? `<p class="note ${CD.msg.bad ? 'bad' : 'ok'}">${esc(CD.msg.t)}</p>` : ''}
+      <div class="cdrow">${[0, 1, 2, 3, 4].map(r => {
+        const key = cardKey(k, r), c = pl.cards[key], hold = c ? cardHolder(key) : null, on = !!hold;
+        let ft;
+        if (!c) ft = `<div class="cdft"><span>ยังไม่มี · ดรอป ${(CARD_RATE[r] * 100).toFixed(0)}%</span></div>`;
+        else {
+          const need = c.s < 5 ? cardCost(r, c.s) : 0;
+          ft = `<div class="cdft">${c.s < 5 ? `<span class="cdbar"><i style="width:${Math.min(100, c.n / need * 100)}%"></i></span><span>${c.n}/${need} ใบ → ★${c.s + 1}</span>` : `<span class="max">MAX ★5</span><span>เหลือ ${c.n} ใบ</span>`}</div>
+            <div class="cdbtns">${c.s < 5 ? `<button class="btn${c.n >= need ? ' primary' : ''}" data-act="cdUp" data-key="${esc(key)}" ${c.n >= need ? '' : 'disabled'}>อัปดาว</button>` : ''}
+            <button class="btn" data-act="${on ? 'cdOff' : 'cdOn'}" data-key="${esc(key)}">${on ? 'ถอด' : 'ใส่อุปกรณ์'}</button></div>${on ? `<div class="cdft"><span>อยู่บน ${esc(itemName(hold))}</span></div>` : ''}`;
+        }
+        return cardFace(k, r, c, ft);
+      }).join('')}</div></div>`;
+  }
+  const maps = MAPS.filter(m => !m.hidden && !m.town && !m.dungeon);
+  const filt = `<div class="cdfilt"><button class="btn${CD.map === -2 ? ' on' : ''}" data-act="cdMap" data-m="-2">ทุกแมพ</button>${maps.map(m => `<button class="btn${CD.map === m.id ? ' on' : ''}" style="--mc:${m.css}" data-act="cdMap" data-m="${m.id}">${m.name}</button>`).join('')}
+    <label class="cdown"><input type="checkbox" data-act="cdOwn" ${CD.own ? 'checked' : ''}> เฉพาะที่มีในมือ</label></div>`;
+  const tiles = kinds.filter(c => (CD.map === -2 || c.map === CD.map) && (!CD.own || [0, 1, 2, 3, 4].some(r => pl.cards[cardKey(c.kind, r)]))).map(c => {
+    const pips = [0, 1, 2, 3, 4].map(r => { const o = pl.cards[cardKey(c.kind, r)]; return `<i class="cp${r}${o ? ' on' : ''}" title="${RAR.name[r]}">${o ? o.s : ''}</i>`; }).join('');
+    const any = [0, 1, 2, 3, 4].some(r => pl.cards[cardKey(c.kind, r)]), up = [0, 1, 2, 3, 4].some(r => { const o = pl.cards[cardKey(c.kind, r)]; return o && o.s < 5 && o.n >= cardCost(r, o.s); });
+    return `<button class="cdtile${any ? '' : ' none'}${CD.sel === c.kind ? ' sel' : ''}" data-act="cdSel" data-k="${esc(c.kind)}">${up ? '<em class="cdup">อัปได้</em>' : ''}<span class="cdmini">${cardArt(c.kind)}</span><b>${esc(DEF[c.kind].name)}</b><span class="cdpips">${pips}</span></button>`;
+  }).join('') || '<p class="note">ยังไม่มีการ์ดในหมวดนี้</p>';
+  const nOn = SLOTS.filter(sl => pl.eq[sl] && pl.eq[sl].card && pl.cards[pl.eq[sl].card]).length;
+  return `<section class="sec cdsec"><h3>ช่องการ์ดบนอุปกรณ์<span>${nOn}/${CARD_SLOTS}</span></h3>
+    ${putting ? `<p class="note ok">เลือกอุปกรณ์ที่จะใส่การ์ด ${esc(DEF[cardParse(CD.put).kind].name)} (${RAR.name[cardParse(CD.put).r]}) <button class="btn" data-act="cdCancel">ยกเลิก</button></p>` : ''}
+    <div class="cdslots">${slots}</div><p class="note">อาวุธและของสวมใส่มีช่องการ์ดชิ้นละ 1 ช่อง การ์ดติดไปกับอุปกรณ์ชิ้นนั้น (ถอดเปลี่ยนได้ฟรี) · โบนัสรวม: ${sum}</p></section>
+    ${detail}
+    <section class="sec"><h3>สมุดสะสมการ์ด<span>มีแล้ว ${owned}/${total} ใบ</span></h3>
+    <p class="note">ตีมอนตัวไหนในแมพปกติก็มีโอกาสดรอปการ์ด แล้วสุ่มว่าได้การ์ดมอนตัวไหนในแมพนั้น · ในดันเจี้ยนไม่ดรอป แต่พิชิตหอคอยครบ 100 ชั้นได้การ์ดสุ่ม (อีซี่ 2 ใบ · ฮาร์ด 3 ใบ) · ธรรมดา 6% · หายาก 5% · มหากาพย์ 4% · ตำนาน 2% · มหาตำนาน 1% · จุดสีใต้ชื่อคือระดับที่มีแล้ว ตัวเลขคือดาว · แตะมอนเพื่อดู อัปดาว และใส่การ์ด</p>
+    ${filt}<div class="cdgrid">${tiles}</div></section>`;
+}
+function cardAct(a, b) {
+  CD.msg = null;
+  if (a === 'cdSel') { CD.sel = b.dataset.k && DEF[b.dataset.k] ? b.dataset.k : null; return; }
+  if (a === 'cdMap') { CD.map = Math.round(num(b.dataset.m, -2)); return; }
+  if (a === 'cdOwn') { CD.own = !!b.checked; return; }
+  if (a === 'cdCancel') { CD.put = null; return; }
+  if (a === 'cdPut') {
+    const it = pl.eq[b.dataset.s], key = CD.put; CD.put = null;
+    if (!it || !key || !pl.cards[key]) return;
+    const old = cardHolder(key); if (old) delete old.card;
+    it.card = key; SFX.pickup();
+    CD.msg = { t: `ใส่การ์ด${DEF[cardParse(key).kind].name} ที่${SLOT_NAME[it.slot]}แล้ว` };
+    recalc(); saveGame(); return;
+  }
+  const key = b.dataset.key, c = key && pl.cards[key]; if (!c) return;
+  const { kind, r } = cardParse(key);
+  if (a === 'cdUp') {
+    const need = cardCost(r, c.s); if (c.s >= 5 || c.n < need) return;
+    c.n -= need; c.s++; SFX.level(); CD.msg = { t: `${DEF[kind].name} (${RAR.name[r]}) ขึ้นเป็น ★${c.s} · ปลดสเตตัส ${RUNE_KIND[cardLines(kind)[c.s - 1]].s}` };
+  } else if (a === 'cdOn') {
+    if (!SLOTS.some(sl => pl.eq[sl])) { CD.msg = { bad: true, t: 'ยังไม่ได้สวมอุปกรณ์เลย' }; return; }
+    CD.put = key; return;
+  } else if (a === 'cdOff') { const h = cardHolder(key); if (h) delete h.card; }
+  recalc(); saveGame();
+}
+
+/* =====================================================================
+   GEAR CLASS — evolution stones raise any weapon/armour piece to
+   class I / II / III (20 / 30 / 50 stones), boosting its base stats.
+   Stones come from the stone mine (3 steps on the rune engine) and
+   from tower boss floors.
+   ===================================================================== */
+const CLS_COST = [20, 30, 50], CLS_MUL = [1, 1.15, 1.35, 1.6], CLS_NAME = ['', 'คลาส I', 'คลาส II', 'คลาส III'], CLS_COL = ['', '#7fe0ff', '#ffcf5a', '#ff5ad0'];
+const STONE_REW = { 30: [2, 3, 5], 85: [4, 6, 10] };
+const CL = { item: null, msg: null };
+function clsHTML() {
+  const gear = allGear(), it = gear.find(g => sameId(g.id, CL.item)) || null;
+  const list = gear.map(g => { const eq = SLOTS.some(s => pl.eq[s] === g); return `<button class="clsit r${g.r}${it === g ? ' sel' : ''}" data-act="clSel" data-id="${g.id}"><b style="color:${RAR.css[g.r]}">${esc(itemName(g))}</b><small>${eq ? 'สวมอยู่ · ' : ''}Lv ${g.lvl}${g.cls ? ` · <span style="color:${CLS_COL[g.cls]}">${CLS_NAME[g.cls]}</span>` : ''}</small></button>`; }).join('');
+  let det = '<p class="note">เลือกอุปกรณ์จากรายการด้านล่าง</p>';
+  if (it) {
+    const c = it.cls || 0, s0 = itemStats(it);
+    if (c >= 3) det = `<p class="note ok">${esc(itemName(it))} อัปถึง${CLS_NAME[3]}แล้ว (ค่าพื้นฐาน ×${CLS_MUL[3]})</p>`;
+    else {
+      const s1 = itemStats({ ...it, cls: c + 1 }), need = CLS_COST[c];
+      const diff = ['atk', 'hp'].filter(k => s0[k] || s1[k]).map(k => `${k.toUpperCase()} ${s0[k]} → <b>${s1[k]}</b>`).concat(s0.def || s1.def ? [`DEF ${(s0.def * 100).toFixed(1)}% → <b>${(s1.def * 100).toFixed(1)}%</b>`] : []).concat(s0.crit || s1.crit ? [`CRIT ${(s0.crit * 100).toFixed(1)}% → <b>${(s1.crit * 100).toFixed(1)}%</b>`] : []).join(' · ');
+      det = `<div class="clsdet"><b style="color:${RAR.css[it.r]}">${esc(itemName(it))}</b><span>${c ? CLS_NAME[c] : 'ยังไม่มีคลาส'} → <b style="color:${CLS_COL[c + 1]}">${CLS_NAME[c + 1]}</b> (ค่าพื้นฐาน ×${CLS_MUL[c + 1]})</span><span>${diff}</span>
+        <button class="btn primary" data-act="clUp" ${pl.stones >= need ? '' : 'disabled'}>อัปคลาส · ใช้หินวิวัฒน์ ${need} ก้อน</button>${pl.stones < need ? `<small>ขาดอีก ${need - pl.stones} ก้อน</small>` : ''}</div>`;
+    }
+  }
+  return `<section class="sec clssec"><h3>อัปคลาสอุปกรณ์<span>หินวิวัฒน์ ${pl.stones}</span></h3>
+    <p class="note">คลาส I ใช้หิน 20 ก้อน · คลาส II 30 ก้อน · คลาส III 50 ก้อน ต้องอัปตามลำดับ ค่าพื้นฐานของชิ้นนั้น ×1.15 / ×1.35 / ×1.6 (ไม่หายตอนตีบวก รูนยังอยู่ครบ) · หินได้จากเหมืองหินวิวัฒน์ (ผู้เฝ้าประตูในเมือง) และชั้นบอสในหอคอย</p>
+    ${CL.msg ? `<p class="note ${CL.msg.bad ? 'bad' : 'ok'}">${esc(CL.msg.t)}</p>` : ''}${det}
+    <div class="clslist">${list || '<p class="note">ยังไม่มีอุปกรณ์</p>'}</div></section>`;
+}
+function clsAct(a, b) {
+  CL.msg = null;
+  if (a === 'clSel') { CL.item = b.dataset.id; return; }
+  if (a === 'clUp') {
+    const it = allGear().find(g => sameId(g.id, CL.item)); if (!it) return;
+    const c = it.cls || 0; if (c >= 3) return;
+    const need = CLS_COST[c]; if (pl.stones < need) { CL.msg = { bad: true, t: `หินวิวัฒน์ไม่พอ ต้องใช้ ${need} ก้อน` }; return; }
+    pl.stones -= need; it.cls = c + 1; SFX.quest(); pillarFx(pl.x, pl.z, hdr(1.2, 2.2, 2.8), 1.0, 5, 0.9);
+    CL.msg = { t: `${itemName(it)} ขึ้นเป็น${CLS_NAME[it.cls]}แล้ว!` };
+    recalc(); saveGame();
+  }
+}
+function giveStones(n, why) {
+  if (!(n > 0)) return;
+  pl.stones = (pl.stones || 0) + n;
+  floatText(pl.x, 2.8, pl.z, `+${n} หินวิวัฒน์`, 'r2');
+  if (why) chatLog(null, `ได้หินวิวัฒน์ ${n} ก้อนจาก${why} · มีทั้งหมด ${pl.stones}`);
+}
+function stoneDgHTML() {
+  const inS = dg.on && dg.mode === 'rune' && RDG[dg.tier] && RDG[dg.tier].stone, lock = dungeonLock();
+  const card = t => { const T = RDG[t], ok = pl.level >= T.minLv, R = STONE_REW[t]; return `<div class="rdgc stn"><b>เหมือง Lv ${T.minLv}+</b><small>มอนสเตอร์ Lv ${T.lv}–${T.lv + 9} · บอส ${T.bosses.map(k => DEF[k].name).join(' › ')}</small><small>หินต่อสเต็ป ${R.join(' / ')} · ครบ 3 สเต็ป ${R.reduce((a, b) => a + b, 0)} ก้อน</small><button class="btn primary" data-act="rdgo" data-t="${t}" ${ok && !lock && !dg.on ? '' : 'disabled'}>${ok ? 'ลงเหมือง' : 'ปลดล็อกที่ Lv ' + T.minLv}</button></div>`; };
+  return `<section class="sec dgsec stnsec"><h3>เหมืองหินวิวัฒน์<span>มีหิน ${pl.stones || 0} ก้อน</span></h3>
+    <p class="note">ลุย 3 สเต็ปเหมือนดันเจี้ยนรูน ผ่านแต่ละสเต็ปได้หินวิวัฒน์ เอาไปอัปคลาสอุปกรณ์ได้ที่แท็บ คลาส (คลาส I 20 · II 30 · III 50 ก้อน)</p>
+    ${inS ? `<div class="dgbtns"><span class="dgnow">กำลังลุยเหมือง สเต็ป ${dg.floor}/3</span><button class="btn" data-act="dgexit">ออกจากเหมือง</button></div>` : `<div class="rdg">${card(30)}${card(85)}</div>`}
     ${lock ? `<p class="note">${lock}</p>` : ''}</section>`;
 }
 
@@ -7246,7 +7538,7 @@ function invRenderUI() {
   const worn = pl.eq[sel.slot] === sel;
   d.hidden = false;
   d.innerHTML = `<div class="dhead r${sel.r}"><span class="dicon">${svgIcon(slotIcon(sel.slot))}</span><div><b>${esc(itemName(sel))}</b><small>${RAR.name[sel.r]} · Lv ${sel.lvl} · ${SLOT_NAME[sel.slot]}${sel.g ? ' · จากตู้สุ่ม' : ''}${worn ? ' · สวมอยู่' : ''}</small></div><button class="pclose" data-act="dclose" aria-label="ปิดรายละเอียด">×</button></div>
-    <span>${statLine(sel)}</span>${runeLinesHTML(sel)}${worn ? '' : cmpHTML(sel)}
+    <span>${statLine(sel)}</span>${runeLinesHTML(sel)}${cardLineHTML(sel)}${worn ? '' : cmpHTML(sel)}
     <div class="row2">${worn ? `<button class="mini" data-act="unequip" data-id="${sel.id}" ${pl.bag.length >= BAG_MAX ? 'disabled' : ''}>ถอดออก</button>` : `<button class="mini gold" data-act="equip" data-id="${sel.id}">สวมใส่</button><button class="mini" data-act="sell" data-id="${sel.id}">ขาย +${sellPrice(sel)} ทอง</button>`}</div>`;
 }
 function openInventory() {
@@ -7631,7 +7923,7 @@ function update(dt) {
   const zn = zoneAt(pl.x, pl.z);
   if (zn !== curZone) {
     const first = curZone === null; curZone = zn;
-    const lvTxt = dg.on ? (dg.mode === 'rune' ? `ดันเจี้ยนรูน · สเต็ป ${dg.floor}/3` : `ชั้น ${dg.floor}/${DG_MAX}`) : MAP.town ? 'เขตปลอดภัย' : zn.ruins ? (boss ? `บอส Lv ${boss.lvl}` : 'บอส') : `Lv ${zn.min}–${zoneMax(zn)}`;
+    const lvTxt = dg.on ? (dg.mode === 'rune' ? `${isStoneDg() ? 'เหมืองหิน' : 'ดันเจี้ยนรูน'} · สเต็ป ${dg.floor}/3` : `ชั้น ${dg.floor}/${DG_MAX}`) : MAP.town ? 'เขตปลอดภัย' : zn.ruins ? (boss ? `บอส Lv ${boss.lvl}` : 'บอส') : `Lv ${zn.min}–${zoneMax(zn)}`;
     $('zoneName').textContent = zn.name; $('zoneLv').textContent = lvTxt;
     if (!first && !dg.on && !MAP.town) toast(zn.name, zn.ruins ? (boss ? `${boss.name} Lv ${boss.lvl} รออยู่` : `${DEF[MAP.boss].name} ยังไม่ฟื้น`) : `มอนสเตอร์ ${lvTxt}`);
   }
