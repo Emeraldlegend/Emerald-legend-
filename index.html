@@ -332,6 +332,10 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
 .mapc.locked{opacity:.45}
 .dgsec{border-left:3px solid #b46aff;background:linear-gradient(135deg,rgba(180,106,255,.12),rgba(255,255,255,.02))}
 .dgsec h3{color:#d6b0ff}
+.dgdiffs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+.dgd{display:grid;gap:2px;text-align:left;padding:10px 12px;border-color:color-mix(in srgb,var(--dc) 50%,transparent)}
+.dgd b{font-size:15px;color:var(--dc)}.dgd small{font-size:11px;color:var(--muted)}
+.dgd.on{background:color-mix(in srgb,var(--dc) 22%,transparent);border-color:var(--dc);box-shadow:inset 0 0 0 1px var(--dc)}
 .dgbtns{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
 .dgbtns .btn{padding:8px 12px;font-size:13px}
 .dgnow{font-family:var(--f-ui);color:#d6b0ff;font-size:13px}
@@ -2472,7 +2476,7 @@ function forgeHTML() {
    ===================================================================== */
 const WORLD_R = 54, RUINS = { x: 0, z: -40 };
 const obstacles = [], SHRINE_OBS = [], SHRINE_MESH = [];
-const DG_R = 21, dg = { on: false, floor: 0, ret: 0, phase: '', t: 0, bd: false, theme: -1, mode: 'tower', tier: 50, got: [] };
+const DG_R = 21, dg = { on: false, floor: 0, ret: 0, phase: '', t: 0, bd: false, theme: -1, mode: 'tower', tier: 50, got: [], diff: 'easy' };
 const wrand = mulberry32(2026);
 const ground = new THREE.Mesh(new THREE.CircleGeometry(72, 64), new THREE.MeshStandardMaterial({ map: groundTexture(), roughness: 1 }));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -3797,7 +3801,9 @@ let bossAlive = false, bossDefeated = false, boss = null;
 function spawnEnemy(kind, x, z, lvl = 1, elite = false) {
   const d = DEF[kind], L = lvl - 1, em = elite ? 4 : 1;
   /* Lv 65+ lands: an extra difficulty ramp on top of the normal scaling */
-  const hard = lvl >= 65 ? 1.5 + 0.05 * (lvl - 65) : 1, hardD = lvl >= 65 ? 1.3 + 0.03 * (lvl - 65) : 1;
+  /* the tower sets its own toughness per floor and difficulty, so the land ramp is skipped there */
+  const ramp = lvl >= 65 && !(dg.on && dg.mode === 'tower');
+  const hard = ramp ? 1.5 + 0.05 * (lvl - 65) : 1, hardD = ramp ? 1.3 + 0.03 * (lvl - 65) : 1;
   const built = d.make();
   built.g.position.set(x, 0, z); scene.add(built.g);
   const e = {
@@ -3918,7 +3924,7 @@ const SAVE_KEY = 'emerald-legends-v1';
 const saveData = () => ({
   v: 2, cls: pl.cls, level: pl.level, exp: pl.exp, gold: pl.gold, potions: pl.potions, mpots: pl.mpots, stage: Q.stage, prog: Q.prog, bossDefeated,
   attr: pl.attr, stp: pl.stp, sp: pl.sp, skl: pl.skl, path: pl.path, bag: pl.bag, eq: pl.eq, autoSell: pl.autoSell, bounty: pl.bounty, kills: pl.kills, itemId, pvpKills: pl.pvpKills || 0,
-  tickets: pl.tickets, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, runes: pl.runes, runeDust: pl.runeDust, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgRec: { f: pl.dgRec.f, d: Math.round(pl.dgRec.d) }, dgClaim: pl.dgClaim, cosTix: pl.cosTix, wpnTix: pl.wpnTix, sid: pl.sid, mats: pl.mats, guild: pl.guild,
+  tickets: pl.tickets, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, runes: pl.runes, runeDust: pl.runeDust, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgRec: { f: pl.dgRec.f, d: Math.round(pl.dgRec.d) }, dgClaim: pl.dgClaim, dgBE: pl.dgBE || 0, dgBH: pl.dgBH || 0, dgClE: pl.dgClE || [], dgClH: pl.dgClH || [], cosTix: pl.cosTix, wpnTix: pl.wpnTix, sid: pl.sid, mats: pl.mats, guild: pl.guild,
 });
 
 /* ---------- items ---------- */
@@ -5202,6 +5208,10 @@ function startGame(save) {
   pl.cos = save && COSTUMES[save.cos] && pl.cosOwned.includes(save.cos) && cosFits(save.cos, k) ? save.cos : null;
   pl.dgBest = clamp(Math.round(num(save?.dgBest)), 0, DG_MAX); { const r = save && save.dgRec; pl.dgRec = r && typeof r === 'object' ? { f: clamp(Math.round(num(r.f)), 0, DG_MAX), d: clamp(num(r.d), 0, 1e15) } : { f: pl.dgBest, d: 0 }; pl.dgRun = null; }
   pl.dgClaim = Array.isArray(save?.dgClaim) ? [...new Set(save.dgClaim.map(Number).filter(f => DG_REWARD[f]))] : [];
+  { const cl = a => Array.isArray(a) ? [...new Set(a.map(Number).filter(f => DG_DIFF.easy.rw[f]))] : [];
+    const old = save && save.dgBE === undefined ? pl.dgBest : 0;   // floors already reached under the old (harder) tower unlock both modes
+    pl.dgBE = clamp(Math.round(num(save?.dgBE, old)), 0, DG_MAX); pl.dgBH = clamp(Math.round(num(save?.dgBH, old)), 0, DG_MAX);
+    pl.dgClE = cl(save?.dgClE); pl.dgClH = cl(save?.dgClH); pl.dgBest = Math.max(pl.dgBest, pl.dgBE, pl.dgBH); }
   pl.cosTix = Math.max(0, Math.round(num(save?.cosTix))); pl.wpnTix = Math.max(0, Math.round(num(save?.wpnTix)));
   /* retired outfits: each one owned becomes a costume ticket (they drop out of the save after this) */
   if (save && Array.isArray(save.cosOwned)) pl.cosTix += save.cosOwned.filter(c => typeof c === 'string' && !COSTUMES[c]).length;
@@ -5372,7 +5382,8 @@ function panelClick(e) {
   if (a === 'close') { closePanel(); return; }
   if (a === 'copylink' || a === 'copycode') { copyText(a === 'copylink' ? inviteLink() : mp.code); return; }
   if (a === 'travel') { travelTo(+b.dataset.m); return; }
-  if (a === 'dgo') { enterDungeon(+b.dataset.f); return; }
+  if (a === 'dgo') { enterDungeon(+b.dataset.f, DGSEL); return; }
+  if (a === 'dgdiff') { DGSEL = b.dataset.d === 'hard' ? 'hard' : 'easy'; try { localStorage.setItem('emerald-dg-diff', DGSEL); } catch (_) { /* ignore */ } renderPanel(); return; }
   if (a === 'rdgo') { enterRune(+b.dataset.t); return; }
   if (a === 'pty') { partyAct(b.dataset.a || '', b.dataset.id || ''); return; }
   if (a === 'guild') { guildAct(b.dataset.a || '', b.dataset.id || '', b.dataset.n || ''); return; }
@@ -5474,6 +5485,20 @@ function mapHTML() {
    floor 1 is already about twice as tough as the monsters you farm, and HP doubles every 25 floors.
    Every 10th floor is a boss floor. Milestones 20/50/70/80/100 pay out top-tier gear and costume tickets. */
 const DG_ID = 6, DG_MAX = 100, DG_MINLV = 20;
+/* two difficulties. easy: Lv20 → Lv80, toughness ×1 → ×4 · hard: Lv50 → Lv100, toughness ×1.5 → ×8, more and better loot.
+   per full 1-100 run: easy ≈ 86 tickets (≤100), hard ≈ 134 (≤150), counting gacha + weapon + costume tickets. */
+const DG_DIFF = {
+  easy: { name: 'อีซี่', min: 20, lv0: 20, lv1: 80, hp0: 1, hpX: 4, dm0: 1, dmX: 2, gold: 1, tix5: 1, tixB: 3, wpnB: 1, cosB: 1, ilv: 0, color: '#5fd38a',
+    rw: { 20: { items: [2], cos: 1, wpn: 1 }, 50: { items: [3, 2], cos: 2, wpn: 2 }, 70: { items: [3, 3], cos: 2, wpn: 2 }, 80: { items: [3, 3, 3], cos: 3, wpn: 3 }, 100: { items: [4, 3, 3], cos: 5, wpn: 5 } } },
+  hard: { name: 'ฮาร์ด', min: 50, lv0: 50, lv1: 100, hp0: 1.5, hpX: 8 / 1.5, dm0: 1.2, dmX: 2.5, gold: 1.6, tix5: 2, tixB: 4, wpnB: 2, cosB: 1, ilv: 3, color: '#ff6b7f',
+    rw: { 20: { items: [3, 3], cos: 2, wpn: 2 }, 50: { items: [4, 3, 3], cos: 3, wpn: 3 }, 70: { items: [4, 4, 3], cos: 4, wpn: 4 }, 80: { items: [4, 4, 4, 4], cos: 5, wpn: 5 }, 100: { items: [4, 4, 4, 4, 4], cos: 8, wpn: 8 } } },
+};
+let DGSEL = 'easy';
+try { if (localStorage.getItem('emerald-dg-diff') === 'hard') DGSEL = 'hard'; } catch (_) { /* storage blocked */ }
+const dgD = () => DG_DIFF[dg.diff] || DG_DIFF.easy;
+const dgF01 = F => clamp((F - 1) / (DG_MAX - 1), 0, 1);
+const dgBestOf = d => d === 'hard' ? (pl.dgBH || 0) : (pl.dgBE || 0);
+const dgClaimsOf = d => d === 'hard' ? pl.dgClH : pl.dgClE;
 const DG_BOSSES = ['golem', 'tigerKing', 'scorpionQueen', 'fireDragon', 'frostGiant', 'pharaoh'];
 const DG_REWARD = {
   20: { items: [3, 3], cos: 1, wpn: 2 }, 50: { items: [4, 3, 3], cos: 2, wpn: 3 }, 70: { items: [4, 4, 4], cos: 3, wpn: 4 },
@@ -5482,9 +5507,9 @@ const DG_REWARD = {
 let dungeonLock = () => '';
 /* online hooks: who runs the floors, what happens on death, party scaling, floor-clear relay */
 let dgDriver = () => true, dgStay = () => false, dgPartyMul = () => 1, dgClearNet = F => {};
-const dgHpMul = F => 2 * 2 ** ((F - 1) / 25), dgDmgMul = F => 1.5 * 2 ** ((F - 1) / 40);
-const dgLevel = F => Math.min(130, pl.level + 2 + Math.floor(F / 10));
-const dgStartMax = () => Math.min(DG_MAX, Math.floor((pl.dgBest || 0) / 10) * 10 + 1);
+const dgHpMul = F => { const D = dgD(); return D.hp0 * D.hpX ** dgF01(F); }, dgDmgMul = F => { const D = dgD(); return D.dm0 * D.dmX ** dgF01(F); };
+const dgLevel = F => { const D = dgD(); return Math.round(D.lv0 + (D.lv1 - D.lv0) * dgF01(F)); };
+const dgStartMax = (d = dg.diff) => Math.min(DG_MAX, Math.floor(dgBestOf(d) / 10) * 10 + 1);
 const dgLands = () => MAPS.filter(m => !m.hidden && !m.town);
 function dgPool(F) {
   const L = dgLands(), mi = Math.min(L.length - 1, Math.floor((F - 1) / DG_MAX * L.length));
@@ -5595,7 +5620,7 @@ function applyDgTheme(i) {
   dg.theme = i; curZone = null;
 }
 
-function dgNetMode(s) { if (s === 'r50' || s === 'r80') { dg.mode = 'rune'; dg.tier = s === 'r80' ? 80 : 50; } else if (s === 't') dg.mode = 'tower'; }
+function dgNetMode(s) { if (s === 'r50' || s === 'r80') { dg.mode = 'rune'; dg.tier = s === 'r80' ? 80 : 50; } else if (s === 't' || s === 'te' || s === 'th') { dg.mode = 'tower'; if (s !== 't') dg.diff = s === 'th' ? 'hard' : 'easy'; } }
 const dgThemeNow = () => dg.mode === 'rune' ? RUNE_THEME : dgThemeOf(dg.floor || 1);
 function dgNetFloor(df) {
   if (dg.mode === 'rune') { df = clamp(df, 1, 3); if (df !== dg.floor) { dg.floor = df; curZone = null; if (dg.theme !== RUNE_THEME) applyDgTheme(RUNE_THEME); toast(`ดันเจี้ยนรูน สเต็ป ${df}/3`, 'เจ้าห้องพาลุยต่อ'); } return; }
@@ -5606,26 +5631,28 @@ function dgEnd() {
   dg.on = false; dg.phase = ''; dg.mode = 'tower'; bossDefeated = dg.bd;
   Object.assign(MAPS[DG_ID], { minion: 'slimeA', rage: 'มันปลดปล่อยพลังอเวจี และโจมตีถี่ขึ้น' });
 }
-function enterDungeon(F) {
+function enterDungeon(F, diff = DGSEL) {
   if (state === 'menu' || pl.dead) return;
   const lock = dungeonLock(); if (lock) { toast('เข้าดันเจี้ยนไม่ได้', lock); SFX.deny(); return; }
-  if (pl.level < DG_MINLV) { toast('หอคอยอเวจียังไม่เปิด', `ต้องการเลเวล ${DG_MINLV}`); SFX.deny(); return; }
-  F = clamp(Math.round(num(F, 1)), 1, dgStartMax());
+  if (!DG_DIFF[diff]) diff = 'easy';
+  const D = DG_DIFF[diff];
+  if (pl.level < D.min) { toast(`โหมด${D.name}ยังไม่เปิด`, `ต้องการเลเวล ${D.min}`); SFX.deny(); return; }
+  F = clamp(Math.round(num(F, 1)), 1, dgStartMax(diff));
   if (state === 'panel') closePanel();
   if (!dg.on) { dg.ret = pl.map; dg.bd = bossDefeated; }
-  onTravel(DG_ID); dgEnd(); clearWorld(); loadMap(DG_ID); dg.on = true; dg.mode = 'tower'; dg.theme = -1;
+  onTravel(DG_ID); dgEnd(); clearWorld(); loadMap(DG_ID); dg.on = true; dg.mode = 'tower'; dg.diff = diff; dg.theme = -1;
   Object.assign(pl, { x: 0, z: 13, facing: Math.PI, invuln: 2, dashT: 0 });
   camera.position.set(pl.x + camOffset.x, camOffset.y, pl.z + camOffset.z);
   pillarFx(pl.x, pl.z, hdr(1.8, 0.5, 2.8), 1.2, 7, 1.0); SFX.quest();
   netRescan(); startFloor(F); saveGame();
-  warpShow('หอคอยอเวจี 100 ชั้น', `เริ่มที่ชั้น ${F} · ดาเมจรอบนี้เริ่มนับใหม่`, '#b46aff');
+  warpShow(`หอคอยอเวจี · โหมด${D.name}`, `เริ่มที่ชั้น ${F} · มอน Lv ${dgLevel(F)} · ดาเมจรอบนี้เริ่มนับใหม่`, D.color);
 }
 function startFloor(F) {
   if (dg.mode === 'rune') return runeStartStep(F);
   dg.floor = F; dg.phase = 'intro'; dg.t = 2.4; curZone = null;
   const bossF = F % 10 === 0, lv = dgLevel(F), ti = dgThemeOf(F), newZone = ti !== dg.theme;
   if (newZone) { applyDgTheme(ti); dg.t = 3.2; pillarFx(0, 0, hdr(...DG_THEMES[ti].rune2), 2.5, 9, 1.2); }
-  toast(newZone ? `${DG_THEMES[ti].name} · ชั้น ${F}` : `หอคอยอเวจี ชั้น ${F}`, bossF ? `ชั้นบอส · ${DEF[dgBossKind(F)].name} Lv ${lv + 3}` : `มอนสเตอร์ Lv ${lv} · แกร่งกว่าปกติ ×${dgHpMul(F).toFixed(1)}`);
+  toast(newZone ? `${DG_THEMES[ti].name} · ชั้น ${F} (${dgD().name})` : `หอคอยอเวจี ชั้น ${F} · ${dgD().name}`, bossF ? `ชั้นบอส · ${DEF[dgBossKind(F)].name} Lv ${lv + 3}` : `มอนสเตอร์ Lv ${lv} · แกร่งกว่าปกติ ×${dgHpMul(F).toFixed(1)}`);
   ringFx(0, 0, hdr(...DG_THEMES[ti].rune2), 0.5, 9, 0.9);
 }
 const dgBossKind = F => F >= DG_MAX ? 'pharaoh' : DG_BOSSES[(F / 10 - 1) % DG_BOSSES.length];
@@ -5659,8 +5686,9 @@ function updateDungeon(dt) {
   else if (dg.phase === 'clear') { dg.t -= dt; if (dg.t <= 0) { if (dg.floor >= (dg.mode === 'rune' ? 3 : DG_MAX)) exitDungeon('done'); else startFloor(dg.floor + 1); } }
 }
 function dgItem(F, r) {
-  const it = genItem(pl.level + Math.floor(F / 10), 0);
-  it.r = r; it.v = +rnd(1.1, 1.25).toFixed(3); it.g = 1; it.dg = F;
+  const D = dgD(), hard = dg.diff === 'hard';
+  const it = genItem(Math.min(MAXLV, hard ? pl.level + D.ilv + Math.floor(F / 20) : Math.min(pl.level, dgLevel(F) + 5)), 0);
+  it.r = r; it.v = +(hard ? rnd(1.18, 1.32) : rnd(1.05, 1.18)).toFixed(3); it.g = 1; it.dg = F;
   if (Math.random() < 0.35) it.slot = 'weapon';
   const kept = addItem(it, true);
   floatText(pl.x, 2.0, pl.z, itemName(it), 'r' + r);
@@ -5674,22 +5702,26 @@ function floorClear() {
 function dgRewards(F) {
   if (dg.mode === 'rune') return runeRewards(F);
   setTimeout(() => lbPersist(), 300);
-  const first = F > (pl.dgBest || 0); if (first) pl.dgBest = F;
+  const D = dgD(), hard = dg.diff === 'hard', claims = dgClaimsOf(dg.diff);
+  if (hard) { if (F > (pl.dgBH || 0)) pl.dgBH = F; } else if (F > (pl.dgBE || 0)) pl.dgBE = F;
+  if (F > (pl.dgBest || 0)) pl.dgBest = F;
   if (pl.dgRun) { pl.dgRun.f = Math.max(pl.dgRun.f, F); towerCommit(); }
   pl.hp = Math.min(S.maxHp, pl.hp + S.maxHp * 0.25); pl.mp = Math.min(S.maxMp, pl.mp + S.maxMp * 0.25);
-  const gold = Math.round((20 + pl.level * 4) * (1 + F * 0.08)); pl.gold += gold;
+  const gold = Math.round((20 + pl.level * 4) * (1 + F * 0.08) * D.gold); pl.gold += gold;
   let msg = `+${gold} ทอง`;
   if (F % 10 === 0) {
-    const wt = first ? 2 : 1, ct = first ? 1 : 0;
-    giveTickets(2, `พิชิตหอคอยชั้น ${F}`); pl.wpnTix += wt; pl.cosTix += ct;
-    floatText(pl.x, 3.0, pl.z, `+${wt} ตั๋วอาวุธ`, 'gold');
-    msg += ` · +2 ตั๋วสุ่ม · +${wt} ตั๋วอาวุธ${ct ? ` · +${ct} ตั๋วคอสตูม` : ''}`;
+    giveTickets(D.tixB, `พิชิตหอคอยชั้น ${F} (${D.name})`); pl.wpnTix += D.wpnB; pl.cosTix += D.cosB;
+    floatText(pl.x, 3.0, pl.z, `+${D.wpnB} ตั๋วอาวุธ · +${D.cosB} ตั๋วคอสตูม`, 'gold');
+    msg += ` · +${D.tixB} ตั๋วสุ่ม · +${D.wpnB} ตั๋วอาวุธ · +${D.cosB} ตั๋วคอสตูม`;
+  } else if (F % 5 === 0) {
+    giveTickets(D.tix5, `ผ่านหอคอยชั้น ${F} (${D.name})`);
+    msg += ` · +${D.tix5} ตั๋วสุ่ม`;
   }
-  const R = DG_REWARD[F];
+  const R = D.rw[F];
   if (R) {
-    const again = pl.dgClaim.includes(F), its = again ? [R.items[0]] : R.items, ct = again ? 1 : R.cos, wt = again ? 1 : R.wpn;
+    const again = claims.includes(F), its = again ? [R.items[0]] : R.items, ct = again ? Math.ceil(R.cos / 2) : R.cos, wt = again ? Math.ceil(R.wpn / 2) : R.wpn;
     its.forEach(r => dgItem(F, r));
-    pl.cosTix += ct; pl.wpnTix += wt; if (!again) pl.dgClaim.push(F);
+    pl.cosTix += ct; pl.wpnTix += wt; if (!again) claims.push(F);
     floatText(pl.x, 2.6, pl.z, `+${ct} ตั๋วคอสตูม`, 'gold');
     chatLog(null, `พิชิตหอคอยชั้น ${F}: ได้ของ ${its.map(r => RAR.name[r]).join(', ')} ตั๋วอาวุธ ${wt} ใบ และตั๋วคอสตูม ${ct} ใบ`);
     toast(`พิชิตชั้น ${F}! รางวัลพิเศษ`, `${msg} · ของ${RAR.name[its[0]]} ${its.length} ชิ้น · +${wt} ตั๋วอาวุธ · +${ct} ตั๋วคอสตูม`);
@@ -5719,7 +5751,7 @@ function exitDungeon(why = '') {
     else toast('ออกจากดันเจี้ยนรูน', sum);
     return;
   }
-  const best = `ชั้นสูงสุด ${pl.dgBest}/${DG_MAX}`;
+  const best = `ผ่านสูงสุด อีซี่ ${pl.dgBE || 0} · ฮาร์ด ${pl.dgBH || 0}/${DG_MAX}`;
   if (why === 'done') toast('พิชิตหอคอยอเวจีครบ 100 ชั้น!', 'คุณคือผู้พิชิตหอคอย · ' + best);
   else if (why === 'host') toast('เจ้าห้องออกจากหอคอยแล้ว', `รอบนี้จบที่ชั้น ${F} · กลับมาที่${MAP.name}`);
   else if (why === 'follow') toast('ออกจากหอคอยเพื่อติดตามเพื่อน', best);
@@ -5727,17 +5759,22 @@ function exitDungeon(why = '') {
   else toast('ออกจากหอคอยอเวจี', `กลับมาที่${MAP.name} · ${best}`);
 }
 function dungeonHTML() {
-  const lock = dungeonLock(), lvOK = pl.level >= DG_MINLV, top = dgStartMax(), starts = [];
+  const lock = dungeonLock(), D = DG_DIFF[DGSEL], lvOK = pl.level >= D.min, top = dgStartMax(DGSEL), starts = [], claims = dgClaimsOf(DGSEL);
   for (let f = 1; f <= top; f += 10) starts.push(f);
-  const rw = Object.entries(DG_REWARD).map(([f, R]) => {
-    const got = pl.dgClaim.includes(+f);
-    return `<li class="${got ? 'done' : ''}"><b>ชั้น ${f}</b> ${R.items.map(r => `<i class="r${r}">${RAR.name[r]}</i>`).join(' + ')} · ตั๋วอาวุธ ${R.wpn} · ตั๋วคอสตูม ${R.cos}${got ? ' <em>· รับแล้ว (ผ่านซ้ำได้ของ 1 ชิ้น + ตั๋วอย่างละ 1)</em>' : ''}</li>`;
+  const rw = Object.entries(D.rw).map(([f, R]) => {
+    const got = claims.includes(+f);
+    return `<li class="${got ? 'done' : ''}"><b>ชั้น ${f}</b> ${R.items.map(r => `<i class="r${r}">${RAR.name[r]}</i>`).join(' + ')} · ตั๋วอาวุธ ${R.wpn} · ตั๋วคอสตูม ${R.cos}${got ? ' <em>· รับแล้ว (ผ่านซ้ำได้ของ 1 ชิ้น + ตั๋วครึ่งหนึ่ง)</em>' : ''}</li>`;
   }).join('');
-  return `<section class="sec dgsec"><h3>หอคอยอเวจีร้อยชั้น<span>ผ่านสูงสุด ${pl.dgBest || 0}/${DG_MAX}</span></h3>
-    <p class="note">มอนสเตอร์จากทุกแมพมารวมกันในหอคอย ชั้นแรกก็แกร่งกว่ามอนที่ใช้เก็บเลเวลราว 2 เท่า และแกร่งขึ้นทุกชั้น (เลือดเพิ่มเท่าตัวทุก 25 ชั้น) ฉากเปลี่ยนทุก 20 ชั้น (คุกใต้พิภพ → ถ้ำมรกต → สุสานทราย → นรกลาวา → วิหารน้ำแข็ง) ทุก 10 ชั้นเป็นชั้นบอส (ผ่านครั้งแรกได้ตั๋วอาวุธ 2 + ตั๋วคอสตูม 1 ผ่านซ้ำได้ตั๋วอาวุธ 1) ตั๋วอาวุธและตั๋วคอสตูมหาได้ที่นี่ที่เดียว ผ่านชั้นได้ฟื้นเลือด 25% ตายในหอคอยไม่เสียทอง เริ่มต่อได้จากชั้นที่ลงท้ายด้วย 1 ที่ผ่านมาแล้ว</p>
-    ${dg.on ? `<div class="dgbtns"><span class="dgnow">กำลังลุยชั้น ${dg.floor}</span><button class="btn" data-act="dgexit">ออกจากหอคอย</button></div>`
-      : `<div class="dgbtns">${starts.map(f => `<button class="btn${f === top ? ' primary' : ''}" data-act="dgo" data-f="${f}" ${lvOK && !lock ? '' : 'disabled'}>เริ่มชั้น ${f}</button>`).join('')}</div>`}
-    ${lock || !lvOK ? `<p class="note">${lock || `ปลดล็อกที่ Lv ${DG_MINLV}`}</p>` : ''}
+  const seg = Object.entries(DG_DIFF).map(([k, d]) => `<button class="btn seg dgd${DGSEL === k ? ' on' : ''}" style="--dc:${d.color}" data-act="dgdiff" data-d="${k}" aria-pressed="${DGSEL === k}"><b>${d.name}</b><small>Lv ${d.min}+ · ผ่านสูงสุด ${dgBestOf(k)}</small></button>`).join('');
+  const desc = DGSEL === 'hard'
+    ? `ชั้น 1 มอน Lv 50 ไล่ไปจนชั้น 100 เป็น Lv 100 แกร่ง ×1.5 → ×8 · ได้ตั๋วเยอะกว่าและของดีกว่า ทุก 5 ชั้น +2 ตั๋วสุ่ม · ชั้นบอส (ทุก 10 ชั้น) +4 ตั๋วสุ่ม +2 ตั๋วอาวุธ +1 ตั๋วคอสตูม · ผ่านครบ 100 ชั้นได้ตั๋วรวมราว 134 ใบ`
+    : `ชั้น 1 มอน Lv 20 ไล่ไปจนชั้น 100 เป็น Lv 80 แกร่ง ×1 → ×4 ค่อย ๆ เพิ่มทีละนิด · ทุก 5 ชั้น +1 ตั๋วสุ่ม · ชั้นบอส (ทุก 10 ชั้น) +3 ตั๋วสุ่ม +1 ตั๋วอาวุธ +1 ตั๋วคอสตูม · ผ่านครบ 100 ชั้นได้ตั๋วรวมราว 86 ใบ`;
+  return `<section class="sec dgsec"><h3>หอคอยอเวจีร้อยชั้น<span>อีซี่ ${pl.dgBE || 0} · ฮาร์ด ${pl.dgBH || 0} / ${DG_MAX}</span></h3>
+    ${dg.on && dg.mode === 'tower' ? `<div class="dgbtns"><span class="dgnow">กำลังลุยชั้น ${dg.floor} · โหมด${dgD().name}</span><button class="btn" data-act="dgexit">ออกจากหอคอย</button></div>`
+      : `<p class="note">เลือกโหมดก่อนเข้า</p><div class="dgdiffs">${seg}</div>
+    <p class="note">${desc} · ฉากเปลี่ยนทุก 20 ชั้น และถ้าล้มก็ไม่เสียอะไร</p>
+    <div class="dgbtns">${starts.map(f => `<button class="btn${f === top ? ' primary' : ''}" data-act="dgo" data-f="${f}" ${lvOK && !lock ? '' : 'disabled'}>เริ่มชั้น ${f}</button>`).join('')}</div>
+    ${lock || !lvOK ? `<p class="note">${lock || `โหมด${D.name}ปลดล็อกที่ Lv ${D.min}`}</p>` : ''}`}
     <ul class="dgrw">${rw}</ul></section>`;
 }
 
@@ -7827,7 +7864,7 @@ function netTick(dt) {
   if (g) all.push([selfId(), g]);
   for (const [id, pg] of mp.players) all.push([id, pg]);
   const lite = pg => ({ c: pg.c, nm: pg.nm, l: pg.l, mp: pg.mp, cp: pg.cp, vc: pg.vc, gd: pg.gd, gn: pg.gn, tb: pg.tb, td: pg.td, cs: pg.cs, mo: pg.mo, wl: pg.wl, au: pg.au, wx: pg.wx, hp: pg.hp, mh: pg.mh, d: pg.d });
-  const es = enemySnap(), py = Object.fromEntries(mp.party), df = dg.on ? dg.floor : 0, dm = dg.on ? (dg.mode === 'rune' ? 'r' + dg.tier : 't') : '';
+  const es = enemySnap(), py = Object.fromEntries(mp.party), df = dg.on ? dg.floor : 0, dm = dg.on ? (dg.mode === 'rune' ? 'r' + dg.tier : (dg.diff === 'hard' ? 'th' : 'te')) : '';
   for (const [cid, c] of mp.conns) {
     if (!c.open) continue;
     const cm = Math.round(num((mp.players.get(cid) || {}).mp, pl.map)), p = {};
