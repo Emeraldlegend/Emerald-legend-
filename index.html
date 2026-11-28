@@ -69,6 +69,33 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);overflow:hidd
 #boss .bar i{background:linear-gradient(90deg,#5a17a0,#d070ff)}
 @media (max-width:640px){#boss{top:calc(150px + env(safe-area-inset-top,0px));width:76vw}}
 
+#warp{position:fixed;inset:0;z-index:35;display:grid;place-items:center;align-content:center;gap:22px;padding:24px max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--wc) 32%,#0a0812) 0%,#07060c 62%);color:#f4ecdc;pointer-events:auto;cursor:pointer;opacity:1;transition:opacity .4s;overflow:hidden;touch-action:none}
+#warp.out{opacity:0;pointer-events:none}
+#warp .wring{position:absolute;left:50%;top:42%;width:min(110vw,720px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+  background:conic-gradient(from 0deg,transparent 0 20%,color-mix(in srgb,var(--wc) 70%,transparent) 30%,transparent 42% 62%,color-mix(in srgb,var(--wc) 55%,transparent) 72%,transparent 84%);
+  -webkit-mask:radial-gradient(circle,transparent 46%,#000 47% 49%,transparent 50% 58%,#000 59% 60%,transparent 61%);mask:radial-gradient(circle,transparent 46%,#000 47% 49%,transparent 50% 58%,#000 59% 60%,transparent 61%);animation:wspin 2.4s linear infinite;opacity:.85}
+@keyframes wspin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+#warp .wmid{position:relative;text-align:center;display:grid;gap:4px}
+#warp .wmid small{font-size:13px;color:color-mix(in srgb,var(--wc) 70%,#fff)}
+#warp h2{margin:0;font-family:Kanit,Sarabun,sans-serif;font-weight:700;font-size:clamp(28px,6vw,46px);line-height:1.15;color:#fff;text-shadow:0 0 24px var(--wc);text-wrap:balance}
+#warp .wmid p{margin:0;font-size:14px;color:#d8d0e4;max-width:52ch}
+#warp .wcard{position:relative;display:flex;align-items:center;gap:12px;width:min(520px,100%);box-sizing:border-box;padding:12px 14px;border-radius:14px;background:rgba(10,8,18,.72);border:1px solid color-mix(in srgb,var(--wc) 50%,transparent)}
+#warp .wcard.promo{border-color:var(--pc);box-shadow:0 0 24px -8px var(--pc)}
+#warp .wcard>div{flex:1;min-width:0;display:grid;gap:2px}#warp .wcard em{font-style:normal;font-size:11.5px;font-weight:700;color:var(--pc,var(--wc))}
+#warp .wcard b{font-size:16px}#warp .wcard small{font-size:13.5px;line-height:1.45;color:#e4dcef}
+#warp .wic{width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--pc,var(--wc)) 22%,transparent);color:var(--pc,var(--wc));font:700 20px Kanit,sans-serif}#warp .wic svg{width:24px;height:24px}
+.wpic{width:96px;height:96px;flex:none;object-fit:contain;border-radius:14px;background:radial-gradient(circle at 50% 60%,color-mix(in srgb,var(--pc,var(--wc)) 35%,transparent),rgba(0,0,0,.35) 70%);border:1px solid color-mix(in srgb,var(--pc,var(--wc)) 45%,transparent)}
+#warp .wcard.boss{border-color:var(--pc);box-shadow:0 0 24px -8px var(--pc)}#warp .wcard .wsub{color:#cfc6dc;font-size:12.5px;margin-top:2px}
+#warp .wcard.champ{flex-wrap:wrap;border-color:#ffd88a;box-shadow:0 0 28px -8px #ffd88a}#warp .wcard.champ>div{flex-basis:100%}#warp .wcard.champ>button{margin-left:auto}
+#warp .wtop{display:grid;gap:5px;margin:4px 0 6px}#warp .wtr{display:grid;grid-template-columns:auto 1fr auto;column-gap:8px;align-items:center;padding:5px 8px;border-radius:9px;background:rgba(255,255,255,.05)}
+#warp .wtr.me{background:rgba(125,255,184,.12);outline:1px solid #7dffb8}#warp .wtr span{grid-row:span 2;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#2a1a0a;font:700 13px Kanit,sans-serif}
+#warp .wtr b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#warp .wtr small{grid-column:2;font-size:11.5px;color:#b8b0c8}#warp .wtr strong{grid-row:span 2;grid-column:3;grid-row-start:1;color:#ffb27a;font-size:15px}
+#warp .wbar{position:relative;width:min(320px,70vw);height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
+#warp .wbar i{position:absolute;inset:0;transform-origin:left;background:var(--wc);animation:wbar 2s ease-out forwards}
+@keyframes wbar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+#warp .wskip{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));font-size:12px;color:rgba(255,255,255,.5)}
+@media (prefers-reduced-motion:reduce){#warp .wring{animation:none}#warp .wbar i{animation:none;transform:none}#warp{transition:none}}
 #toast{position:fixed;z-index:40;left:50%;top:30%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .35s;width:min(90vw,520px)}
 #toast.show{opacity:1}
 #toast b{display:block;font-family:var(--f-display);font-weight:800;font-size:clamp(20px,4.4vw,30px);color:var(--gold);text-shadow:0 0 16px rgba(242,195,91,.5),0 2px 4px #000;text-wrap:balance}
@@ -535,6 +562,7 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
   </div>
 </div>
 
+<div id="warp" hidden role="status" aria-live="polite"></div>
 <div id="toast"><b id="toastTitle"></b><span id="toastSub"></span></div>
 <div id="chatlog" aria-live="polite"></div>
 <form id="chatbar" hidden>
@@ -3739,9 +3767,9 @@ const hud = {
 };
 let hurtFlash = 0;
 function towerCommit() {
-  const r = pl.dgRun; if (!r || r.f <= 0) return false;
-  const R = pl.dgRec || { f: 0, d: 0 };
-  if (r.f > R.f || (r.f === R.f && r.d > R.d)) { pl.dgRec = { f: r.f, d: Math.round(r.d) }; lbPersist(); return true; }
+  const r = pl.dgRun; if (!r || r.d <= 0) return false;
+  const R = pl.dgRec || { f: 0, d: 0 }, f = Math.max(r.f, 1);
+  if (r.d > R.d || (r.d === R.d && f > R.f)) { pl.dgRec = { f, d: Math.round(r.d) }; saveGame(); lbPersist(); return true; }
   return false;
 }
 function towerRunWatch() {
@@ -4683,6 +4711,10 @@ holdBtn(hud.x, () => castSkill(3));
 holdBtn(hud.d, dash);
 holdBtn(hud.p, usePotion);
 holdBtn(hud.mana, useMana);
+document.getElementById('warp').addEventListener('pointerdown', e => {
+  e.preventDefault(); e.stopPropagation(); const b = e.target.closest('[data-go]'); warpHide();
+  if (b && state === 'play') { const go = b.dataset.go; if (go === 'gacha' && b.dataset.g) gtab = b.dataset.g; setTimeout(() => openPanel(go), 60); }
+});
 { const nb = document.getElementById('npcTalk'); nb.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audio(); npcTalk(); }); nb.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); npcTalk(); } }); }
 holdBtn(document.getElementById('bMount'), () => { if (state === 'play') toggleRide(); });
 $('bChar').addEventListener('click', () => { audio(); openPanel('char'); });
@@ -5097,7 +5129,8 @@ function travelTo(id) {
   arriveMap(); netRescan(); saveGame();
   ringFx(pl.x, pl.z, hdr(...m.beam), 0.3, 4, 0.8); pillarFx(pl.x, pl.z, hdr(...m.beam), 1.2, 7, 1.0);
   burst(pl.x, 1, pl.z, hdr(...m.amb), 40, 5, 1); SFX.quest();
-  toast(m.name, `Lv ${m.min}–${m.max} · บอส ${DEF[m.boss].name} รออยู่ที่${m.arena}`);
+  toast(m.name, m.town ? 'เขตปลอดภัย · มีช่างรูน ผู้เฝ้าประตู ร้านค้า และป้ายอันดับ' : `Lv ${m.min}–${m.max} · บอส ${DEF[m.boss].name} รออยู่ที่${m.arena}`);
+  warpShow(m.name, m.town ? 'เขตปลอดภัย · เมืองแห่งนักผจญภัย' : `Lv ${m.min}–${m.max} · ${m.blurb || ''}`, m.css);
 }
 function mapHTML() {
   const lock = travelLock();
@@ -5259,6 +5292,7 @@ function enterDungeon(F) {
   camera.position.set(pl.x + camOffset.x, camOffset.y, pl.z + camOffset.z);
   pillarFx(pl.x, pl.z, hdr(1.8, 0.5, 2.8), 1.2, 7, 1.0); SFX.quest();
   netRescan(); startFloor(F); saveGame();
+  warpShow('หอคอยอเวจี 100 ชั้น', `เริ่มที่ชั้น ${F} · ดาเมจรอบนี้เริ่มนับใหม่`, '#b46aff');
 }
 function startFloor(F) {
   if (dg.mode === 'rune') return runeStartStep(F);
@@ -5348,6 +5382,7 @@ function exitDungeon(why = '') {
   if (state === 'panel') closePanel();
   onTravel(MAPS[ret] && !MAPS[ret].hidden ? ret : 0);
   clearWorld(); loadMap(MAPS[ret] && !MAPS[ret].hidden ? ret : 0);
+  { const rm = MAPS[ret] && !MAPS[ret].hidden ? MAPS[ret] : MAPS[0]; warpShow(rm.name, why === 'dead' ? 'กลับมาพักฟื้นก่อนนะ' : 'กลับสู่โลกภายนอก', rm.css); }
   Object.assign(pl, { x: 0, z: 3, facing: Math.PI, invuln: 1.5, dashT: 0 });
   camera.position.set(pl.x + camOffset.x, camOffset.y, pl.z + camOffset.z);
   arriveMap(); netRescan(); saveGame();
@@ -5731,6 +5766,7 @@ function enterRune(tier) {
   camera.position.set(pl.x + camOffset.x, camOffset.y, pl.z + camOffset.z);
   pillarFx(pl.x, pl.z, hdr(0.6, 2.6, 2.2), 1.2, 7, 1.0); SFX.quest();
   netRescan(); startFloor(1); saveGame();
+  warpShow(`ดันเจี้ยนรูน · โหมด Lv ${tier}`, 'ลุย 3 สเต็ป · บอสเก่งขึ้นทุกสเต็ป', '#30e0c0');
 }
 function runeStartStep(F) {
   dg.floor = F; dg.phase = 'intro'; dg.t = F === 1 ? 3 : 2.6; curZone = null;
@@ -5804,7 +5840,7 @@ function lbRows(mode) {
       tb: clamp(Math.round(num(g.tb)), 0, DG_MAX), td: clamp(num(g.td), 0, 1e15), cs: typeof g.cs === 'string' && COSTUMES[g.cs] ? g.cs : null,
       wl: g.wl, au: A1 && AURAS[A1.t].slot === 'aura' ? g.au : '', wx: A2 && AURAS[A2.t].slot === 'weapon' ? g.wx : '' });
   }
-  rows.sort((a, b) => b.tb - a.tb || b.td - a.td || (a.me ? -1 : b.me ? 1 : 0));
+  rows.sort((a, b) => b.td - a.td || b.tb - a.tb || (a.me ? -1 : b.me ? 1 : 0));
   rows.forEach((r, i) => { r.rank = i + 1; });
   return rows;
 }
@@ -5816,8 +5852,8 @@ function lbDraw() {
   x.textAlign = 'center'; x.fillStyle = '#ffd88a'; x.font = '700 58px Kanit, Sarabun, sans-serif'; x.shadowColor = '#ffb040'; x.shadowBlur = 18;
   x.fillText('ทำเนียบผู้พิชิตหอคอย', W / 2, 92); x.shadowBlur = 0;
   x.fillStyle = '#9fd8c0'; x.font = '28px Sarabun, Kanit, sans-serif';
-  x.fillText(LB.mode === 'all' ? `อันดับถาวร ${LB.rows.length} คน · สถิติรอบที่ดีที่สุดของแต่ละคน` : `ผู้เล่นที่ออนไลน์อยู่ ${LB.rows.length} คน · สถิติรอบที่ดีที่สุดของแต่ละคน`, W / 2, 136);
-  const top = 172, rh = 62, show = LB.rows.slice(0, 7);
+  x.fillText(LB.mode === 'all' ? `อันดับถาวร ${LB.rows.length} คน · ดาเมจสูงสุดต่อรอบของแต่ละคน` : `ผู้เล่นที่ออนไลน์อยู่ ${LB.rows.length} คน · ดาเมจสูงสุดต่อรอบของแต่ละคน`, W / 2, 136);
+  const top = 168, rh = 62, show = LB.rows.slice(0, 6);
   show.forEach((r, i) => {
     const y = top + i * rh;
     x.fillStyle = r.me ? 'rgba(125,255,184,.18)' : i % 2 ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.08)';
@@ -5830,8 +5866,10 @@ function lbDraw() {
     x.textAlign = 'right'; x.fillStyle = '#7dffb8'; x.font = '600 32px Kanit, sans-serif'; x.fillText(r.tb ? `ชั้น ${r.tb}` : 'ยังไม่ลง', 800, cy);
     x.fillStyle = '#ffb27a'; x.font = '600 30px Kanit, sans-serif'; x.fillText(`⚔ ${fmtDmg(r.td)}`, W - 64, cy);
   });
-  if (LB.rows.length > 7) { const me = LB.rows.find(r => r.me); if (me && me.rank > 7) { x.textAlign = 'center'; x.fillStyle = '#7dffb8'; x.font = '600 26px Sarabun, sans-serif'; x.fillText(`คุณอยู่อันดับ ${me.rank} · ชั้น ${me.tb} · ⚔ ${fmtDmg(me.td)}`, W / 2, H - 40); } }
-  else { x.textAlign = 'center'; x.fillStyle = 'rgba(159,216,192,.7)'; x.font = '24px Sarabun, sans-serif'; x.fillText('ชวนเพื่อนเข้าห้องออนไลน์ แล้วอันดับจะขึ้นบนป้ายนี้', W / 2, H - 40); }
+  const me = LB.rows.find(r => r.me); x.textAlign = 'center';
+  if (me && me.rank > 6) { x.fillStyle = '#7dffb8'; x.font = '600 26px Sarabun, sans-serif'; x.fillText(`คุณอยู่อันดับ ${me.rank} · ชั้น ${me.tb} · ⚔ ${fmtDmg(me.td)}`, W / 2, H - 38); }
+  else if (LB.rows.length < 2) { x.fillStyle = 'rgba(159,216,192,.7)'; x.font = '24px Sarabun, sans-serif'; x.fillText('ลงหอคอยแล้วชวนเพื่อนมาแข่งดาเมจกัน', W / 2, H - 38); }
+  else { x.fillStyle = 'rgba(159,216,192,.7)'; x.font = '22px Sarabun, sans-serif'; x.fillText('แตะ "ดูทำเนียบหอคอย" เพื่อดูอันดับทั้งหมด', W / 2, H - 38); }
   LB.tex.needsUpdate = true;
 }
 function lbBuild(G) {
@@ -5904,7 +5942,7 @@ function lbTick(dt, t, group) {
 function towerStatHTML() {
   const rows = lbRows(), me = rows.find(r => r.me);
   return `<section class="sec"><h3>สถิติหอคอยอเวจี<span>ข้อมูลส่วนตัว</span></h3>
-    <div class="lbme"><div><small>รอบที่ดีที่สุด · ชั้น</small><b>${pl.dgRec.f || 0} / ${DG_MAX}</b></div><div><small>ดาเมจรอบนั้น</small><b>⚔ ${fmtDmg(pl.dgRec.d)}</b></div><div><small>อันดับตอนนี้</small><b>${me.rank} / ${rows.length}</b></div></div>
+    <div class="lbme"><div><small>ดาเมจสูงสุดต่อรอบ</small><b>⚔ ${fmtDmg(pl.dgRec.d)}</b></div><div><small>ชั้นในรอบนั้น</small><b>${pl.dgRec.f || 0} / ${DG_MAX}</b></div><div><small>อันดับตอนนี้</small><b>${me.rank} / ${rows.length}</b></div></div>
     <div class="row2"><button class="mini gold" data-act="tab" data-tab="rank">ดูทำเนียบผู้พิชิตหอคอย</button></div></section>`;
 }
 function rankHTML() {
@@ -5915,11 +5953,11 @@ function rankHTML() {
   const row = r => `<div class="lbrow${r.me ? ' me' : ''}"><span class="lbn" ${medal[r.rank - 1] ? `style="background:${medal[r.rank - 1]};color:#2a1a0a"` : ''}>${r.rank}</span><div><b>${esc(r.name)}${r.me ? ' (คุณ)' : ''}</b><small>${CLASSES[r.cls].th} · Lv ${r.lv}</small></div><em>${r.tb ? `ชั้น ${r.tb}` : 'ยังไม่ลง'}</em><strong>⚔ ${fmtDmg(r.td)}</strong></div>`;
   const above = rows[me.rank - 2];
   return `<section class="sec"><h3>ทำเนียบผู้พิชิตหอคอย<span>${LB.mode === 'all' ? `อันดับถาวร ${rows.length} คน` : `ออนไลน์อยู่ ${rows.length} คน`}</span></h3>${tabs}
-    <div class="lbme"><div><small>อันดับของคุณตอนนี้</small><b>${me.rank} / ${rows.length}</b></div><div><small>รอบที่ดีที่สุด · ชั้น</small><b>${me.tb} / ${DG_MAX}</b></div><div><small>ดาเมจรอบนั้น</small><b>⚔ ${fmtDmg(me.td)}</b></div></div>
-    ${above ? `<p class="note">ตามหลัง ${esc(above.name)} ${above.tb > me.tb ? `${above.tb - me.tb} ชั้น` : `ดาเมจรวม ${fmtDmg(above.td - me.td)}`}</p>` : rows.length > 1 ? '<p class="note ok">คุณอยู่อันดับ 1 ของคนที่ออนไลน์อยู่!</p>' : ''}
+    <div class="lbme"><div><small>อันดับของคุณตอนนี้</small><b>${me.rank} / ${rows.length}</b></div><div><small>ดาเมจสูงสุดต่อรอบ</small><b>⚔ ${fmtDmg(me.td)}</b></div><div><small>ชั้นในรอบนั้น</small><b>${me.tb} / ${DG_MAX}</b></div></div>
+    ${above ? `<p class="note">ตามหลัง ${esc(above.name)} ดาเมจ ${fmtDmg(above.td - me.td)}</p>` : rows.length > 1 ? '<p class="note ok">คุณอยู่อันดับ 1 ของคนที่ออนไลน์อยู่!</p>' : ''}
     ${lbStatus() ? `<p class="note bad">${esc(lbStatus())}</p>` : ''}
     <div class="lbrows">${rows.map(row).join('')}</div>
-    <p class="note">${LB.mode === 'all' ? 'แท็บทุกคนเก็บอันดับถาวร ออกจากเกมแล้วชื่อยังอยู่ ชุดบนแท่นเป็นชุดล่าสุดที่ใส่ตอนอยู่ในเกม' : 'แท็บนี้แสดงเฉพาะคนที่ออนไลน์อยู่ตอนนี้ ใครออกจากเกมจะหายจากป้าย กลับเข้ามาก็ขึ้นที่เดิมตามสถิติของตัวเอง'} ทุกครั้งที่เข้าหอคอยจะเริ่มนับใหม่ (จะเริ่มชั้นไหนก็นับใหม่) ป้ายแสดงรอบที่ดีที่สุดของแต่ละคน คือรอบที่ไปได้ชั้นสูงสุด ถ้าชั้นเท่ากันดูดาเมจที่มากกว่า อันดับ 1–3 ยืนบนแท่นกลางเมืองด้วยชุด อาวุธ และออร่าที่ใส่อยู่</p></section>`;
+    <p class="note">${LB.mode === 'all' ? 'แท็บทุกคนเก็บอันดับถาวร ออกจากเกมแล้วชื่อยังอยู่ ชุดบนแท่นเป็นชุดล่าสุดที่ใส่ตอนอยู่ในเกม' : 'แท็บนี้แสดงเฉพาะคนที่ออนไลน์อยู่ตอนนี้ ใครออกจากเกมจะหายจากป้าย กลับเข้ามาก็ขึ้นที่เดิมตามสถิติของตัวเอง'} ทุกครั้งที่เข้าหอคอยจะเริ่มนับดาเมจใหม่ (จะเริ่มชั้นไหนก็นับใหม่) ป้ายแสดงดาเมจสูงสุดที่แต่ละคนเคยทำได้ในรอบเดียว พร้อมชั้นที่ไปถึงในรอบนั้น เรียงตามดาเมจ อันดับ 1–3 ยืนบนแท่นกลางเมืองด้วยชุด อาวุธ และออร่าที่ใส่อยู่</p></section>`;
 }
 
 /* ---------- pets: built from the same Lathe/Extrude pieces as the heroes ---------- */
@@ -7234,6 +7272,109 @@ function update(dt) {
   saveT += dt; if (saveT > 15) { saveT = 0; saveGame(); }
 }
 
+
+/* ---------- warp screen: a short travel card with tips and feature spotlights ---------- */
+const WARP_TIPS = [
+  'ใส่รูนลงอุปกรณ์ได้ชิ้นละ 3 ช่อง ไปหาอาจารย์รูนิกที่เมืองมรกต',
+  'ดันเจี้ยนรูนผ่านสเต็ป 3 ได้รูน 2 ชิ้น และมีลุ้นรูนระดับมหาตำนาน',
+  'รูนที่ไม่ใช้ ย่อยเป็นผงรูน แล้วเอาไปสร้างรูนชนิดที่อยากได้',
+  'ดาเมจในหอคอยนับใหม่ทุกรอบ ป้ายกลางเมืองเก็บรอบที่ดีที่สุดไว้ให้',
+  'ลากนิ้วบนจอเพื่อหมุนกล้อง และใช้สองนิ้วเพื่อซูม ล็อกกล้องได้ที่ปุ่มข้างแผนที่ย่อ',
+  'กดปุ่ม AUTO ให้ตัวละครล่ามอนสเตอร์และกินยาเองตอนเลือดต่ำ',
+  'ยามานาจะถูกใช้เองตอนมานาเหลือน้อยกว่า 20% ในโหมดอัตโนมัติ',
+  'สัตว์ขี่เพิ่มค่าสถานะตลอดเวลา แม้ลงจากหลังแล้ว กด N เพื่อขึ้นหรือลง',
+  'ออร่าเปลี่ยนสีได้ฟรีตลอด เลือกสีที่สองเพื่อผสมสองสีเข้าด้วยกัน',
+  'เปลวห่ออาวุธใส่คู่กับออร่ารอบตัวได้พร้อมกัน',
+  'ตั้งปาร์ตี้แล้วของดรอปจะแบ่งให้สมาชิกเท่าๆ กันแบบผลัดกันได้',
+  'ชวนเพื่อนเข้าห้องด้วยรหัสห้อง เล่นด้วยกันได้สูงสุด 20 คน',
+  'ตั้งตัวกรองของดรอปในกระเป๋า เพื่อขายของระดับต่ำอัตโนมัติ',
+  'ของที่ใส่รูนไว้จะไม่ถูกขายจากปุ่มขายรวม',
+  'ตั๋วสุ่มได้จากบอสประจำแมพ ใช้ได้ทั้งตู้สัตว์ขี่ ตู้ออร่า และตู้อื่นๆ',
+  'ตั๋วอาวุธและตั๋วคอสตูมหาได้เฉพาะในหอคอยอเวจี 100 ชั้น',
+  'หอคอยทุก 20 ชั้นจะเปลี่ยนฉากและธาตุของมอนสเตอร์',
+  'ผ่านหอคอยทีละ 10 ชั้นแล้ว รอบหน้าเริ่มข้ามไปชั้นนั้นได้เลย',
+  'ถ้าเครื่องกระตุก ลดเอฟเฟกต์ได้ในตั้งค่ากราฟิกที่เมนูหยุดเกม',
+  'เมืองมรกตเป็นเขตปลอดภัย ไม่มีมอนสเตอร์ และมีน้ำพุฟื้นพลัง',
+  'บอสประจำแมพเกิดใหม่หลังถูกปราบไปสักพัก วนกลับมาเก็บตั๋วได้',
+  'ใบประกาศค่าหัวให้ EXP โบนัส รับภารกิจใหม่ได้เรื่อยๆ',
+  'แชทปาร์ตี้และแชทกิลด์ คุยเฉพาะกลุ่มได้ ไม่รบกวนทั้งห้อง',
+];
+const WARP_PROMOS = [
+  { t: 'ตู้ออร่าเปิดแล้ว!', s: 'ออร่าไฟ น้ำแข็ง สายฟ้า เงา แสง และวงเวท ผสมสีได้ 12 สี ใช้ตั๋วจากบอส', go: 'gacha', g: 'aura', ic: () => AURA_ICON, c: '#ff9a4a' },
+  { t: 'สัตว์ขี่ 10 แบบ', s: 'พรมวิเศษ บัลลังก์ลอยฟ้า พญาเสือขาว ยูนิคอร์น วิ่งเร็วขึ้นและเพิ่มค่าสถานะ', go: 'gacha', g: 'mount', ic: () => MOUNT_ICON, c: '#7dffb8' },
+  { t: 'ดันเจี้ยนรูน', s: 'Lv 50 ขึ้นไป ลุย 3 สเต็ป รับรูนมาสลักลงอุปกรณ์ เพิ่ม ATK DEF MDEF และอีกมาก', go: 'map', ic: () => AURA_ICON, c: '#30e0c0' },
+  { t: 'ทำเนียบผู้พิชิตหอคอย', s: 'ดาเมจสูงสุดต่อรอบขึ้นป้ายกลางเมือง อันดับ 1–3 ได้ยืนบนแท่นพร้อมชุดที่ใส่', go: 'rank', ic: () => AURA_ICON, c: '#ffd88a' },
+];
+const WARP = { timer: 0, last: -1 };
+// small offscreen renderer that photographs real in-game models for the warp cards (cached per look)
+const PORT = { r: null, scene: null, cam: null, cache: new Map() };
+function portraitOf(key, build) {
+  if (PORT.cache.has(key)) return PORT.cache.get(key);
+  let url = '';
+  try {
+    if (!PORT.r) {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+      PORT.r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
+      PORT.r.setClearColor(0x000000, 0); PORT.r.toneMapping = THREE.ACESFilmicToneMapping; PORT.r.toneMappingExposure = 1.15; PORT.r.outputColorSpace = THREE.SRGBColorSpace;
+      PORT.scene = new THREE.Scene(); PORT.scene.environment = envTex;
+      PORT.scene.add(new THREE.HemisphereLight(0xffffff, 0x404858, 1.5));
+      const k = new THREE.DirectionalLight(0xfff4e8, 2.4); k.position.set(3, 5, 6); PORT.scene.add(k);
+      const rim = new THREE.DirectionalLight(0x9ad8ff, 1.4); rim.position.set(-4, 3, -5); PORT.scene.add(rim);
+      PORT.cam = new THREE.PerspectiveCamera(30, 1, 0.05, 200);
+    }
+    const obj = build(); if (!obj) return '';
+    PORT.scene.add(obj); obj.updateMatrixWorld(true);
+    const box = new THREE.Box3(); obj.traverseVisible(m => { if (m.isMesh && m.geometry) box.expandByObject(m, false); }); if (box.isEmpty()) box.setFromObject(obj);
+    const size = box.getSize(new V3()), c = box.getCenter(new V3());
+    const h = Math.max(size.y, size.x * 0.95, 0.3), dist = h / (2 * Math.tan(15 * Math.PI / 180)) * 1.12;
+    PORT.cam.position.set(c.x + dist * 0.38, c.y + h * 0.12, c.z + dist * 0.93); PORT.cam.lookAt(c);
+    PORT.r.render(PORT.scene, PORT.cam); url = PORT.r.domElement.toDataURL('image/png');
+    PORT.scene.remove(obj);
+  } catch (e) { url = ''; }
+  PORT.cache.set(key, url);
+  return url;
+}
+function heroPortrait() {
+  const wl = wlCode(lookOf(pl.eq && pl.eq.weapon)), cos = pl.cos && COSTUMES[pl.cos] ? pl.cos : null;
+  return portraitOf(`hero|${pl.cls}|${cos || ''}|${wl}`, () => { const ch = buildCharacter(pl.cls, cos); applyWeaponLook(ch, wlDecode(wl, pl.cls)); return ch.root; });
+}
+const bossPortrait = kind => DEF[kind] ? portraitOf('boss|' + kind, () => DEF[kind].make().g) : '';
+const BOSS_TIPS = [
+  'ปราบบอสประจำแมพแล้วได้ตั๋วสุ่ม เอาไปสุ่มสัตว์ขี่หรือออร่าได้',
+  'บอสเกิดใหม่หลังถูกปราบไปสักพัก วนกลับมาฟาร์มตั๋วได้เรื่อยๆ',
+  'เลือดบอสเหลือน้อย มันจะคลั่งและโจมตีถี่ขึ้น ถอยออกมากินยาก่อนก็ได้',
+  'ไปกับปาร์ตี้ ของดรอปจากบอสจะแบ่งให้ทุกคนแบบผลัดกันได้',
+  'รูนป้องกันกับรูนป้องกันเวท ช่วยให้ยืนแลกกับบอสได้นานขึ้นมาก',
+];
+function warpShow(title, sub, color) {
+  const el = document.getElementById('warp'); if (!el || state === 'menu') return;
+  let rows = []; try { rows = lbRows('auto').filter(r => r.td > 0).slice(0, 3); } catch (_) { rows = []; }
+  const roll = Math.random(), champ = rows.length > 0 && roll < 0.25, promo = !champ && roll >= 0.25 && roll < 0.45, bossC = !champ && !promo && roll < 0.68;
+  let card;
+  if (champ) {
+    const top = rows[0], caps = [`${top.name} ครองบัลลังก์หอคอยด้วยดาเมจ ${fmtDmg(top.td)} ในรอบเดียว ใครจะโค่นได้?`, `แท่นทองกลางเมืองมรกตยังเป็นของ ${top.name} ลงหอคอยแล้วทำดาเมจให้แซง!`, `ทำดาเมจในหอคอยรอบเดียวให้ถึงท็อป 3 แล้วตัวละครของคุณจะได้ยืนบนแท่นกลางเมือง`];
+    const medal = ['#ffc850', '#d8e0ec', '#e0985a'];
+    card = `<div class="wcard champ" style="--pc:#ffd88a"><div><em>ทำเนียบผู้พิชิตหอคอย</em><div class="wtop">${rows.map((r, i) => `<div class="wtr${r.me ? ' me' : ''}"><span style="background:${medal[i]}">${i + 1}</span><b>${esc(r.name)}${r.me ? ' (คุณ)' : ''}</b><small>${CLASSES[r.cls] ? CLASSES[r.cls].th : ''} · ชั้น ${r.tb}</small><strong>⚔ ${fmtDmg(r.td)}</strong></div>`).join('')}</div><small>${esc(caps[Math.floor(Math.random() * caps.length)])}</small></div><button class="mini gold" data-go="rank">ดูทั้งหมด</button></div>`;
+  } else if (promo) { const p = WARP_PROMOS[Math.floor(Math.random() * WARP_PROMOS.length)]; card = `<div class="wcard promo" style="--pc:${p.c}"><span class="wic">${svgIcon(p.ic())}</span><div><em>แนะนำ</em><b>${p.t}</b><small>${p.s}</small></div><button class="mini gold" data-go="${p.go}" data-g="${p.g || ''}">ไปดู</button></div>`; }
+  else if (bossC) {
+    const lands = MAPS.filter(m => !m.hidden && !m.town && DEF[m.boss]), m = lands[Math.floor(Math.random() * lands.length)], img = bossPortrait(m.boss);
+    card = `<div class="wcard boss" style="--pc:${m.css}">${img ? `<img class="wpic" src="${img}" alt="${esc(DEF[m.boss].name)}">` : `<span class="wic tip">!</span>`}<div><em>บอสประจำแมพ · ${esc(m.name)}</em><b>${esc(DEF[m.boss].name)}</b><small>Lv ${m.min}–${m.max} · รออยู่ที่${esc(m.arena)}${m.rage ? ` · ${esc(m.rage)}` : ''}</small><small class="wsub">${BOSS_TIPS[Math.floor(Math.random() * BOSS_TIPS.length)]}</small></div></div>`;
+  }
+  else {
+    let i; do { i = Math.floor(Math.random() * WARP_TIPS.length); } while (i === WARP.last && WARP_TIPS.length > 1); WARP.last = i;
+    const img = heroPortrait();
+    card = `<div class="wcard">${img ? `<img class="wpic hero" src="${img}" alt="ตัวละครของคุณ">` : '<span class="wic tip">?</span>'}<div><em>เคล็ดลับ</em><small>${WARP_TIPS[i]}</small></div></div>`;
+  }
+  el.style.setProperty('--wc', color || '#7dffb8');
+  el.innerHTML = `<div class="wring"></div><div class="wmid"><small>กำลังวาร์ปไป</small><h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div>${card}<div class="wbar"><i></i></div><span class="wskip">แตะเพื่อข้าม</span>`;
+  el.hidden = false; el.classList.remove('out'); void el.offsetWidth;
+  clearTimeout(WARP.timer); WARP.timer = setTimeout(warpHide, champ ? 3000 : promo ? 2600 : 2100);
+}
+function warpHide() {
+  const el = document.getElementById('warp'); if (!el || el.hidden) return;
+  clearTimeout(WARP.timer); el.classList.add('out'); setTimeout(() => { if (el.classList.contains('out')) el.hidden = true; }, 420);
+}
+
 /* =====================================================================
    17. CAMERA + LOOP
    ===================================================================== */
@@ -8142,7 +8283,7 @@ function fbPush(force) {
   const d = fbMyDoc(), sig = JSON.stringify(d), now = Date.now();
   if (sig === fbLB.lastSig) return;
   if (!force && now - fbLB.lastW < 20000) return;
-  if (force && now - fbLB.lastW < 3000) return;
+  if (force && now - fbLB.lastW < 3000) { clearTimeout(fbLB.retry); fbLB.retry = setTimeout(() => fbPush(true), 3200); return; }
   const F = fbLB.F; fbLB.busy = true; fbLB.lastW = now;
   F.setDoc(F.doc(fbLB.db, 'tower', fbLB.uid), { ...d, t: F.serverTimestamp() })
     .then(() => { fbLB.lastSig = sig; fbLB.err = ''; })
@@ -8156,7 +8297,7 @@ async function fbInit() {
     const app = A.initializeApp(FB_CFG), auth = Au.getAuth(app), db = F.getFirestore(app);
     const cred = await Au.signInAnonymously(auth);
     Object.assign(fbLB, { uid: cred.user.uid, db, F, ready: true });
-    F.onSnapshot(F.query(F.collection(db, 'tower'), F.orderBy('tb', 'desc'), F.limit(50)), snap => {
+    F.onSnapshot(F.query(F.collection(db, 'tower'), F.orderBy('td', 'desc'), F.limit(50)), snap => {
       fbLB.docs = snap.docs.filter(x => x.id !== fbLB.uid).map(x => { const g = x.data() || {}; return { id: 'fb:' + x.id, name: typeof g.nm === 'string' ? g.nm : '', g }; });
       fbLB.err = ''; LB.t = 0;
     }, e => { fbLB.err = (e && e.code) || 'read-failed'; console.warn('leaderboard read', e); });
