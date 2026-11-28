@@ -506,7 +506,7 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
       <div class="bar mp"><i id="mpFill"></i><span id="mpText">60 / 60</span></div>
       <div class="bar xp"><i id="xpFill"></i></div>
       <div class="meta"><span class="clsname" id="clsName">นักล่า</span><span>CP <b id="cpNum">0</b></span><span>ทอง <b id="goldNum">0</b></span></div>
-      <div class="tdmg" id="towerDmg" title="สถิติหอคอยอเวจี 100 ชั้น">หอคอย ชั้น <b id="tdFloor">0</b><i>·</i>⚔ <b id="tdDmg">0</b></div>
+      <div class="tdmg" id="towerDmg" title="ดาเมจรอบนี้ในหอคอยอเวจี" hidden>รอบนี้ · ชั้น <b id="tdFloor">0</b><i>·</i>⚔ <b id="tdDmg">0</b></div>
     </div>
   </div>
   <div id="side">
@@ -3556,7 +3556,7 @@ const pl = {
   atkCd: 0, qCd: 0, eCd: 0, dashCd: 0, potCd: 0, invuln: 0, hurtT: 0, dashT: 0, dashX: 0, dashZ: 0,
   attackAnim: 0, alt: false, spin: 0, spinA: 0, dead: false, deadT: 0, kills: 0, time: 0,
   attr: { str: 0, vit: 0, agi: 0, int: 0, dex: 0, luk: 0 }, stp: 0, sp: 0, skl: [1, 1, 1, 1], path: 0, cd: [0, 0, 0, 0], bf: {}, bag: [], eq: { weapon: null, armor: null, acc: null },
-  autoSell: 0, bounty: null, newItem: false, tickets: 0, pity: {}, pets: [], petOn: null, mounts: [], mountOn: null, riding: false, auras: [], auraOn: null, wfxOn: null, auraCol: {}, runes: [], runeDust: 0, cos: null, cosOwned: [], map: 0, dgBest: 0, dgDmg: 0, dgClaim: [], cosTix: 0, wpnTix: 0, sid: null, mats: {}, guild: null,
+  autoSell: 0, bounty: null, newItem: false, tickets: 0, pity: {}, pets: [], petOn: null, mounts: [], mountOn: null, riding: false, auras: [], auraOn: null, wfxOn: null, auraCol: {}, runes: [], runeDust: 0, cos: null, cosOwned: [], map: 0, dgBest: 0, dgRec: { f: 0, d: 0 }, dgRun: null, dgClaim: [], cosTix: 0, wpnTix: 0, sid: null, mats: {}, guild: null,
 };
 let S = {};
 const MAXLV = 100;
@@ -3604,7 +3604,7 @@ const SAVE_KEY = 'emerald-legends-v1';
 const saveData = () => ({
   v: 2, cls: pl.cls, level: pl.level, exp: pl.exp, gold: pl.gold, potions: pl.potions, mpots: pl.mpots, stage: Q.stage, prog: Q.prog, bossDefeated,
   attr: pl.attr, stp: pl.stp, sp: pl.sp, skl: pl.skl, path: pl.path, bag: pl.bag, eq: pl.eq, autoSell: pl.autoSell, bounty: pl.bounty, kills: pl.kills, itemId, pvpKills: pl.pvpKills || 0,
-  tickets: pl.tickets, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, runes: pl.runes, runeDust: pl.runeDust, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgDmg: Math.round(pl.dgDmg || 0), dgClaim: pl.dgClaim, cosTix: pl.cosTix, wpnTix: pl.wpnTix, sid: pl.sid, mats: pl.mats, guild: pl.guild,
+  tickets: pl.tickets, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, runes: pl.runes, runeDust: pl.runeDust, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgRec: { f: pl.dgRec.f, d: Math.round(pl.dgRec.d) }, dgClaim: pl.dgClaim, cosTix: pl.cosTix, wpnTix: pl.wpnTix, sid: pl.sid, mats: pl.mats, guild: pl.guild,
 });
 
 /* ---------- items ---------- */
@@ -3734,16 +3734,28 @@ function updateFloaters(dt) {
 let toastTimer = 0;
 function toast(title, sub = '') { $('toastTitle').textContent = title; $('toastSub').textContent = sub; $('toast').classList.add('show'); toastTimer = 2.4; }
 const hud = {
-  hp: $('hpFill'), hpT: $('hpText'), mp: $('mpFill'), mpT: $('mpText'), xp: $('xpFill'), lv: $('lvNum'), gold: $('goldNum'), tdF: $('tdFloor'), tdD: $('tdDmg'), pot: $('potNum'), mana: $('bMana'), manaN: $('manaNum'),
+  hp: $('hpFill'), hpT: $('hpText'), mp: $('mpFill'), mpT: $('mpText'), xp: $('xpFill'), lv: $('lvNum'), gold: $('goldNum'), td: $('towerDmg'), tdF: $('tdFloor'), tdD: $('tdDmg'), pot: $('potNum'), mana: $('bMana'), manaN: $('manaNum'),
   q: $('bQ'), e: $('bE'), r: $('bR'), x: $('bX'), d: $('bDash'), p: $('bPot'), a: $('bAtk'), boss: $('boss'), bossFill: $('bossFill'),
 };
 let hurtFlash = 0;
+function towerCommit() {
+  const r = pl.dgRun; if (!r || r.f <= 0) return false;
+  const R = pl.dgRec || { f: 0, d: 0 };
+  if (r.f > R.f || (r.f === R.f && r.d > R.d)) { pl.dgRec = { f: r.f, d: Math.round(r.d) }; lbPersist(); return true; }
+  return false;
+}
+function towerRunWatch() {
+  const inT = dg.on && dg.mode === 'tower';
+  if (inT && !pl.dgRun) pl.dgRun = { f: 0, d: 0 };
+  else if (!inT && pl.dgRun) { towerCommit(); pl.dgRun = null; }
+}
 function updateHUD() {
   hud.hp.style.transform = `scaleX(${clamp(pl.hp / S.maxHp, 0, 1)})`; hud.hpT.textContent = `${Math.ceil(Math.max(0, pl.hp))} / ${S.maxHp}`;
   hud.mp.style.transform = `scaleX(${clamp(pl.mp / S.maxMp, 0, 1)})`; hud.mpT.textContent = `${Math.floor(pl.mp)} / ${S.maxMp}`;
   hud.xp.style.transform = `scaleX(${clamp(pl.exp / S.next, 0, 1)})`;
   hud.lv.textContent = pl.level; hud.gold.textContent = pl.gold; hud.pot.textContent = pl.potions; hud.manaN.textContent = pl.mpots;
-  { const f = String(pl.dgBest || 0), d = fmtDmg(pl.dgDmg); if (hud.tdF.textContent !== f) hud.tdF.textContent = f; if (hud.tdD.textContent !== d) hud.tdD.textContent = d; }
+  towerRunWatch();
+  { const on = !!pl.dgRun; if (hud.td.hidden === on) hud.td.hidden = !on; if (on) { const f = String(dg.floor || 0), d = fmtDmg(pl.dgRun.d); if (hud.tdF.textContent !== f) hud.tdF.textContent = f; if (hud.tdD.textContent !== d) hud.tdD.textContent = d; } }
   $('cpNum').textContent = S.cp; $('ticketCnt').textContent = pl.tickets; $('ticketCnt').hidden = !pl.tickets;
   $('dotChar').hidden = !(pl.stp > 0 || pl.sp > 0); $('dotBag').hidden = !pl.newItem;
   $('bShop').hidden = !(state === 'play' && nearShrine());
@@ -4124,7 +4136,7 @@ const bfv = k => { const b = pl.bf[k]; return b && b.t > 0 ? b.v : 0; };
 const hiddenFrom = () => bfv('invis') > 0;
 function ambush() { const b = pl.bf.amb; if (b && b.t > 0) { b.t = 0; return true; } return false; }
 const dealMul = e => (1 + bfv('atk')) * (e.brkT > 0 ? 1.25 : 1);
-function onDealt(d) { const v = bfv('steal'); if (v) pl.hp = Math.min(S.maxHp, pl.hp + d * v); if (dg.on && dg.mode === 'tower' && d > 0) pl.dgDmg = Math.min(1e15, (pl.dgDmg || 0) + d); }
+function onDealt(d) { const v = bfv('steal'); if (v) pl.hp = Math.min(S.maxHp, pl.hp + d * v); if (dg.on && dg.mode === 'tower' && d > 0 && pl.dgRun) pl.dgRun.d = Math.min(1e15, pl.dgRun.d + d); }
 const bubble = new THREE.Mesh(sphGeo, fxMat(hdr(2.6, 2.2, 0.9), 0.16)); bubble.scale.setScalar(1.25); bubble.visible = false; scene.add(bubble);
 const buffRing = new THREE.Mesh(ringGeo, fxMat(hdr(2.6, 0.6, 0.4), 0.7)); buffRing.rotation.x = -Math.PI / 2; buffRing.scale.setScalar(1.1); buffRing.visible = false; scene.add(buffRing);
 function updateBuffs(dt) {
@@ -4830,7 +4842,7 @@ function startGame(save) {
   { const gd = save && save.guild; pl.guild = gd && typeof gd.id === 'string' && typeof gd.name === 'string' && gd.id ? { id: gd.id.replace(/[^A-Za-z0-9]/g, '').slice(0, 12), name: gd.name.slice(0, 16) } : null; }
   pl.cosOwned = Array.isArray(save?.cosOwned) ? save.cosOwned.filter(c => COSTUMES[c]) : [];
   pl.cos = save && COSTUMES[save.cos] && pl.cosOwned.includes(save.cos) && cosFits(save.cos, k) ? save.cos : null;
-  pl.dgBest = clamp(Math.round(num(save?.dgBest)), 0, DG_MAX); pl.dgDmg = clamp(num(save?.dgDmg), 0, 1e15);
+  pl.dgBest = clamp(Math.round(num(save?.dgBest)), 0, DG_MAX); { const r = save && save.dgRec; pl.dgRec = r && typeof r === 'object' ? { f: clamp(Math.round(num(r.f)), 0, DG_MAX), d: clamp(num(r.d), 0, 1e15) } : { f: pl.dgBest, d: 0 }; pl.dgRun = null; }
   pl.dgClaim = Array.isArray(save?.dgClaim) ? [...new Set(save.dgClaim.map(Number).filter(f => DG_REWARD[f]))] : [];
   pl.cosTix = Math.max(0, Math.round(num(save?.cosTix))); pl.wpnTix = Math.max(0, Math.round(num(save?.wpnTix)));
   /* retired outfits: each one owned becomes a costume ticket (they drop out of the save after this) */
@@ -5303,6 +5315,7 @@ function dgRewards(F) {
   if (dg.mode === 'rune') return runeRewards(F);
   setTimeout(() => lbPersist(), 300);
   const first = F > (pl.dgBest || 0); if (first) pl.dgBest = F;
+  if (pl.dgRun) { pl.dgRun.f = Math.max(pl.dgRun.f, F); towerCommit(); }
   pl.hp = Math.min(S.maxHp, pl.hp + S.maxHp * 0.25); pl.mp = Math.min(S.maxMp, pl.mp + S.maxMp * 0.25);
   const gold = Math.round((20 + pl.level * 4) * (1 + F * 0.08)); pl.gold += gold;
   let msg = `+${gold} ทอง`;
@@ -5780,7 +5793,7 @@ function lbRows(mode) {
   if (!mode) mode = LB.tab || 'auto';
   let glob = null; if (mode !== 'online') { try { glob = lbGlobal(); } catch (_) { glob = null; } }
   LB.mode = glob ? 'all' : 'online';
-  const me = { id: 'me', me: true, name: net.myName || 'คุณ', cls: pl.cls, lv: pl.level, tb: pl.dgBest || 0, td: pl.dgDmg || 0,
+  const me = { id: 'me', me: true, name: net.myName || 'คุณ', cls: pl.cls, lv: pl.level, tb: pl.dgRec.f || 0, td: pl.dgRec.d || 0,
     cs: pl.cos && COSTUMES[pl.cos] ? pl.cos : null, wl: wlCode(lookOf(pl.eq && pl.eq.weapon)), au: auKeyOf(pl.auraOn), wx: auKeyOf(pl.wfxOn) };
   const seen = new Set(), rows = [me];
   let others = []; if (glob) others = glob; else { try { others = lbSource() || []; } catch (_) { others = []; } }
@@ -5803,7 +5816,7 @@ function lbDraw() {
   x.textAlign = 'center'; x.fillStyle = '#ffd88a'; x.font = '700 58px Kanit, Sarabun, sans-serif'; x.shadowColor = '#ffb040'; x.shadowBlur = 18;
   x.fillText('ทำเนียบผู้พิชิตหอคอย', W / 2, 92); x.shadowBlur = 0;
   x.fillStyle = '#9fd8c0'; x.font = '28px Sarabun, Kanit, sans-serif';
-  x.fillText(LB.mode === 'all' ? `อันดับถาวร ${LB.rows.length} คน · ชั้นสูงสุด และดาเมจรวมในหอคอย` : `ผู้เล่นที่ออนไลน์อยู่ ${LB.rows.length} คน · ชั้นสูงสุด และดาเมจรวมในหอคอย`, W / 2, 136);
+  x.fillText(LB.mode === 'all' ? `อันดับถาวร ${LB.rows.length} คน · สถิติรอบที่ดีที่สุดของแต่ละคน` : `ผู้เล่นที่ออนไลน์อยู่ ${LB.rows.length} คน · สถิติรอบที่ดีที่สุดของแต่ละคน`, W / 2, 136);
   const top = 172, rh = 62, show = LB.rows.slice(0, 7);
   show.forEach((r, i) => {
     const y = top + i * rh;
@@ -5891,7 +5904,7 @@ function lbTick(dt, t, group) {
 function towerStatHTML() {
   const rows = lbRows(), me = rows.find(r => r.me);
   return `<section class="sec"><h3>สถิติหอคอยอเวจี<span>ข้อมูลส่วนตัว</span></h3>
-    <div class="lbme"><div><small>ชั้นสูงสุด</small><b>${pl.dgBest || 0} / ${DG_MAX}</b></div><div><small>ดาเมจรวมในหอคอย</small><b>⚔ ${fmtDmg(pl.dgDmg)}</b></div><div><small>อันดับตอนนี้</small><b>${me.rank} / ${rows.length}</b></div></div>
+    <div class="lbme"><div><small>รอบที่ดีที่สุด · ชั้น</small><b>${pl.dgRec.f || 0} / ${DG_MAX}</b></div><div><small>ดาเมจรอบนั้น</small><b>⚔ ${fmtDmg(pl.dgRec.d)}</b></div><div><small>อันดับตอนนี้</small><b>${me.rank} / ${rows.length}</b></div></div>
     <div class="row2"><button class="mini gold" data-act="tab" data-tab="rank">ดูทำเนียบผู้พิชิตหอคอย</button></div></section>`;
 }
 function rankHTML() {
@@ -5902,11 +5915,11 @@ function rankHTML() {
   const row = r => `<div class="lbrow${r.me ? ' me' : ''}"><span class="lbn" ${medal[r.rank - 1] ? `style="background:${medal[r.rank - 1]};color:#2a1a0a"` : ''}>${r.rank}</span><div><b>${esc(r.name)}${r.me ? ' (คุณ)' : ''}</b><small>${CLASSES[r.cls].th} · Lv ${r.lv}</small></div><em>${r.tb ? `ชั้น ${r.tb}` : 'ยังไม่ลง'}</em><strong>⚔ ${fmtDmg(r.td)}</strong></div>`;
   const above = rows[me.rank - 2];
   return `<section class="sec"><h3>ทำเนียบผู้พิชิตหอคอย<span>${LB.mode === 'all' ? `อันดับถาวร ${rows.length} คน` : `ออนไลน์อยู่ ${rows.length} คน`}</span></h3>${tabs}
-    <div class="lbme"><div><small>อันดับของคุณตอนนี้</small><b>${me.rank} / ${rows.length}</b></div><div><small>ชั้นสูงสุด</small><b>${me.tb} / ${DG_MAX}</b></div><div><small>ดาเมจรวมในหอคอย</small><b>⚔ ${fmtDmg(me.td)}</b></div></div>
+    <div class="lbme"><div><small>อันดับของคุณตอนนี้</small><b>${me.rank} / ${rows.length}</b></div><div><small>รอบที่ดีที่สุด · ชั้น</small><b>${me.tb} / ${DG_MAX}</b></div><div><small>ดาเมจรอบนั้น</small><b>⚔ ${fmtDmg(me.td)}</b></div></div>
     ${above ? `<p class="note">ตามหลัง ${esc(above.name)} ${above.tb > me.tb ? `${above.tb - me.tb} ชั้น` : `ดาเมจรวม ${fmtDmg(above.td - me.td)}`}</p>` : rows.length > 1 ? '<p class="note ok">คุณอยู่อันดับ 1 ของคนที่ออนไลน์อยู่!</p>' : ''}
     ${lbStatus() ? `<p class="note bad">${esc(lbStatus())}</p>` : ''}
     <div class="lbrows">${rows.map(row).join('')}</div>
-    <p class="note">${LB.mode === 'all' ? 'แท็บทุกคนเก็บอันดับถาวร ออกจากเกมแล้วชื่อยังอยู่ ชุดบนแท่นเป็นชุดล่าสุดที่ใส่ตอนอยู่ในเกม' : 'แท็บนี้แสดงเฉพาะคนที่ออนไลน์อยู่ตอนนี้ ใครออกจากเกมจะหายจากป้าย กลับเข้ามาก็ขึ้นที่เดิมตามสถิติของตัวเอง'} เรียงตามชั้นสูงสุด ถ้าชั้นเท่ากันดูดาเมจรวม ดาเมจรวมนับทุกครั้งที่ตีในหอคอยตั้งแต่ชั้น 1 อันดับ 1–3 ยืนบนแท่นกลางเมืองด้วยชุด อาวุธ และออร่าที่ใส่อยู่</p></section>`;
+    <p class="note">${LB.mode === 'all' ? 'แท็บทุกคนเก็บอันดับถาวร ออกจากเกมแล้วชื่อยังอยู่ ชุดบนแท่นเป็นชุดล่าสุดที่ใส่ตอนอยู่ในเกม' : 'แท็บนี้แสดงเฉพาะคนที่ออนไลน์อยู่ตอนนี้ ใครออกจากเกมจะหายจากป้าย กลับเข้ามาก็ขึ้นที่เดิมตามสถิติของตัวเอง'} ทุกครั้งที่เข้าหอคอยจะเริ่มนับใหม่ (จะเริ่มชั้นไหนก็นับใหม่) ป้ายแสดงรอบที่ดีที่สุดของแต่ละคน คือรอบที่ไปได้ชั้นสูงสุด ถ้าชั้นเท่ากันดูดาเมจที่มากกว่า อันดับ 1–3 ยืนบนแท่นกลางเมืองด้วยชุด อาวุธ และออร่าที่ใส่อยู่</p></section>`;
 }
 
 /* ---------- pets: built from the same Lathe/Extrude pieces as the heroes ---------- */
@@ -7325,7 +7338,7 @@ function myNetState() {
   return {
     c: pl.cls, nm: net.myName, l: pl.level, x: r2(pl.x), z: r2(pl.z), f: r2(pl.facing), mv: Math.round(pl.mv * 10) / 10,
     hp: Math.max(0, Math.round(pl.hp)), mh: S.maxHp, d: pl.dead ? 1 : 0, pvp: net.pvp ? 1 : 0, cp: S.cp, pk: pl.pvpKills || 0,
-    a: net.attacks, kb: net.kb, ch: net.chat, zn: MAP.name + (curZone ? ' · ' + curZone.name : ''), pt: pl.petOn, mt: isRiding() ? pl.mountOn : null, au: auKeyOf(pl.auraOn), wx: auKeyOf(pl.wfxOn), tb: pl.dgBest || 0, td: Math.round(pl.dgDmg || 0), cs: pl.cos, mp: pl.map, wl: wlCode(lookOf(pl.eq && pl.eq.weapon)), vc: vc.on ? (vc.mic ? 2 : 1) : 0, gd: pl.guild ? pl.guild.id : '', gn: pl.guild ? pl.guild.name : '',
+    a: net.attacks, kb: net.kb, ch: net.chat, zn: MAP.name + (curZone ? ' · ' + curZone.name : ''), pt: pl.petOn, mt: isRiding() ? pl.mountOn : null, au: auKeyOf(pl.auraOn), wx: auKeyOf(pl.wfxOn), tb: pl.dgRec.f || 0, td: Math.round(pl.dgRec.d || 0), cs: pl.cos, mp: pl.map, wl: wlCode(lookOf(pl.eq && pl.eq.weapon)), vc: vc.on ? (vc.mic ? 2 : 1) : 0, gd: pl.guild ? pl.guild.id : '', gn: pl.guild ? pl.guild.name : '',
   };
 }
 function netTick(dt) {
@@ -8120,8 +8133,8 @@ const fbLB = { ready: false, uid: null, db: null, F: null, docs: null, err: '', 
 const FB_CLASSES = ['hunter', 'knight', 'mage', 'assassin', 'cleric'];
 function fbMyDoc() {
   const nm = (net.myName || '').trim().slice(0, 16) || `${CLASSES[pl.cls] ? CLASSES[pl.cls].th : 'ผู้เล่น'}นิรนาม`;
-  return { nm, c: FB_CLASSES.includes(pl.cls) ? pl.cls : 'knight', l: clamp(Math.round(pl.level || 1), 1, 200), tb: clamp(Math.round(pl.dgBest || 0), 0, DG_MAX),
-    td: Math.min(1e15, Math.max(0, Math.round(pl.dgDmg || 0))), cs: pl.cos && COSTUMES[pl.cos] ? pl.cos : '', wl: Math.round(num(wlCode(lookOf(pl.eq && pl.eq.weapon)))),
+  return { nm, c: FB_CLASSES.includes(pl.cls) ? pl.cls : 'knight', l: clamp(Math.round(pl.level || 1), 1, 200), tb: clamp(Math.round(pl.dgRec.f || 0), 0, DG_MAX),
+    td: Math.min(1e15, Math.max(0, Math.round(pl.dgRec.d || 0))), cs: pl.cos && COSTUMES[pl.cos] ? pl.cos : '', wl: Math.round(num(wlCode(lookOf(pl.eq && pl.eq.weapon)))),
     au: auKeyOf(pl.auraOn) || '', wx: auKeyOf(pl.wfxOn) || '' };
 }
 function fbPush(force) {
