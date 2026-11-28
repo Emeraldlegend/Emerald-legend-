@@ -120,7 +120,8 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
 .auswrow{display:flex;flex-wrap:wrap;gap:5px}
 .ausw{width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.18);padding:0;cursor:pointer;color:#fff;font-size:11px;line-height:1}
 .ausw.none{background:#1a1622}.ausw.on{border-color:#fff;box-shadow:0 0 0 2px var(--panel),0 0 10px rgba(255,255,255,.6)}
-#npcTalk{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;border:2px solid #ffd88a;background:rgba(20,16,10,.82);color:#ffe8b8;font:600 15px/1 inherit;cursor:pointer;box-shadow:0 0 18px -4px #ffd88a}
+#npcTalk[hidden]{display:none!important}
+#npcTalk{pointer-events:auto;touch-action:none;position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;border:2px solid #ffd88a;background:rgba(20,16,10,.82);color:#ffe8b8;font:600 15px/1 inherit;cursor:pointer;box-shadow:0 0 18px -4px #ffd88a}
 #npcTalk svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}#npcTalk kbd{font-size:10px;opacity:.7;border:1px solid rgba(255,232,184,.5);border-radius:4px;padding:1px 4px}
 .npcplate .nm{color:#ffe8b8}.npcplate .sub{color:#ffd88a}.npcmark{width:18px;height:18px;margin:0 auto 2px;border-radius:50%;background:#ffd24a;color:#2a1a00;font:700 13px/18px sans-serif;box-shadow:0 0 10px #ffd24a}
 .npcsay{display:flex;flex-direction:column;gap:2px;margin:0 0 10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,216,138,.45);background:rgba(255,216,138,.08)}.npcsay b{color:#ffd88a;font-size:13px}.npcsay span{font-size:13.5px}
@@ -537,9 +538,9 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
 <div id="keys"></div>
 <button class="act" id="bVoice" hidden aria-label="เปิดหรือปิดไมค์" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/><path class="slash" d="M4 4l16 16"/></svg></button>
 <div id="joyzone"><div id="joybase"><div id="joystick"></div></div></div>
+<button id="npcTalk" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H9l-5 4z"/></svg><span>คุย</span><kbd>F</kbd></button>
 <div id="actions" hidden>
   <button class="act" id="bPot" aria-label="ใช้ยาฟื้นพลัง"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v5L5 18a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3L14 8V3M7 14h10"/></svg><span class="n" id="potNum">3</span><span class="k">H</span></button>
-  <button id="npcTalk" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H9l-5 4z"/></svg><span>คุย</span><kbd>F</kbd></button>
   <button class="act" id="bMount" aria-label="ขึ้นหรือลงสัตว์ขี่" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M4 15c0-2.5 2-4 4.5-4H14l2.5-3.5L19 7l-.5 3.5c1.6.8 2.5 2.4 2.5 4.5M7 15v4M18 15v4M10 11l.8-3h3.4"/></svg><span class="k">N</span></button>
   <button class="act" id="bMana" aria-label="ใช้ยามานา"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v5L5 18a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3L14 8V3M9.5 15.5l2.5-3 2.5 3-2.5 3z"/></svg><span class="n" id="manaNum">3</span><span class="k">J</span></button>
   <button class="act" id="bQ" aria-label="สกิล 1"></button>
@@ -4649,7 +4650,7 @@ holdBtn(hud.x, () => castSkill(3));
 holdBtn(hud.d, dash);
 holdBtn(hud.p, usePotion);
 holdBtn(hud.mana, useMana);
-document.getElementById('npcTalk').addEventListener('click', e => { e.stopPropagation(); npcTalk(); });
+{ const nb = document.getElementById('npcTalk'); nb.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audio(); npcTalk(); }); nb.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); npcTalk(); } }); }
 holdBtn(document.getElementById('bMount'), () => { if (state === 'play') toggleRide(); });
 $('bChar').addEventListener('click', () => { audio(); openPanel('char'); });
 $('bMap').addEventListener('click', () => { audio(); openPanel('map'); });
@@ -5592,6 +5593,7 @@ const runeDots = it => it.runes && it.runes.some(Boolean) ? ` · รูน ${it.
 const runeCost = ru => Math.round((ru.t >= 80 ? 900 : 400) * (1 + (ru.s - 1) * 0.5));
 const runeDustCost = t => t >= 80 ? 60 : 30;
 const allGear = () => [...SLOTS.map(s => pl.eq[s]).filter(Boolean), ...pl.bag];
+const sameId = (a, b) => a != null && b != null && String(a) === String(b);
 const RN = { item: null, rune: null, slot: 0, kind: 'atk', tier: 50, bag: false, msg: null };
 function runeChip(ru, sel, act = 'rnRune') {
   const K = RUNE_KIND[ru.k];
@@ -5599,7 +5601,7 @@ function runeChip(ru, sel, act = 'rnRune') {
 }
 function runeHTML() {
   const here = nearNpc('rune');
-  const it = allGear().find(x => x.id === RN.item) || null, ru = pl.runes.find(x => x.id === RN.rune) || null;
+  const it = allGear().find(x => sameId(x.id, RN.item)) || null, ru = pl.runes.find(x => x.id === RN.rune) || null;
   const sk = it ? (it.runes || [null, null, null]) : [null, null, null];
   if (it && RN.slot > 2) RN.slot = 0;
   const target = sk[RN.slot];
@@ -5622,7 +5624,7 @@ function runeHTML() {
     <p class="note">รวมพลังรูนที่สวมอยู่: ${tot || 'ยังไม่มี'}</p></section>
   <section class="sec"><h3>เลือกอุปกรณ์<span>${RN.bag ? 'สวมอยู่ + กระเป๋า' : 'ที่สวมอยู่'}</span></h3>
     <div class="row2"><button class="mini" data-act="rnBag">${RN.bag ? 'ซ่อนของในกระเป๋า' : 'แสดงของในกระเป๋าด้วย'}</button></div>
-    <div class="items">${gear.map(g => `<button class="item r${g.r}${RN.item === g.id ? ' sel' : ''}" data-act="rnItem" data-id="${g.id}"><b>${itemName(g)}</b><small>${SLOT_NAME[g.slot]} · Lv ${g.lvl}${SLOTS.some(s => pl.eq[s] === g) ? ' · สวมอยู่' : ''}</small><span>${(g.runes || [null, null, null]).map(r => r ? `<i class="rdot" style="--rk:${RUNE_KIND[r.k].c}"></i>` : '<i class="rdot"></i>').join('')}</span></button>`).join('') || '<p class="note">ยังไม่มีอุปกรณ์</p>'}</div></section>
+    <div class="items">${gear.map(g => `<button class="item r${g.r}${sameId(RN.item, g.id) ? ' sel' : ''}" data-act="rnItem" data-id="${g.id}"><b>${itemName(g)}</b><small>${SLOT_NAME[g.slot]} · Lv ${g.lvl}${SLOTS.some(s => pl.eq[s] === g) ? ' · สวมอยู่' : ''}</small><span>${(g.runes || [null, null, null]).map(r => r ? `<i class="rdot" style="--rk:${RUNE_KIND[r.k].c}"></i>` : '<i class="rdot"></i>').join('')}</span></button>`).join('') || '<p class="note">ยังไม่มีอุปกรณ์</p>'}</div></section>
   <section class="sec"><h3>กระเป๋ารูน<span>${pl.runes.length} / ${RUNE_MAX} · ผงรูน ${pl.runeDust}</span></h3>
     ${pl.runes.length ? `<div class="rchips">${[...pl.runes].sort((a, b) => b.t - a.t || b.r - a.r || b.v / RUNE_KIND[b.k].b - a.v / RUNE_KIND[a.k].b).map(x => runeChip(x, x.id === RN.rune)).join('')}</div>` : '<p class="note">ยังไม่มีรูน ลงดันเจี้ยนรูนได้ที่ผู้เฝ้าประตูในเมือง (Lv 50 ขึ้นไป)</p>'}
     <div class="row2"><button class="mini" data-act="rnSalv" ${here && ru ? '' : 'disabled'}>ย่อยรูนที่เลือก${ru ? ` · +${ru.t >= 80 ? 12 * ru.s : 6 * ru.s} ผงรูน` : ''}</button></div></section>
@@ -5634,7 +5636,7 @@ function runeHTML() {
 }
 function runeAct(a, b) {
   const here = nearNpc('rune'); RN.msg = null;
-  if (a === 'rnItem') { RN.item = b.dataset.id; const it = allGear().find(x => x.id === RN.item); if (it) { const sk = it.runes || []; const e = [0, 1, 2].find(i => !sk[i]); RN.slot = e ?? 0; } }
+  if (a === 'rnItem') { RN.item = b.dataset.id; const it = allGear().find(x => sameId(x.id, RN.item)); if (it) { const sk = it.runes || []; const e = [0, 1, 2].find(i => !sk[i]); RN.slot = e ?? 0; } }
   else if (a === 'rnRune') RN.rune = RN.rune === b.dataset.id ? null : b.dataset.id;
   else if (a === 'rnSlot') RN.slot = clamp(+b.dataset.i, 0, 2);
   else if (a === 'rnBag') RN.bag = !RN.bag;
@@ -5642,7 +5644,7 @@ function runeAct(a, b) {
   else if (a === 'rnTier') RN.tier = +b.dataset.t === 80 ? 80 : 50;
   else if (!here) { RN.msg = { bad: true, t: 'ต้องอยู่ใกล้อาจารย์รูนิกในเมืองมรกต' }; }
   else if (a === 'rnIns') {
-    const it = allGear().find(x => x.id === RN.item), ri = pl.runes.findIndex(x => x.id === RN.rune);
+    const it = allGear().find(x => sameId(x.id, RN.item)), ri = pl.runes.findIndex(x => x.id === RN.rune);
     if (!it || ri < 0) return;
     const ru = pl.runes[ri], cost = runeCost(ru); if (pl.gold < cost) { RN.msg = { bad: true, t: 'ทองไม่พอ' }; return; }
     it.runes = it.runes || [null, null, null];
@@ -5653,7 +5655,7 @@ function runeAct(a, b) {
     RN.msg = { t: `สลัก${RUNE_KIND[ru.k].n} (${runeLabel(ru)}) ลงใน${itemName(it)} ช่อง ${it.runes.indexOf(ru) + 1} สำเร็จ${old ? ' · รูนเดิมกลับเข้ากระเป๋ารูนแล้ว' : ''}` };
     recalc();
   } else if (a === 'rnRem') {
-    const it = allGear().find(x => x.id === RN.item); if (!it || !it.runes || !it.runes[RN.slot]) return;
+    const it = allGear().find(x => sameId(x.id, RN.item)); if (!it || !it.runes || !it.runes[RN.slot]) return;
     const ru = it.runes[RN.slot], c = Math.round(runeCost(ru) / 2); if (pl.gold < c) { RN.msg = { bad: true, t: 'ทองไม่พอ' }; return; }
     if (pl.runes.length >= RUNE_MAX) { RN.msg = { bad: true, t: 'กระเป๋ารูนเต็ม' }; return; }
     it.runes[RN.slot] = null; if (!it.runes.some(Boolean)) delete it.runes; pl.runes.push(ru); pl.gold -= c; SFX.pickup();
