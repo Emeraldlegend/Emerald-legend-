@@ -136,6 +136,7 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
 .rkinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin:6px 0}.rkind{display:flex;flex-direction:column;gap:1px;padding:7px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.25);color:var(--rk);font-weight:600;font-size:12px;cursor:pointer}
 .rkind small{color:var(--muted);font-weight:400;font-size:10px}.rkind.on{border-color:var(--rk);box-shadow:inset 0 0 12px -5px var(--rk)}
 .rdg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.rdgc{display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:10px;border:1px solid rgba(48,224,192,.4);background:rgba(48,224,192,.06)}.rdgc b{color:#7dffe0}.rdgc small{color:var(--muted);font-size:11.5px}
+.rlines{display:grid;gap:4px;margin:6px 0 4px}.rline{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:13px}.rline span{color:var(--muted,#9a9aa8);font-size:12px}.rline b{color:var(--rk)}.rline small{color:var(--muted,#9a9aa8);font-size:11px}.rline.empty b{color:var(--muted,#9a9aa8);font-weight:400}
 .note.bad{color:#ff8a8a}.note.ok{color:#7dffb8}
 #bMount.on{border-color:#7dffb8;box-shadow:0 0 14px -4px #7dffb8}
 .mtag{font-style:normal;font-size:10px;padding:1px 6px;border-radius:8px;background:rgba(125,255,184,.18);color:#7dffb8}
@@ -4943,7 +4944,7 @@ function bagHTML() {
   const worn = Object.values(pl.eq).filter(Boolean), sel = [...pl.bag, ...worn].find(x => x.id === selId), inBag = sel && pl.bag.includes(sel);
   const list = [...pl.bag].sort((a, b) => b.r - a.r || b.lvl - a.lvl || itemScore(b) - itemScore(a));
   return `<section class="sec"><h3>กำลังสวมใส่<span>CP ${S.cp}</span></h3><div class="slots">${SLOTS.map(s => pl.eq[s] ? itemCard(pl.eq[s], true) : `<div class="item empty"><b>${SLOT_NAME[s]}</b><small>ว่าง</small></div>`).join('')}</div></section>
-  ${sel ? `<div class="detail"><b style="color:${RAR.css[sel.r]}">${itemName(sel)}</b><span class="note">${RAR.name[sel.r]} · Lv ${sel.lvl} · ${SLOT_NAME[sel.slot]}</span><span>${statLine(sel)}</span>${inBag ? cmpHTML(sel) : ''}
+  ${sel ? `<div class="detail"><b style="color:${RAR.css[sel.r]}">${itemName(sel)}</b><span class="note">${RAR.name[sel.r]} · Lv ${sel.lvl} · ${SLOT_NAME[sel.slot]}</span><span>${statLine(sel)}</span>${runeLinesHTML(sel)}${inBag ? cmpHTML(sel) : ''}
     <div class="row2">${inBag ? `<button class="mini gold" data-act="equip" data-id="${sel.id}">สวมใส่</button><button class="mini" data-act="sell" data-id="${sel.id}">ขาย +${sellPrice(sel)} ทอง</button>` : '<span class="note">ชิ้นนี้สวมอยู่ เลือกของในกระเป๋าเพื่อเปลี่ยน</span>'}</div></div>` : ''}
   <section class="sec"><h3>กระเป๋า<span>${pl.bag.length} / ${BAG_MAX}</span></h3>
     <div class="row2"><button class="mini gold" data-act="best">สวมของที่ดีที่สุด</button><button class="mini" data-act="sellall" data-r="0" ${pl.bag.some(x => x.r === 0) ? '' : 'disabled'}>ขายของธรรมดาทั้งหมด</button><button class="mini" data-act="sellall" data-r="1" ${pl.bag.some(x => x.r <= 1) ? '' : 'disabled'}>ขายธรรมดาและหายาก</button></div>
@@ -5588,6 +5589,11 @@ function runeBonus() {
   for (const s of SLOTS) { const it = pl.eq[s]; if (!it || !it.runes) continue; for (const ru of it.runes) if (ru && RUNE_KIND[ru.k]) b[ru.k] += ru.v; }
   b.def = Math.min(0.5, b.def); b.mdef = Math.min(0.5, b.mdef); b.aspd = Math.min(0.8, b.aspd);
   return b;
+}
+function runeLinesHTML(it) {
+  const sk = (it && it.runes) || [null, null, null];
+  return `<div class="rlines">${[0, 1, 2].map(i => { const r = sk[i]; if (!r || !RUNE_KIND[r.k]) return `<div class="rline empty"><i class="rdot"></i><span>ช่อง ${i + 1}</span><b>ว่าง</b></div>`;
+    const K = RUNE_KIND[r.k]; return `<div class="rline" style="--rk:${K.c}"><i class="rdot"></i><span>ช่อง ${i + 1}</span><b>${K.n} ${K.s} ${runeVal(r)}</b><small>T${r.t} · ${RAR.name[r.r]}</small></div>`; }).join('')}</div>`;
 }
 const runeDots = it => it.runes && it.runes.some(Boolean) ? ` · รูน ${it.runes.map(r => r ? '◆' : '◇').join('')}` : '';
 const runeCost = ru => Math.round((ru.t >= 80 ? 900 : 400) * (1 + (ru.s - 1) * 0.5));
@@ -6650,7 +6656,7 @@ function invRenderUI() {
   const worn = pl.eq[sel.slot] === sel;
   d.hidden = false;
   d.innerHTML = `<div class="dhead r${sel.r}"><span class="dicon">${svgIcon(slotIcon(sel.slot))}</span><div><b>${esc(itemName(sel))}</b><small>${RAR.name[sel.r]} · Lv ${sel.lvl} · ${SLOT_NAME[sel.slot]}${sel.g ? ' · จากตู้สุ่ม' : ''}${worn ? ' · สวมอยู่' : ''}</small></div><button class="pclose" data-act="dclose" aria-label="ปิดรายละเอียด">×</button></div>
-    <span>${statLine(sel)}</span>${worn ? '' : cmpHTML(sel)}
+    <span>${statLine(sel)}</span>${runeLinesHTML(sel)}${worn ? '' : cmpHTML(sel)}
     <div class="row2">${worn ? `<button class="mini" data-act="unequip" data-id="${sel.id}" ${pl.bag.length >= BAG_MAX ? 'disabled' : ''}>ถอดออก</button>` : `<button class="mini gold" data-act="equip" data-id="${sel.id}">สวมใส่</button><button class="mini" data-act="sell" data-id="${sel.id}">ขาย +${sellPrice(sel)} ทอง</button>`}</div>`;
 }
 function openInventory() {
