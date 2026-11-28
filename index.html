@@ -58,6 +58,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);overflow:hidd
 .ibtn{width:34px;height:34px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--edge);color:var(--ink);cursor:pointer;padding:0}
 .ibtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ibtn:focus-visible,.act:focus-visible,.btn:focus-visible,.cls:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#side .mmrow{display:flex;align-items:flex-start;justify-content:flex-end;gap:6px}#bCam{pointer-events:auto;width:40px;height:40px;border-radius:50%;flex:none}#bCam.on{border-color:#7dffb8;color:#7dffb8}#bCam svg{width:20px;height:20px}
 #minimap{width:120px;height:120px;border-radius:50%;border:1px solid var(--edge);background:rgba(4,12,9,.6)}
 .touch #minimap{width:88px;height:88px}
 
@@ -524,7 +525,7 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
     </div>
     <button id="zone" class="panel" aria-label="แผนที่โลก"><b id="zoneName">ทุ่งหญ้ามรกต</b><span id="zoneLv">Lv 1–6</span></button>
     <button id="net" class="panel netchip" aria-label="ผู้เล่นออนไลน์"><i></i><span id="netTxt">ออฟไลน์ · เล่นคนเดียว</span></button>
-    <canvas id="minimap" width="240" height="240" aria-label="แผนที่ย่อ"></canvas>
+    <div class="mmrow"><button class="ibtn" id="bCam" aria-label="ล็อกหรือปลดล็อกกล้อง" aria-pressed="false"></button><canvas id="minimap" width="240" height="240" aria-label="แผนที่ย่อ"></canvas></div>
   </div>
   <div id="boss" hidden>
     <div class="name" id="bossName">THORN GOLEM · ราชันหนาม</div>
@@ -4598,6 +4599,7 @@ addEventListener('keydown', e => {
     if (e.code === 'KeyJ') useMana();
     if (e.code === 'KeyN') toggleRide();
     if (e.code === 'KeyT') toggleAuto();
+    if (e.code === 'KeyL') camToggleLock();
   }
   if (state === 'play' || state === 'panel') {
     const tog = t => (state === 'panel' && ptab === t) ? closePanel() : openPanel(t);
@@ -4613,15 +4615,25 @@ addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); mouseHeld = btnHeld = false; });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointermove', e => {
+  const cp = CAM.ptrs.get(e.pointerId);
+  if (cp) {
+    const dx = e.clientX - cp.x, dy = e.clientY - cp.y; cp.x = e.clientX; cp.y = e.clientY;
+    if (CAM.ptrs.size >= 2) { const [a, b] = [...CAM.ptrs.values()], dist = Math.hypot(a.x - b.x, a.y - b.y); if (CAM.pinch && !CAM.locked) CAM.zoom = clamp(CAM.zoom * CAM.pinch / Math.max(1, dist), 0.5, 1.7); CAM.pinch = dist; }
+    else camDrag(dx, dy);
+    if (e.pointerType !== 'mouse') return;
+  }
   if (e.pointerType !== 'mouse') return;
   aim.ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); aim.active = true;
 });
 canvas.addEventListener('pointerdown', e => {
   audio();
-  if (e.pointerType === 'touch') { document.body.classList.add('touch'); return; }
+  if (e.pointerType === 'touch') { document.body.classList.add('touch'); CAM.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); CAM.pinch = 0; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} return; }
+  if (e.button === 2 || e.button === 1) { CAM.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { canvas.setPointerCapture(e.pointerId); } catch (_) {} return; }
   if (e.button === 0) { mouseHeld = true; aim.ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); aim.active = true; }
 });
-addEventListener('pointerup', e => { if (e.pointerType === 'mouse') mouseHeld = false; });
+addEventListener('pointerup', e => { if (e.pointerType === 'mouse') mouseHeld = false; CAM.ptrs.delete(e.pointerId); CAM.pinch = 0; });
+addEventListener('pointercancel', e => { CAM.ptrs.delete(e.pointerId); CAM.pinch = 0; });
+canvas.addEventListener('wheel', e => { if (CAM.locked || state !== 'play') return; e.preventDefault(); CAM.zoom = clamp(CAM.zoom * Math.exp(e.deltaY * 0.0012), 0.5, 1.7); }, { passive: false });
 canvas.addEventListener('mouseleave', () => { aim.active = false; });
 
 const joyzone = $('joyzone'), joybase = $('joybase'), joystick = $('joystick');
@@ -5864,8 +5876,9 @@ function lbTick(dt, t, group) {
     P.st.au = r.au || ''; P.st.wx = r.wx || '';
     P.cheer -= dt; if (P.cheer <= 0) { P.cheer = 5 + P.rk * 1.3 + Math.random() * 3; P.st.attackAnim = 1; P.st.alt = !P.st.alt; }
     if (P.st.attackAnim > 0) P.st.attackAnim = Math.max(0, P.st.attackAnim - dt * 2.2);
-    P.ch.root.rotation.y = Math.sin(t * 0.5 + P.rk) * 0.25;
+    P.st.facing = Math.sin(t * 0.5 + P.rk) * 0.25;
     animateChar(dt, t, P.ch, P.st);
+    P.ch.root.position.set(P.x, P.h + 0.08, P.z);
     const [sx, sy, vis] = toScreen(P.x, P.h + 2.05, P.z), pd = Math.hypot(pl.x - P.x, pl.z - P.z);
     if (!vis || pd > 24 || state === 'menu') { P.plate.el.hidden = true; continue; }
     P.plate.nm.textContent = `${P.rk + 1}. ${r.name}`; P.plate.sub.textContent = `ชั้น ${r.tb} · ⚔ ${fmtDmg(r.td)}`;
@@ -7163,6 +7176,7 @@ function update(dt) {
   if (keys.has('KeyS') || keys.has('ArrowDown')) mz += 1;
   if (keys.has('KeyW') || keys.has('ArrowUp')) mz -= 1;
   mx += joy.x; mz += joy.y;
+  if (CAM.yaw && (mx || mz)) { const c = Math.cos(CAM.yaw), sn = Math.sin(CAM.yaw), rx = mx * c + mz * sn, rz = -mx * sn + mz * c; mx = rx; mz = rz; }
   let ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; ml = 1; }
   const ah = { x: 0, z: 0, atk: false };
   if (autoOn && !pl.dead && ml < 0.1 && pl.dashT <= 0) {
@@ -7208,6 +7222,20 @@ function update(dt) {
    17. CAMERA + LOOP
    ===================================================================== */
 const camOffset = new V3(), camLook = new V3();
+const CAM = { yaw: 0, pitch: 0, zoom: 1, lift: 0.6, locked: false, ptrs: new Map(), pinch: 0, hinted: false };
+try { CAM.locked = localStorage.getItem('emerald-cam-lock') === '1'; } catch (_) { /* storage blocked */ }
+function camRefreshBtn() {
+  const b = document.getElementById('bCam'); if (!b) return;
+  b.classList.toggle('on', !CAM.locked); b.setAttribute('aria-pressed', CAM.locked ? 'true' : 'false');
+  b.title = CAM.locked ? 'กล้องล็อกอยู่ · แตะเพื่อปลดล็อกให้หมุนได้' : 'กล้องหมุนได้ · แตะเพื่อล็อกกลับมุมเดิม';
+  b.innerHTML = CAM.locked ? '<svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5zM12 15v2"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"/></svg>';
+}
+function camToggleLock() {
+  CAM.locked = !CAM.locked; try { localStorage.setItem('emerald-cam-lock', CAM.locked ? '1' : '0'); } catch (_) { /* storage blocked */ }
+  camRefreshBtn(); toast(CAM.locked ? 'ล็อกกล้องแล้ว' : 'ปลดล็อกกล้อง', CAM.locked ? 'กล้องกลับมุมมองเดิม' : (document.body.classList.contains('touch') ? 'ลากนิ้วบนจอเพื่อหมุนและเงยกล้อง · สองนิ้วเพื่อซูม' : 'คลิกขวาค้างแล้วลากเพื่อหมุนกล้อง · ลูกกลิ้งเมาส์เพื่อซูม'));
+}
+{ const cb = document.getElementById('bCam'); cb.addEventListener('click', e => { e.stopPropagation(); audio(); camToggleLock(); }); camRefreshBtn(); }
+function camDrag(dx, dy) { if (CAM.locked || state !== 'play') return; CAM.yaw -= dx * 0.0075; CAM.pitch = clamp((CAM.pitch || 0.9) + dy * 0.0055, 0.1, 1.38); }
 function computeOffset() { const a = innerWidth / innerHeight; if (a < 0.8) camOffset.set(0, 15, 12.5); else if (a < 1.3) camOffset.set(0, 12.5, 11); else camOffset.set(0, 10.5, 9.5); }
 computeOffset();
 function updateCamera(dt) {
@@ -7219,9 +7247,15 @@ function updateCamera(dt) {
     camLook.set(pl.x + Math.cos(menuAng) * off, wide ? 0.85 : 0.35, pl.z - Math.sin(menuAng) * off);
     camera.lookAt(camLook);
   } else {
-    const want = new V3(pl.x + camOffset.x, camOffset.y, pl.z + camOffset.z);
-    camera.position.lerp(want, 1 - Math.exp(-dt * 6));
-    camera.lookAt(pl.x, 0.6, pl.z);
+    const d0 = Math.hypot(camOffset.y, camOffset.z), p0 = Math.atan2(camOffset.y, camOffset.z), k = 1 - Math.exp(-dt * 8);
+    if (CAM.locked) { CAM.yaw = lerpAngle(CAM.yaw, 0, k); CAM.pitch += (p0 - CAM.pitch) * k; CAM.zoom += (1 - CAM.zoom) * k; }
+    if (!CAM.pitch) CAM.pitch = p0;
+    CAM.pitch = clamp(CAM.pitch, 0.1, 1.38); CAM.zoom = clamp(CAM.zoom, 0.5, 1.7);
+    const d = d0 * CAM.zoom, cp = Math.cos(CAM.pitch), lift = 0.6 + Math.max(0, (p0 - CAM.pitch) / p0) * 2.2;
+    const want = new V3(pl.x + Math.sin(CAM.yaw) * cp * d, Math.max(0.5, Math.sin(CAM.pitch) * d + 0.6), pl.z + Math.cos(CAM.yaw) * cp * d);
+    camera.position.lerp(want, 1 - Math.exp(-dt * 10));
+    CAM.lift += (lift - CAM.lift) * k;
+    camera.lookAt(pl.x, CAM.lift, pl.z);
   }
   if (shakeAmt > 0) { camera.position.x += rnd(-1, 1) * shakeAmt * 0.3; camera.position.y += rnd(-1, 1) * shakeAmt * 0.3; shakeAmt = Math.max(0, shakeAmt - dt * 2); }
   key.position.set(pl.x + 8, 16, pl.z + 6); key.target.position.set(pl.x, 0, pl.z);
