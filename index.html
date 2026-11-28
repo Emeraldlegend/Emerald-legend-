@@ -383,6 +383,27 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
 .pplate{position:absolute;left:0;top:0;width:120px;text-align:center;will-change:transform;pointer-events:none}
 .pplate .nm{font-size:11px;font-weight:600;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pplate .nm.pvp{color:#ff8494}
+.pplate.tap{pointer-events:auto;cursor:crosshair}
+.pplate.lock .nm{color:#ff3b55;font-weight:800}
+.pplate.lock .nm::before{content:"◎ ";color:#ff3b55}
+.pplate.lock .trk{outline:1px solid #ff3b55}
+#partyHud{position:absolute;left:calc(10px + env(safe-area-inset-left,0px));top:calc(96px + env(safe-area-inset-top,0px));width:min(270px,56vw);padding:6px 8px;display:grid;gap:5px;pointer-events:auto;z-index:3;max-height:42vh;overflow-y:auto}
+#partyHud .ph{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;letter-spacing:.06em;color:var(--muted);cursor:pointer;user-select:none;background:none;border:0;padding:0;font-family:inherit;text-align:left}
+#partyHud .ph b{color:var(--gold);font-weight:700}
+#partyHud.min .pm{display:none}
+#partyHud .pm{display:grid;grid-template-columns:4px minmax(0,1fr) auto;gap:7px;align-items:center}
+#partyHud .pm>i{align-self:stretch;background:var(--c);border-radius:2px}
+#partyHud .pmt{min-width:0;display:grid;gap:2px}
+#partyHud .pmt b{font-size:12px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#partyHud .pmt b em{font-style:normal;color:var(--gold);font-size:10px;margin-left:4px}
+#partyHud .pmt small{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#partyHud .hpb{position:relative;height:7px;background:rgba(0,0,0,.6);overflow:hidden}
+#partyHud .hpb i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#3fd07f,#8dffb9)}
+#partyHud .hpb.low i{background:linear-gradient(90deg,#e0443f,#ff8a70)}
+#partyHud .pm.dead .pmt{opacity:.5}
+#partyHud .fol{font:inherit;font-size:11px;font-weight:700;padding:6px 9px;min-height:30px;border:1px solid var(--gold);background:color-mix(in srgb,var(--gold) 18%,transparent);color:var(--gold);cursor:pointer;white-space:nowrap}
+#partyHud .fol:disabled{border-color:rgba(255,255,255,.15);background:none;color:var(--muted);font-weight:500;cursor:default}
+#bLock.on{box-shadow:0 0 0 2px #ff3b55 inset;color:#ff6b7f}
 .pplate .sub{font-size:9.5px;color:#cfe2da;text-shadow:0 1px 2px #000}
 .pplate .trk{width:56px;height:4px;margin:2px auto 0;background:rgba(0,0,0,.65)}
 .pplate .trk i{display:block;height:100%;background:#7dffb8;transform-origin:left}
@@ -496,6 +517,7 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
   #actions,body:not(.touch) #actions{transform:scale(.72);transform-origin:bottom right}
   #stats{width:min(250px,38vw);padding:6px 10px 6px 6px}
   #chatlog{top:calc(78px + env(safe-area-inset-top,0px));width:min(250px,38vw)}
+  #partyHud{width:min(250px,38vw);padding:5px 6px}#partyHud .fol{padding:5px 7px;font-size:10.5px}
   #boss,#boss[hidden]{top:calc(10px + env(safe-area-inset-top,0px));width:max(160px,calc(100vw - 600px))}
   .touch #bShop{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
   #joyzone{top:35%}
@@ -536,6 +558,7 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
       <div class="tdmg" id="towerDmg" title="ดาเมจรอบนี้ในหอคอยอเวจี" hidden>รอบนี้ · ชั้น <b id="tdFloor">0</b><i>·</i>⚔ <b id="tdDmg">0</b></div>
     </div>
   </div>
+  <div id="partyHud" class="panel" hidden aria-label="สมาชิกปาร์ตี้"></div>
   <div id="side">
     <div class="row">
       <button class="ibtn" id="bChar" aria-label="ตัวละครและสกิล" title="ตัวละครและสกิล (C)"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg><i class="dot" id="dotChar" hidden></i></button>
@@ -543,6 +566,7 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
       <button class="ibtn" id="bBag" aria-label="กระเป๋า" title="กระเป๋า (B)"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg><i class="dot" id="dotBag" hidden></i></button>
       <button class="ibtn" id="bGacha" aria-label="ตู้สุ่ม" title="ตู้สุ่ม (G)"><svg viewBox="0 0 24 24"><path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0"/></svg><span class="cnt" id="ticketCnt">0</span></button>
       <button class="ibtn" id="bPvp" aria-label="เปิดหรือปิด PvP" aria-pressed="false" title="PvP (V)"><svg viewBox="0 0 24 24"><path d="M4 4l11 11M4 4h4M4 4v4M20 4L9 15M20 4h-4M20 4v4M7 17l-2 2M17 17l2 2M15 15l3 3M9 15l-3 3"/></svg></button>
+      <button class="ibtn" id="bLock" aria-label="ล็อกเป้าผู้เล่น" aria-pressed="false" title="ล็อกเป้าผู้เล่น PvP (Y)" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
       <button class="ibtn" id="bChat" aria-label="แชต" title="แชต (Enter)"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></button>
       <button class="ibtn" id="bFull" aria-label="เต็มจอ" title="เต็มจอ" hidden><svg viewBox="0 0 24 24"><path id="fullIco" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       <button class="ibtn" id="bPause" aria-label="พักเกม"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
@@ -3774,6 +3798,40 @@ function towerCommit() {
   if (r.d > R.d || (r.d === R.d && f > R.f)) { pl.dgRec = { f, d: Math.round(r.d) }; saveGame(); lbPersist(); return true; }
   return false;
 }
+/* ---------- party bar (left, under the status panel): name, class, HP and a follow button.
+   The online edition fills partyRoster/partyFollow; solo shows nothing. ---------- */
+let partyRoster = () => [];
+let partyFollow = id => {};
+const PH = { t: 0, sig: '', min: false };
+try { PH.min = localStorage.getItem('emerald-party-min') === '1'; } catch (_) { /* storage blocked */ }
+function partyHudTick() {
+  const el = $('partyHud'); if (!el) return;
+  if (pl.time - PH.t < 0.35 && PH.t <= pl.time) return; PH.t = pl.time;
+  const list = state === 'menu' ? [] : partyRoster();
+  if (!list.length) { if (!el.hidden) { el.hidden = true; PH.sig = ''; partyHudPlace(); } return; }
+  const rows = list.map(m => {
+    const f = clamp(m.dead ? 0 : m.hp / m.mh, 0, 1), pc = Math.round(f * 100);
+    return `<div class="pm${m.dead ? ' dead' : ''}" style="--c:${PAL[m.c].ui}"><i></i><div class="pmt"><b>${esc(m.nm)}${m.lead ? '<em>หัวหน้า</em>' : ''}</b><small>Lv ${m.l} ${CLASSES[m.c].th} · ${esc(m.where)}</small><span class="hpb${f < 0.3 ? ' low' : ''}" title="HP ${Math.ceil(m.hp)} / ${m.mh}"><i style="width:${pc}%"></i></span></div>${m.act ? `<button class="fol" data-f="${esc(m.id)}">ติดตาม</button>` : `<button class="fol" disabled>${esc(m.why)}</button>`}</div>`;
+  }).join('');
+  const html = `<button class="ph" data-ptog="1" aria-expanded="${!PH.min}"><span>ปาร์ตี้ <b>${list.length + 1}</b> คน</span><span>${PH.min ? '▸ แสดง' : '▾ ซ่อน'}</span></button>${rows}`;
+  if (html !== PH.sig) { PH.sig = html; el.innerHTML = html; }
+  el.classList.toggle('min', PH.min);
+  if (el.hidden) el.hidden = false;
+  partyHudPlace();
+}
+function partyHudPlace() {
+  const el = $('partyHud'), st = $('stats'), cl = $('chatlog'); if (!el || !st) return;
+  const sb = st.getBoundingClientRect().bottom;
+  if (sb > 0) el.style.top = (sb + 6) + 'px';
+  if (cl) cl.style.top = el.hidden ? '' : (el.getBoundingClientRect().bottom + 6) + 'px';
+}
+$('partyHud').addEventListener('click', ev => {
+  ev.stopPropagation();
+  const t = ev.target.closest('button'); if (!t) return;
+  if (t.dataset.ptog) { PH.min = !PH.min; try { localStorage.setItem('emerald-party-min', PH.min ? '1' : '0'); } catch (_) { /* ignore */ } PH.t = -99; PH.sig = ''; partyHudTick(); return; }
+  if (t.dataset.f) { audio(); partyFollow(t.dataset.f); PH.t = -99; }
+});
+$('partyHud').addEventListener('pointerdown', ev => ev.stopPropagation());
 function towerRunWatch() {
   const inT = dg.on && dg.mode === 'tower';
   if (inT && !pl.dgRun) pl.dgRun = { f: 0, d: 0 };
@@ -3784,7 +3842,7 @@ function updateHUD() {
   hud.mp.style.transform = `scaleX(${clamp(pl.mp / S.maxMp, 0, 1)})`; hud.mpT.textContent = `${Math.floor(pl.mp)} / ${S.maxMp}`;
   hud.xp.style.transform = `scaleX(${clamp(pl.exp / S.next, 0, 1)})`;
   hud.lv.textContent = pl.level; hud.gold.textContent = pl.gold; hud.pot.textContent = pl.potions; hud.manaN.textContent = pl.mpots;
-  towerRunWatch();
+  towerRunWatch(); partyHudTick();
   { const on = !!pl.dgRun; if (hud.td.hidden === on) hud.td.hidden = !on; if (on) { const f = String(dg.floor || 0), d = fmtDmg(pl.dgRun.d); if (hud.tdF.textContent !== f) hud.tdF.textContent = f; if (hud.tdD.textContent !== d) hud.tdD.textContent = d; } }
   $('cpNum').textContent = S.cp; $('ticketCnt').textContent = pl.tickets; $('ticketCnt').hidden = !pl.tickets;
   $('dotChar').hidden = !(pl.stp > 0 || pl.sp > 0); $('dotBag').hidden = !pl.newItem;
@@ -3972,6 +4030,7 @@ const ray = new THREE.Raycaster(), groundPlane = new THREE.Plane(new V3(0, 1, 0)
 function aimTarget() {
   if (aim.active && !autoOn && !document.body.classList.contains('touch')) { ray.setFromCamera(aim.ndc, camera); if (ray.ray.intersectPlane(groundPlane, aim.point)) return aim.point.clone(); }
   const range = CLASSES[pl.cls].attack === 'melee' ? 7 : 16;
+  { const lk = pvpLockGet(); if (lk && Math.hypot(lk.x - pl.x, lk.z - pl.z) < Math.max(range, 18)) return new V3(lk.x, 0, lk.z); }
   let best = nearestEnemy(range), bd = best ? Math.hypot(best.x - pl.x, best.z - pl.z) - best.r : range;
   if (net.pvp) for (const r of net.remotes.values()) { if (!canPvp(r)) continue; const d = Math.hypot(r.x - pl.x, r.z - pl.z); if (d < bd) { bd = d; best = r; } }
   if (best) return new V3(best.x, 0, best.z);
@@ -4631,6 +4690,7 @@ addEventListener('keydown', e => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) { if (e.code === 'Escape') closeChat(); return; }
   if (e.code === 'Enter' && state === 'play') { e.preventDefault(); openChat(); return; }
   if (e.code === 'KeyV' && state === 'play' && !e.repeat) togglePvp();
+  if (e.code === 'KeyY' && state === 'play' && !e.repeat) pvpLockCycle();
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (e.repeat) { keys.add(e.code); return; }
   keys.add(e.code); audio();
@@ -4734,6 +4794,7 @@ $('bFull').addEventListener('click', () => { audio(); toggleFull(); });
 $('bShop').addEventListener('click', () => { audio(); openPanel('shop'); });
 holdBtn($('bAuto'), () => toggleAuto());
 $('bPvp').addEventListener('click', () => { audio(); togglePvp(); });
+$('bLock').addEventListener('click', () => { audio(); pvpLockCycle(); });
 $('bChat').addEventListener('click', () => { audio(); openChat(); });
 $('net').addEventListener('click', () => { audio(); openPanel('online'); });
 $('chatbar').addEventListener('submit', e => { e.preventDefault(); sendChat($('chatIn').value); $('chatIn').value = ''; closeChat(); });
@@ -4913,7 +4974,7 @@ function startGame(save) {
   RN.item = RN.rune = null;
   if (save && save.auraCol && typeof save.auraCol === 'object') for (const t in save.auraCol) { const c = save.auraCol[t]; if (AURAS[t] && Array.isArray(c) && auValid(c[0]) && (c[1] === -1 || auValid(c[1]))) pl.auraCol[t] = [c[0], c[1]]; }
   setPet(pl.petOn); gres = [];
-  net.pvp = false; $('bPvp').classList.remove('on'); $('bPvp').setAttribute('aria-pressed', 'false');
+  net.pvp = false; $('bPvp').classList.remove('on'); $('bPvp').setAttribute('aria-pressed', 'false'); $('bLock').hidden = true; net.lock = null; $('bLock').classList.remove('on');
   itemId = Math.max(1, save?.itemId || 1, ...pl.bag.map(x => x.id + 1), ...Object.values(pl.eq).filter(Boolean).map(x => x.id + 1));
   if (!save?.eq && !pl.eq.weapon) pl.eq.weapon = { id: itemId++, slot: 'weapon', r: 0, lvl: 1, plus: 0, v: 1, acc: 0 };
   autoOn = false; $('bAuto').classList.remove('on'); $('bAuto').setAttribute('aria-pressed', 'false');
@@ -5397,6 +5458,8 @@ function exitDungeon(why = '') {
   }
   const best = `ชั้นสูงสุด ${pl.dgBest}/${DG_MAX}`;
   if (why === 'done') toast('พิชิตหอคอยอเวจีครบ 100 ชั้น!', 'คุณคือผู้พิชิตหอคอย · ' + best);
+  else if (why === 'host') toast('เจ้าห้องออกจากหอคอยแล้ว', `รอบนี้จบที่ชั้น ${F} · กลับมาที่${MAP.name}`);
+  else if (why === 'follow') toast('ออกจากหอคอยเพื่อติดตามเพื่อน', best);
   else if (why === 'dead') toast(`พ่ายแพ้ที่ชั้น ${F}`, `กลับมาที่${MAP.name} ไม่เสียทอง · ${best}`);
   else toast('ออกจากหอคอยอเวจี', `กลับมาที่${MAP.name} · ${best}`);
 }
@@ -6936,7 +6999,9 @@ function autoCast(tg) {
 function autoHunt(dt, out) {
   const C = CLASSES[pl.cls], range = C.attack === 'melee' ? C.melee.r * 0.75 : 8;
   let tg = null, bd = 28, mx = 0, mz = 0;
-  for (const e of enemies) {
+  const lk = pvpLockGet();
+  if (lk) { tg = { x: lk.x, z: lk.z, r: 0.45, elite: true, boss: false }; bd = Math.hypot(lk.x - pl.x, lk.z - pl.z) - 0.45; }
+  else for (const e of enemies) {
     if (!e.alive || (e.boss && !dg.on && e.hp >= e.maxHp && pl.level < e.lvl - 12)) continue;
     const d = Math.hypot(e.x - pl.x, e.z - pl.z) - e.r; if (d < bd) { bd = d; tg = e; }
   }
@@ -7464,7 +7529,7 @@ addEventListener('resize', () => {
 const net = {
   room: null, user: null, myId: null, myName: '', myPeer: null, live: false,
   remotes: new Map(), seq: 0, attacks: [], gid: 0, chat: null, chatSeq: 0, myChat: '', myChatT: 0,
-  kb: null, kbN: 0, names: {}, pres: new Map(), sendT: 0, lastSent: '', pvp: false, pvpHitT: -99, seenG: new Map(), panelT: 0,
+  kb: null, kbN: 0, names: {}, pres: new Map(), sendT: 0, lastSent: '', pvp: false, lock: null, pvpHitT: -99, seenG: new Map(), panelT: 0,
 };
 const ATK_K = { arrow: 0, orb: 1, bolt: 2, dagger: 3 }, K_ATK = ['arrow', 'orb', 'bolt', 'dagger'];
 const num = (v, d = 0) => (typeof v === 'number' && isFinite(v)) ? v : d;
@@ -7497,7 +7562,7 @@ function netTick(dt) {
   const all = [];
   if (g) all.push([selfId(), g]);
   for (const [id, pg] of mp.players) all.push([id, pg]);
-  const lite = pg => ({ c: pg.c, nm: pg.nm, l: pg.l, mp: pg.mp, cp: pg.cp, vc: pg.vc, gd: pg.gd, gn: pg.gn, tb: pg.tb, td: pg.td, cs: pg.cs, mo: pg.mo, wl: pg.wl, au: pg.au, wx: pg.wx });
+  const lite = pg => ({ c: pg.c, nm: pg.nm, l: pg.l, mp: pg.mp, cp: pg.cp, vc: pg.vc, gd: pg.gd, gn: pg.gn, tb: pg.tb, td: pg.td, cs: pg.cs, mo: pg.mo, wl: pg.wl, au: pg.au, wx: pg.wx, hp: pg.hp, mh: pg.mh, d: pg.d });
   const es = enemySnap(), py = Object.fromEntries(mp.party), df = dg.on ? dg.floor : 0, dm = dg.on ? (dg.mode === 'rune' ? 'r' + dg.tier : 't') : '';
   for (const [cid, c] of mp.conns) {
     if (!c.open) continue;
@@ -7532,12 +7597,48 @@ function removeRemote(peer) {
   if (r.ch) scene.remove(r.ch.root);
   if (r.pet) scene.remove(r.pet.g);
   r.plate.el.remove(); net.remotes.delete(peer);
+  if (net.lock === peer) pvpLockSet(null, false);
 }
 function canPvp(r) {
   return net.pvp && r && r.g && r.g.pvp && !r.g.d && state === 'play' && !pl.dead && !inSafe(pl.x, pl.z) && !inSafe(r.tx, r.tz);
 }
+/* ---------- PvP target lock: attacks and AUTO go after the locked player instead of monsters ---------- */
+let lockRing = null;
+function pvpLockGet() {
+  if (!net.lock) return null;
+  const r = net.remotes.get(net.lock);
+  if (!net.pvp || !r || !r.g || !r.g.pvp) { pvpLockSet(null); return null; }
+  return canPvp(r) && Math.hypot(r.x - pl.x, r.z - pl.z) < 40 ? r : null;
+}
+function pvpLockSet(id, say = true) {
+  const was = net.lock; net.lock = id || null;
+  const b = $('bLock'); if (b) { b.classList.toggle('on', !!net.lock); b.setAttribute('aria-pressed', String(!!net.lock)); }
+  if (!say || was === net.lock) return;
+  if (net.lock) { const r = net.remotes.get(net.lock); floatText(pl.x, 2, pl.z, 'ล็อกเป้า: ' + (r ? remoteName(r) : ''), 'info'); }
+  else if (was) floatText(pl.x, 2, pl.z, 'ปลดล็อกเป้า', 'info');
+}
+function pvpLockCycle() {
+  if (state !== 'play') return;
+  if (!net.pvp) { toast('ต้องเปิด PvP ก่อน', 'กดปุ่มดาบไขว้ (V) แล้วค่อยล็อกเป้าผู้เล่น'); return; }
+  const list = [...net.remotes.values()].filter(r => canPvp(r) && Math.hypot(r.x - pl.x, r.z - pl.z) < 30).sort((a, b) => Math.hypot(a.x - pl.x, a.z - pl.z) - Math.hypot(b.x - pl.x, b.z - pl.z));
+  if (!list.length) { pvpLockSet(null); toast('ไม่มีเป้าให้ล็อก', 'ต้องมีผู้เล่นที่เปิด PvP อยู่ใกล้ ๆ และอยู่นอกเขตปลอดภัย'); return; }
+  const i = list.findIndex(r => r.peer === net.lock);
+  pvpLockSet(i === list.length - 1 ? null : list[i + 1].peer);
+}
+function pvpLockTick() {
+  const r = pvpLockGet();
+  if (!r) { if (lockRing) lockRing.visible = false; return; }
+  if (!lockRing) {
+    lockRing = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.8, 40), new THREE.MeshBasicMaterial({ color: hdr(3, 0.35, 0.5), transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
+    lockRing.rotation.x = -Math.PI / 2; lockRing.renderOrder = 5; scene.add(lockRing);
+  }
+  if (lockRing.parent !== scene) scene.add(lockRing);
+  lockRing.visible = true; lockRing.position.set(r.x, 0.06, r.z);
+  const k = 1 + 0.12 * Math.sin(pl.time * 6); lockRing.scale.set(k, k, k);
+}
 function pvpHurt(r, raw) {
   if (!canPvp(r) || pl.invuln > 0) return;
+  if (!net.lock) pvpLockSet(r.peer);
   const dmg = Math.max(1, Math.round(raw * 0.45 * S.def * rnd(0.9, 1.1)));
   net.pvpHitT = pl.time;
   pl.hp -= dmg; pl.invuln = 0.25; pl.hurtT = 0.4; hurtFlash = 1;
@@ -7603,6 +7704,7 @@ function applyRemote(p, g) {
       lastSeq: -1, kbN: null, chatS: null, chat: '', chatT: 0, plate: makePlate(),
     };
     net.remotes.set(p.peer, r);
+    r.plate.el.addEventListener('pointerdown', ev => { if (!canPvp(r)) return; ev.stopPropagation(); ev.preventDefault(); pvpLockSet(net.lock === r.peer ? null : r.peer); });
     chatLog(null, `${remoteName(r)} เข้ามาในป่า`);
   }
   const cs = typeof g.cs === 'string' && COSTUMES[g.cs] ? g.cs : null;
@@ -7677,11 +7779,13 @@ function updateRemotes(dt, t) {
     P.el.style.transform = `translate(${sx - 60}px,${sy}px) translateY(-100%)`;
     const nm = remoteName(r); if (P.nmT !== nm) { P.nm.textContent = nm; P.nmT = nm; }
     P.nm.classList.toggle('pvp', !!r.g.pvp);
+    { const can = canPvp(r); if (P.can !== can) { P.can = can; P.el.classList.toggle('tap', can); } const lk = net.lock === r.peer; if (P.lk !== lk) { P.lk = lk; P.el.classList.toggle('lock', lk); } }
     const sub = `Lv ${Math.round(num(r.g.l, 1))} ${CLASSES[r.cls].th}${typeof r.g.gn === 'string' && r.g.gn ? ' · ' + r.g.gn.slice(0, 16) : ''}${r.g.pvp ? ' · PvP' : ''}${r.g.d ? ' · หมดสติ' : ''}`;
     if (P.subT !== sub) { P.sub.textContent = sub; P.subT = sub; }
     P.fill.style.transform = `scaleX(${clamp(num(r.g.hp) / Math.max(1, num(r.g.mh, 1)), 0, 1)})`;
     if (r.chatT > 0) { if (P.bubT !== r.chat) { P.bub.textContent = r.chat; P.bubT = r.chat; } P.bub.hidden = false; } else P.bub.hidden = true;
   }
+  pvpLockTick();
   net.myChatT = Math.max(0, net.myChatT - dt);
   if (net.myChatT > 0 && state !== 'menu') {
     const [sx, sy, vis] = toScreen(pl.x, 1.95 + Math.max(0, model.body.position.y), pl.z);
@@ -7720,8 +7824,9 @@ function togglePvp() {
   if (net.pvp && pl.time - net.pvpHitT < 5) { floatText(pl.x, 2, pl.z, 'ยังอยู่ในการต่อสู้ รออีกสักครู่', 'info'); return; }
   net.pvp = !net.pvp; net.sendT = 0;
   $('bPvp').classList.toggle('on', net.pvp); $('bPvp').setAttribute('aria-pressed', String(net.pvp));
+  $('bLock').hidden = !net.pvp; if (!net.pvp) pvpLockSet(null, false);
   floatText(pl.x, 2, pl.z, net.pvp ? 'PvP: เปิด' : 'PvP: ปิด', 'info');
-  if (net.pvp) toast('เปิด PvP แล้ว', 'โจมตีและถูกโจมตีโดยผู้เล่นที่เปิด PvP ได้ ศาลเจ้าเป็นเขตปลอดภัย');
+  if (net.pvp) toast('เปิด PvP แล้ว', 'กดปุ่มเป้า (Y) หรือแตะชื่อผู้เล่นเพื่อล็อกเป้า แล้วโจมตี/ออโต้จะตีคนนั้นแทนมอน · ศาลเจ้าและเมืองเป็นเขตปลอดภัย');
 }
 function onlineHTML() {
   const list = [...net.remotes.values()].filter(r => r.g);
@@ -7879,8 +7984,10 @@ function clientOnData(m) {
     if (typeof m.dm === 'string' && !dg.on) dgNetMode(m.dm);
     mp.hostMap = mi;
     if (state !== 'menu' && MAPS[mi]) {
-      if (!mp.synced) { mp.synced = true; mp.away = false; if (mi !== pl.map) followMap(mi); }
-      else if (!mp.away && mi !== pl.map) { if (MAPS[mi].dungeon || dg.on) followMap(mi); else goAway(); }
+      /* nobody is pulled along any more: a host warp only leaves this player on their own map;
+         they catch up with the "ติดตาม" button on the party bar */
+      if (!mp.synced) { mp.synced = true; mp.away = false; if (mi !== pl.map) goAway(true); }
+      else if (!mp.away && mi !== pl.map) { if (dg.on) exitDungeon('host'); else goAway(false, mi); }
       else if (mp.away && mi === pl.map && !dg.on) rejoinHost();
     }
     const p = m.p && typeof m.p === 'object' ? m.p : {};
@@ -7893,13 +8000,13 @@ function clientOnData(m) {
       applyRemote({ peer: id, by: null }, g);
     }
     for (const id of [...net.remotes.keys()]) if (!Object.prototype.hasOwnProperty.call(p, id)) { const r = net.remotes.get(id); chatLog(null, `${remoteName(r)} ออกจากห้อง`); removeRemote(id); }
-    if (mp.away) { updateNetChip(); return; }
-    applyEnemySnap(m.e);
     if (m.py && typeof m.py === 'object') {
       const before = JSON.stringify([...mp.party]);
       mp.party = new Map(Object.entries(m.py).filter(([k, v]) => typeof v === 'string').slice(0, 24));
       if (JSON.stringify([...mp.party]) !== before && state === 'panel' && ptab === 'online') renderPanel();
     }
+    if (mp.away) { updateNetChip(); return; }
+    applyEnemySnap(m.e);
     const df = clamp(Math.round(num(m.df)), 0, DG_MAX);
     if (dg.on && df && df !== dg.floor) dgNetFloor(df);
     updateNetChip();
@@ -7995,9 +8102,11 @@ function dropShared() {
   for (const id of [...net.remotes.keys()]) removeRemote(id);
 }
 /* the host moved on: keep playing this map with a world of your own */
-function goAway() {
+function goAway(quiet = false, to = -1) {
   mp.away = true; dropShared(); arriveMap(); updateNetChip();
-  toast('เจ้าห้องไปแมพอื่นแล้ว', 'คุณเล่นแมพนี้ต่อได้ มอนสเตอร์แมพนี้เป็นของคุณเอง กดแผนที่เพื่อตามไปได้ทุกเมื่อ');
+  if (quiet) return;
+  const hid = mp.host && mp.host.peer, mine = partyOf(selfId());
+  if (mine && hid && partyOf(hid) === mine && MAPS[to]) { toast(`${nameOfAny(hid)} ไป${MAPS[to].dungeon ? 'ลุยดันเจี้ยน' : MAPS[to].name}แล้ว`, 'คุณอยู่ที่นี่ต่อได้ ถ้าจะตามไปให้กด "ติดตาม" ที่แถบปาร์ตี้ด้านซ้าย'); return; }
 }
 /* back on the host's map: drop the local monsters and share the host's again */
 function rejoinHost() {
@@ -8015,8 +8124,48 @@ function followMap(id) {
   Object.assign(pl, { x: 0, z: toDg ? 13 : 3, invuln: 1.5, dashT: 0 });
   camera.position.set(pl.x + camOffset.x, camOffset.y, pl.z + camOffset.z);
   ringFx(pl.x, pl.z, hdr(...MAP.beam), 0.3, 4, 0.8);
-  toast(`เจ้าห้องพาไป${MAP.name}`, `Lv ${MAP.min}–${MAP.max} · บอส ${DEF[MAP.boss].name}`);
+  mp.away = false; updateNetChip();
+  toast(`ติดตามเจ้าห้องเข้า${MAP.name}`, 'ลุยรอบเดียวกับเจ้าห้อง ออกจากดันเจี้ยนได้ทุกเมื่อ');
 }
+/* ---------- party bar: who is in my party, where they are, and a follow button ---------- */
+const hostIdOf = () => mp.mode === 'host' ? selfId() : (mp.host && mp.host.peer) || '';
+const gOfId = id => { const r = net.remotes.get(id); return (r && r.g) || (mp.mode === 'host' ? mp.players.get(id) : mp.roomP[id]) || null; };
+partyRoster = () => {
+  if (mp.mode === 'solo') return [];
+  const me = selfId(), L = partyOf(me); if (!L) return [];
+  const hid = hostIdOf(), out = [];
+  for (const id of partyMembers(L)) {
+    if (id === me) continue;
+    const g = gOfId(id); if (!g || typeof g !== 'object' || !CLASSES[g.c]) continue;
+    const mi = Math.round(num(g.mp, -1)), m = MAPS[mi], here = net.remotes.has(id);
+    let act = '', why = '';
+    if (here) why = 'อยู่ด้วยกัน';
+    else if (!m) why = '—';
+    else if (m.dungeon) { if (id === hid && !dg.on) act = 'go'; else why = 'ในดันเจี้ยน'; }
+    else if (m.hidden) why = '—';
+    else if (!mapOpen(m)) why = 'Lv ' + m.min;
+    else act = 'go';
+    out.push({ id, nm: typeof g.nm === 'string' && g.nm.trim() ? g.nm.trim().slice(0, 16) : CLASSES[g.c].th, c: g.c, l: Math.round(num(g.l, 1)),
+      hp: num(g.hp, 1), mh: Math.max(1, num(g.mh, 1)), dead: !!g.d, lead: id === L, where: here ? 'แมพเดียวกัน' : m ? (m.dungeon ? (id === hid ? 'ดันเจี้ยน (เจ้าห้อง)' : 'ดันเจี้ยน') : m.name) : '?', act, why });
+  }
+  return out;
+};
+partyFollow = id => {
+  if (state === 'menu' || pl.dead) return;
+  const g = gOfId(id); if (!g) return;
+  const mi = Math.round(num(g.mp, -1)), m = MAPS[mi];
+  if (!m || net.remotes.has(id)) return;
+  const who = typeof g.nm === 'string' && g.nm.trim() ? g.nm.trim().slice(0, 16) : 'เพื่อน';
+  if (m.dungeon) {
+    if (id !== hostIdOf()) { toast('ตามเข้าไม่ได้', `${who} กำลังลุยดันเจี้ยนรอบของตัวเอง`); return; }
+    if (dg.on) { toast('ออกจากดันเจี้ยนก่อน', 'แล้วกดติดตามอีกครั้งเพื่อเข้ารอบเดียวกับเจ้าห้อง'); return; }
+    followMap(mi); warpShow(MAP.name, `ติดตาม ${who}`, MAP.css); return;
+  }
+  if (m.hidden || !mapOpen(m)) { toast('ยังตามไปไม่ได้', `${m.name} ต้องการเลเวล ${m.min}`); return; }
+  if (dg.on) exitDungeon('follow');
+  if (pl.map !== mi) travelTo(mi);
+  if (pl.map === mi) chatLog(null, `ติดตาม ${who} มาที่${m.name}`);
+};
 dungeonLock = () => isMirror() && dg.on ? 'กำลังลุยหอคอยกับเจ้าห้องอยู่ กดออกจากหอคอยก่อนถ้าจะเริ่มรอบของตัวเอง' : '';
 dgDriver = () => !isMirror();
 dgStay = () => mp.mode === 'host' || isMirror();
