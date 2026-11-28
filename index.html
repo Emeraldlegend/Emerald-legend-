@@ -120,6 +120,22 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
 .auswrow{display:flex;flex-wrap:wrap;gap:5px}
 .ausw{width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.18);padding:0;cursor:pointer;color:#fff;font-size:11px;line-height:1}
 .ausw.none{background:#1a1622}.ausw.on{border-color:#fff;box-shadow:0 0 0 2px var(--panel),0 0 10px rgba(255,255,255,.6)}
+#npcTalk{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;border:2px solid #ffd88a;background:rgba(20,16,10,.82);color:#ffe8b8;font:600 15px/1 inherit;cursor:pointer;box-shadow:0 0 18px -4px #ffd88a}
+#npcTalk svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}#npcTalk kbd{font-size:10px;opacity:.7;border:1px solid rgba(255,232,184,.5);border-radius:4px;padding:1px 4px}
+.npcplate .nm{color:#ffe8b8}.npcplate .sub{color:#ffd88a}.npcmark{width:18px;height:18px;margin:0 auto 2px;border-radius:50%;background:#ffd24a;color:#2a1a00;font:700 13px/18px sans-serif;box-shadow:0 0 10px #ffd24a}
+.npcsay{display:flex;flex-direction:column;gap:2px;margin:0 0 10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,216,138,.45);background:rgba(255,216,138,.08)}.npcsay b{color:#ffd88a;font-size:13px}.npcsay span{font-size:13.5px}
+.rbench{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:stretch}.rbox{min-width:0;display:flex;flex-direction:column;gap:2px;padding:10px;border-radius:10px;border:2px dashed rgba(255,255,255,.2);background:rgba(0,0,0,.25);font-size:12px}
+.rbox.full{border-style:solid;border-color:var(--rk,#7dffb8)}.rbox small{color:var(--muted);font-size:10.5px}.rbox b{font-size:13px;overflow-wrap:anywhere}.rplus{align-self:center;font-size:22px;color:var(--muted)}
+.rsock{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.rslot{display:flex;flex-direction:column;gap:2px;align-items:center;padding:8px 4px;border-radius:10px;border:2px solid rgba(255,255,255,.15);background:rgba(0,0,0,.3);color:inherit;font-size:11px;cursor:pointer}
+.rslot em{font-style:normal;color:var(--muted);font-size:10px}.rslot.has{border-color:var(--rk);box-shadow:inset 0 0 12px -4px var(--rk)}.rslot.on{outline:2px solid #fff;outline-offset:1px}.rslot:disabled{opacity:.45}
+.rchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px}.rchip{display:grid;grid-template-columns:auto 1fr;column-gap:6px;text-align:left;padding:7px 8px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.28);color:inherit;cursor:pointer}
+.rchip i{grid-row:span 2;width:14px;height:14px;margin-top:2px;transform:rotate(45deg);background:var(--rk);box-shadow:0 0 8px var(--rk)}.rchip b{font-size:12px;color:var(--rk)}.rchip small{font-size:10px;color:var(--muted)}.rchip.sel{border-color:#fff;background:rgba(255,255,255,.08)}
+.rchip.r2{border-color:rgba(199,125,255,.5)}.rchip.r3{border-color:rgba(255,207,90,.6)}.rchip.r4{border-color:rgba(255,138,216,.7)}
+.rdot{display:inline-block;width:9px;height:9px;margin-right:3px;transform:rotate(45deg);border:1px solid rgba(255,255,255,.35);background:var(--rk,transparent)}
+.rkinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin:6px 0}.rkind{display:flex;flex-direction:column;gap:1px;padding:7px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.25);color:var(--rk);font-weight:600;font-size:12px;cursor:pointer}
+.rkind small{color:var(--muted);font-weight:400;font-size:10px}.rkind.on{border-color:var(--rk);box-shadow:inset 0 0 12px -5px var(--rk)}
+.rdg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.rdgc{display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:10px;border:1px solid rgba(48,224,192,.4);background:rgba(48,224,192,.06)}.rdgc b{color:#7dffe0}.rdgc small{color:var(--muted);font-size:11.5px}
+.note.bad{color:#ff8a8a}.note.ok{color:#7dffb8}
 #bMount.on{border-color:#7dffb8;box-shadow:0 0 14px -4px #7dffb8}
 .mtag{font-style:normal;font-size:10px;padding:1px 6px;border-radius:8px;background:rgba(125,255,184,.18);color:#7dffb8}
 
@@ -523,6 +539,7 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
 <div id="joyzone"><div id="joybase"><div id="joystick"></div></div></div>
 <div id="actions" hidden>
   <button class="act" id="bPot" aria-label="ใช้ยาฟื้นพลัง"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v5L5 18a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3L14 8V3M7 14h10"/></svg><span class="n" id="potNum">3</span><span class="k">H</span></button>
+  <button id="npcTalk" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H9l-5 4z"/></svg><span>คุย</span><kbd>F</kbd></button>
   <button class="act" id="bMount" aria-label="ขึ้นหรือลงสัตว์ขี่" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M4 15c0-2.5 2-4 4.5-4H14l2.5-3.5L19 7l-.5 3.5c1.6.8 2.5 2.4 2.5 4.5M7 15v4M18 15v4M10 11l.8-3h3.4"/></svg><span class="k">N</span></button>
   <button class="act" id="bMana" aria-label="ใช้ยามานา"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v5L5 18a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3L14 8V3M9.5 15.5l2.5-3 2.5 3-2.5 3z"/></svg><span class="n" id="manaNum">3</span><span class="k">J</span></button>
   <button class="act" id="bQ" aria-label="สกิล 1"></button>
@@ -2393,7 +2410,7 @@ function forgeHTML() {
    ===================================================================== */
 const WORLD_R = 54, RUINS = { x: 0, z: -40 };
 const obstacles = [], SHRINE_OBS = [], SHRINE_MESH = [];
-const DG_R = 21, dg = { on: false, floor: 0, ret: 0, phase: '', t: 0, bd: false, theme: -1 };
+const DG_R = 21, dg = { on: false, floor: 0, ret: 0, phase: '', t: 0, bd: false, theme: -1, mode: 'tower', tier: 50, got: [] };
 const wrand = mulberry32(2026);
 const ground = new THREE.Mesh(new THREE.CircleGeometry(72, 64), new THREE.MeshStandardMaterial({ map: groundTexture(), roughness: 1 }));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -2440,6 +2457,11 @@ const MAPS = [
     rune: [1.6, 0.5, 2.8], beam: [1.6, 0.5, 2.8], slam: [2.2, 0.5, 2.8], amb: [1.4, 0.5, 2.6], ambMode: 'rise', mm: ['rgba(22,14,36,.94)', 'rgba(90,40,140,.35)'],
     rage: 'มันปลดปล่อยพลังอเวจี และโจมตีถี่ขึ้น', blurb: 'หอคอยร้อยชั้นที่รวมอสูรจากทุกดินแดน',
     bands: [band('ลานประลองอเวจี', 20, 130, 7, []), band('ลานประลองอเวจี', 20, 130, 15, []), band('ลานประลองอเวจี', 20, 130, 999, [])] },
+  { id: 7, name: 'เมืองมรกต', min: 1, max: 130, theme: 'town', town: true, css: '#ffd88a', boss: 'golem', minion: 'slime', arena: 'จัตุรัสน้ำพุ',
+    sky: 0x8ab8d8, fogN: 34, fogF: 88, hemi: [0xfff0d8, 0x4a5a3a, 1.0], key: [0xfff0d0, 1.7], rim: [0xffd890, 0.5], dirt: 0x6a5a44,
+    rune: [1.6, 1.4, 0.8], beam: [2.4, 2.0, 0.8], slam: [2, 1.6, 0.6], amb: [2.4, 2.2, 1.4], ambMode: 'rise', mm: ['rgba(70,64,52,.88)', 'rgba(255,220,140,.25)'],
+    rage: '', blurb: 'เมืองปลอดภัย มีช่างรูน ผู้เฝ้าประตูดันเจี้ยน ร้านค้า และตู้สุ่ม',
+    bands: [band('จัตุรัสเมืองมรกต', 1, 130, 13, []), band('ย่านบ้านเรือน', 1, 130, 999, [])] },
 ];
 let MAP = MAPS[0];
 
@@ -2527,6 +2549,7 @@ function themeGround(o) {
 const GROUND = {};
 function groundMatFor(m) {
   if (m.theme === 'forest') return forestGround;
+  if (m.theme === 'town') return townGroundMat();
   if (GROUND[m.theme]) return GROUND[m.theme];
   const T = {
     mountain: { base: '#2f5a33', light: 'rgba(130,180,90,.32)', dark: 'rgba(10,30,18,.35)', grass: 90, lum: 22 },
@@ -2792,13 +2815,14 @@ function decoPharaoh(G) {
   rocks(G, 20, [0.08, 0.45, 0.45, 0.03], 9, 53, okSpot, 0.6, 1.5);
   G.tick = dt => { wm.map.offset.y -= dt * 0.08; };
 }
-const DECO = { forest: decoForest, mountain: decoMountain, desert: decoDesert, lava: decoLava, ice: decoIce, pharaoh: decoPharaoh, dungeon: decoDungeon };
+const DECO = { town: decoTown, forest: decoForest, mountain: decoMountain, desert: decoDesert, lava: decoLava, ice: decoIce, pharaoh: decoPharaoh, dungeon: decoDungeon };
 const SCN = {};
 function setScenery(id) {
   const m = MAPS[id] || MAPS[0];
   if (!SCN[m.id]) { const G = { group: new THREE.Group(), obs: [], tick: null }; DECO[m.theme](G); scene.add(G.group); SCN[m.id] = G; }
   for (const k in SCN) SCN[k].group.visible = +k === m.id;
-  const inDg = !!m.dungeon;
+  if (!m.town && SCN[TOWN_ID] && SCN[TOWN_ID].npcOff) { SCN[TOWN_ID].npcOff(); TOWN.near = null; refreshTalkBtn(); }
+  const inDg = !!m.dungeon || !!m.town;
   obstacles.length = 0; obstacles.push(...(inDg ? [] : SHRINE_OBS), ...SCN[m.id].obs);
   for (const o of [...SHRINE_MESH, shrineRune, dirt, path, ruinRune]) o.visible = !inDg;
   scene.background.setHex(m.sky); scene.fog.color.setHex(m.sky); scene.fog.near = m.fogN; scene.fog.far = m.fogF;
@@ -3490,7 +3514,7 @@ function pickKind(zone) {
   return zone.kinds[zone.kinds.length - 1][0];
 }
 function spawnRandom() {
-  if (dg.on) return;
+  if (dg.on || MAP.town) return;
   for (let tries = 0; tries < 12; tries++) {
     const c = spawnCenter(), a = Math.random() * TAU, d = 15 + Math.random() * 10;
     let x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d;
@@ -3506,7 +3530,7 @@ function spawnRandom() {
 }
 function spawnBoss() {
   if (isMirror()) { mpSend({ t: 'needBoss' }); return; }
-  if (bossAlive || dg.on) return;
+  if (bossAlive || dg.on || MAP.town) return;
   boss = spawnEnemy(MAP.boss, RUINS.x, RUINS.z, bossLevel(maxPlayerLevel())); bossAlive = true; beacon.visible = true;
   bossGlow(boss, 1);
   $('bossName').textContent = `${boss.name} · Lv ${boss.lvl}`;
@@ -3522,7 +3546,7 @@ const pl = {
   atkCd: 0, qCd: 0, eCd: 0, dashCd: 0, potCd: 0, invuln: 0, hurtT: 0, dashT: 0, dashX: 0, dashZ: 0,
   attackAnim: 0, alt: false, spin: 0, spinA: 0, dead: false, deadT: 0, kills: 0, time: 0,
   attr: { str: 0, vit: 0, agi: 0, int: 0, dex: 0, luk: 0 }, stp: 0, sp: 0, skl: [1, 1, 1, 1], path: 0, cd: [0, 0, 0, 0], bf: {}, bag: [], eq: { weapon: null, armor: null, acc: null },
-  autoSell: 0, bounty: null, newItem: false, tickets: 0, pity: {}, pets: [], petOn: null, mounts: [], mountOn: null, riding: false, auras: [], auraOn: null, wfxOn: null, auraCol: {}, cos: null, cosOwned: [], map: 0, dgBest: 0, dgClaim: [], cosTix: 0, wpnTix: 0, sid: null, mats: {}, guild: null,
+  autoSell: 0, bounty: null, newItem: false, tickets: 0, pity: {}, pets: [], petOn: null, mounts: [], mountOn: null, riding: false, auras: [], auraOn: null, wfxOn: null, auraCol: {}, runes: [], runeDust: 0, cos: null, cosOwned: [], map: 0, dgBest: 0, dgClaim: [], cosTix: 0, wpnTix: 0, sid: null, mats: {}, guild: null,
 };
 let S = {};
 const MAXLV = 100;
@@ -3535,21 +3559,21 @@ function eqStats() {
   return t;
 }
 function calcStats() {
-  const C = CLASSES[pl.cls], c = C.st, L = pl.level - 1, a = pl.attr, g = eqStats(), w = C.pw, pb = petBonus();
+  const C = CLASSES[pl.cls], c = C.st, L = pl.level - 1, a = pl.attr, g = eqStats(), w = C.pw, pb = petBonus(), rb = runeBonus();
   const base = 12 + 4.5 * L + g.atk, gdef = Math.min(0.6, g.def);
   S = {
-    maxHp: Math.round((100 + 22 * L + a.vit * 14 + a.str * 2 + g.hp) * c.hp * (1 + pb.hp)),
+    maxHp: Math.round((100 + 22 * L + a.vit * 14 + a.str * 2 + g.hp) * c.hp * (1 + pb.hp) * (1 + rb.hp)),
     maxMp: Math.round((60 + 8 * L + a.int * 6) * c.mp * (1 + pb.mp)),
-    patk: (base + a.str * (w.str || 0) + a.dex * (w.dex || 0) + a.agi * (w.agi || 0) + a.luk * 0.3) * c.atk * (1 + pb.atk),
-    matk: (base + a.int * 2.4 + a.dex * 0.4 + a.luk * 0.2) * c.matk * (1 + pb.atk),
-    rate: Math.max(c.rate * 0.35, c.rate * Math.pow(0.985, L) / (1 + a.agi * 0.01 + a.dex * 0.003)),
+    patk: (base + a.str * (w.str || 0) + a.dex * (w.dex || 0) + a.agi * (w.agi || 0) + a.luk * 0.3) * c.atk * (1 + pb.atk) * (1 + rb.atk),
+    matk: (base + a.int * 2.4 + a.dex * 0.4 + a.luk * 0.2) * c.matk * (1 + pb.atk) * (1 + rb.matk),
+    rate: Math.max(c.rate * 0.3, c.rate * Math.pow(0.985, L) / (1 + a.agi * 0.01 + a.dex * 0.003) / (1 + rb.aspd)),
     speed: c.speed * (1 + Math.min(0.3, a.agi * 0.0025)),
-    def: c.def * (1 - gdef) * (1 - pb.def) * 100 / (100 + a.vit * 1.2),
-    mdef: c.def * (1 - gdef * 0.5) * 100 / (100 + a.int + a.vit * 0.6),
-    crit: Math.min(0.8, c.crit + a.luk * 0.003 + a.agi * 0.001 + g.crit + pb.crit),
-    critDmg: (c.critDmg || 1.5) + a.luk * 0.006 + a.dex * 0.002,
-    hit: a.dex * 0.004 + a.luk * 0.001 + L * 0.001,
-    eva: Math.min(0.45, a.agi * 0.0022 + a.luk * 0.001 + (c.eva || 0)),
+    def: c.def * (1 - gdef) * (1 - pb.def) * (1 - rb.def) * 100 / (100 + a.vit * 1.2),
+    mdef: c.def * (1 - gdef * 0.5) * (1 - rb.mdef) * 100 / (100 + a.int + a.vit * 0.6),
+    crit: Math.min(0.8, c.crit + a.luk * 0.003 + a.agi * 0.001 + g.crit + pb.crit + rb.crit),
+    critDmg: (c.critDmg || 1.5) + a.luk * 0.006 + a.dex * 0.002 + rb.cdmg,
+    hit: a.dex * 0.004 + a.luk * 0.001 + L * 0.001 + rb.hit,
+    eva: Math.min(0.45, a.agi * 0.0022 + a.luk * 0.001 + (c.eva || 0) + rb.eva),
     cdr: Math.min(0.3, a.dex * 0.0012 + a.int * 0.0004),
     regen: (c.regen || 1) * (1 + L * 0.08) * (1 + a.vit * 0.01), mpRegen: 4 * c.mp * (1 + a.int * 0.02),
     dashCd: c.dashCd || 2.2, next: expNext(pl.level), goldMul: 1 + pb.gold + a.luk * 0.002, expMul: 1 + pb.exp,
@@ -3570,7 +3594,7 @@ const SAVE_KEY = 'emerald-legends-v1';
 const saveData = () => ({
   v: 2, cls: pl.cls, level: pl.level, exp: pl.exp, gold: pl.gold, potions: pl.potions, mpots: pl.mpots, stage: Q.stage, prog: Q.prog, bossDefeated,
   attr: pl.attr, stp: pl.stp, sp: pl.sp, skl: pl.skl, path: pl.path, bag: pl.bag, eq: pl.eq, autoSell: pl.autoSell, bounty: pl.bounty, kills: pl.kills, itemId, pvpKills: pl.pvpKills || 0,
-  tickets: pl.tickets, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgClaim: pl.dgClaim, cosTix: pl.cosTix, wpnTix: pl.wpnTix, sid: pl.sid, mats: pl.mats, guild: pl.guild,
+  tickets: pl.tickets, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, runes: pl.runes, runeDust: pl.runeDust, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgClaim: pl.dgClaim, cosTix: pl.cosTix, wpnTix: pl.wpnTix, sid: pl.sid, mats: pl.mats, guild: pl.guild,
 });
 
 /* ---------- items ---------- */
@@ -3592,6 +3616,7 @@ function migrateItem(it) {
   if (it.slot === 'armor') it.slot = 'chest';
   else if (it.slot === 'acc') it.slot = it.acc === 1 ? 'necklace' : 'ring';
   if (!SLOT_STATS[it.slot]) it.slot = 'ring';
+  sanitizeItemRunes(it);
   return it;
 }
 function genItem(lvl, minR = 0) {
@@ -3611,7 +3636,7 @@ function statLine(it) {
   const s = itemStats(it), p = [];
   if (s.atk) p.push(`ATK +${s.atk}`); if (s.hp) p.push(`HP +${s.hp}`);
   if (s.def) p.push(`DEF ${(s.def * 100).toFixed(1)}%`); if (s.crit) p.push(`CRIT ${(s.crit * 100).toFixed(1)}%`);
-  return p.join(' · ');
+  return p.join(' · ') + runeDots(it);
 }
 const BAG_MAX = 100;
 /* loot filter: 0 keep everything, 1 sell common, 2 sell common+good, 3 sell everything below epic (gacha/crafted/abyss weapons are always kept) */
@@ -3977,7 +4002,7 @@ function rewardKill(e) {
   if (!q && pl.bounty && e.lvl >= pl.bounty.minLv) { pl.bounty.prog++; updateQuestUI(); if (pl.bounty.prog >= pl.bounty.need) completeBounty(); }
   if (e.boss && dg.on) {
     bossAlive = false; beacon.visible = false; boss = null; shake(0.8); curZone = null;
-    toast(`ปราบ${e.name}!`, `บอสหอคอยชั้น ${dg.floor} ล้มแล้ว`);
+    toast(`ปราบ${e.name}!`, dg.mode === 'rune' ? `บอสดันเจี้ยนรูน สเต็ป ${dg.floor} ล้มแล้ว` : `บอสหอคอยชั้น ${dg.floor} ล้มแล้ว`);
   } else if (e.boss) {
     shake(0.8); curZone = null;
     bossReady[MAP.id] = pl.time + 180;
@@ -4525,7 +4550,7 @@ function collide(o, r) {
     if (d < m && d > 1e-4) { o.x = ob.x + dx / d * m; o.z = ob.z + dz / d * m; }
   }
   const d = Math.hypot(o.x, o.z);
-  const R = dg.on ? DG_R : WORLD_R;
+  const R = dg.on ? DG_R : MAP.town ? TOWN_R : WORLD_R;
   if (d > R) { o.x *= R / d; o.z *= R / d; }
 }
 
@@ -4573,7 +4598,7 @@ addEventListener('keydown', e => {
     if (e.code === 'KeyB' || e.code === 'KeyI') { if (inv.open) closeInventory(); else openInventory(); }
     if (e.code === 'KeyG') tog('gacha');
     if (e.code === 'KeyM') tog('map');
-    if (e.code === 'KeyF' && nearShrine()) tog('shop');
+    if (e.code === 'KeyF') { if (MAP.town && TOWN.near) npcTalk(); else if (nearShrine()) tog('shop'); }
   }
   if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
 });
@@ -4624,6 +4649,7 @@ holdBtn(hud.x, () => castSkill(3));
 holdBtn(hud.d, dash);
 holdBtn(hud.p, usePotion);
 holdBtn(hud.mana, useMana);
+document.getElementById('npcTalk').addEventListener('click', e => { e.stopPropagation(); npcTalk(); });
 holdBtn(document.getElementById('bMount'), () => { if (state === 'play') toggleRide(); });
 $('bChar').addEventListener('click', () => { audio(); openPanel('char'); });
 $('bMap').addEventListener('click', () => { audio(); openPanel('map'); });
@@ -4815,6 +4841,8 @@ function startGame(save) {
   pl.auraOn = save && AURAS[save.auraOn] && AURAS[save.auraOn].slot === 'aura' && pl.auras.includes(save.auraOn) ? save.auraOn : null;
   pl.wfxOn = save && AURAS[save.wfxOn] && AURAS[save.wfxOn].slot === 'weapon' && pl.auras.includes(save.wfxOn) ? save.wfxOn : null;
   pl.auraCol = {};
+  pl.runes = Array.isArray(save?.runes) ? save.runes.map(cleanRune).filter(Boolean).slice(0, RUNE_MAX) : []; pl.runeDust = clamp(Math.round(num(save?.runeDust)), 0, 1e7);
+  RN.item = RN.rune = null;
   if (save && save.auraCol && typeof save.auraCol === 'object') for (const t in save.auraCol) { const c = save.auraCol[t]; if (AURAS[t] && Array.isArray(c) && auValid(c[0]) && (c[1] === -1 || auValid(c[1]))) pl.auraCol[t] = [c[0], c[1]]; }
   setPet(pl.petOn); gres = [];
   net.pvp = false; $('bPvp').classList.remove('on'); $('bPvp').setAttribute('aria-pressed', 'false');
@@ -4842,7 +4870,7 @@ function startGame(save) {
    ===================================================================== */
 const panel = $('panel'), pcard = $('pcard');
 let ptab = 'char', selId = null;
-const nearShrine = () => !dg.on && Math.hypot(pl.x, pl.z) < 4.5;
+const nearShrine = () => (!dg.on && !MAP.town && Math.hypot(pl.x, pl.z) < 4.5) || nearNpc('shop');
 const ATTR = [['str', 'พลัง'], ['agi', 'ความว่องไว'], ['vit', 'ความอึด'], ['dex', 'ความแม่นยำ'], ['int', 'ปัญญา'], ['luk', 'โชค']];
 function attrDesc(k) {
   const w = CLASSES[pl.cls].pw;
@@ -4874,7 +4902,7 @@ function openPanel(tab) {
   renderPanel();
 }
 function closePanel() {
-  panel.hidden = true; selId = null;
+  panel.hidden = true; selId = null; TOWN.greet = null;
   if (state === 'panel') { state = 'play'; $('actions').hidden = false; }
   saveGame();
 }
@@ -4935,11 +4963,12 @@ function shopHTML() {
       return `<div>${it ? `<span style="color:${RAR.css[it.r]}">${itemName(it)}</span>` : SLOT_NAME[s] + ' (ว่าง)'}<small>${it ? statLine(it) : 'สวมอุปกรณ์ก่อนจึงตีบวกได้'}</small></div><b>${it && !max ? c : '–'}</b><button class="mini gold" data-act="enh" data-s="${s}" ${!it || max || pl.gold < c ? 'disabled' : ''}>${max ? 'สูงสุด' : 'ตีบวก'}</button><span></span>`; }).join('')}</div>
     <p class="note">ตีบวกแต่ละขั้นเพิ่มค่าสถานะของชิ้นนั้น 10% และไม่มีโอกาสแตก</p></section>`;
 }
+const greetFor = tab => TOWN.greet && MAP.town && (TOWN.greet.tab === tab || (TOWN.greet.tab === 'dungeon' && tab === 'map')) ? npcSayHTML() : '';
 function renderPanel() {
   const shopOK = nearShrine();
-  const tabs = [['char', 'ตัวละคร'], ['bag', 'กระเป๋า'], ['map', 'แผนที่'], ['gacha', 'สุ่ม'], ['shop', 'ร้านค้า'], ['online', 'ออนไลน์']];
+  const tabs = [['char', 'ตัวละคร'], ['bag', 'กระเป๋า'], ['map', 'แผนที่'], ['rune', 'รูน'], ['gacha', 'สุ่ม'], ['shop', 'ร้านค้า'], ['online', 'ออนไลน์']];
   pcard.innerHTML = `<div class="ptabs" role="tablist">${tabs.map(([k, l]) => `<button class="ptab${ptab === k ? ' on' : ''}" role="tab" aria-selected="${ptab === k}" data-act="tab" data-tab="${k}" ${k === 'shop' && !shopOK ? 'disabled title="ใช้ได้ที่ศาลเจ้ากลางป่า"' : ''}>${l}${k === 'char' && (pl.stp || pl.sp) ? ' •' : ''}</button>`).join('')}<button class="pclose" data-act="close" aria-label="ปิด">×</button></div>
-  <div class="pbody">${ptab === 'char' ? charHTML() : ptab === 'bag' ? bagHTML() : ptab === 'online' ? onlineHTML() : ptab === 'gacha' ? gachaHTML() : ptab === 'map' ? mapHTML() : shopHTML()}</div>`;
+  <div class="pbody">${ptab === 'char' ? charHTML() : ptab === 'bag' ? bagHTML() : ptab === 'online' ? onlineHTML() : ptab === 'rune' ? runeHTML() : greetFor(ptab) + (ptab === 'gacha' ? gachaHTML() : ptab === 'map' ? (TOWN.greet && TOWN.greet.id === 'gate' && MAP.town ? runeDgHTML() + dungeonHTML() + mapHTML() : mapHTML()) : shopHTML())}</div>`;
 }
 pcard.addEventListener('click', e => {
   try { panelClick(e); } catch (err) { console.warn(err); if (ptab === 'forge') { forgeMsg = { bad: true, t: 'เกิดข้อผิดพลาด: ' + esc(String(err && err.message || err)) }; renderPanel(); } }
@@ -4952,12 +4981,14 @@ function panelClick(e) {
   if (a === 'copylink' || a === 'copycode') { copyText(a === 'copylink' ? inviteLink() : mp.code); return; }
   if (a === 'travel') { travelTo(+b.dataset.m); return; }
   if (a === 'dgo') { enterDungeon(+b.dataset.f); return; }
+  if (a === 'rdgo') { enterRune(+b.dataset.t); return; }
   if (a === 'pty') { partyAct(b.dataset.a || '', b.dataset.id || ''); return; }
   if (a === 'guild') { guildAct(b.dataset.a || '', b.dataset.id || '', b.dataset.n || ''); return; }
   if (a === 'dgexit') { exitDungeon(); return; }
   if (a === 'fpath') forgePath = +b.dataset.p === 1 ? 1 : 0;
   else if (a === 'craft') doCraft(+b.dataset.p === 1 ? 1 : 0, clamp(Math.round(num(b.dataset.t)), 0, 3));
   else if (a === 'buymat') buyMats(clamp(Math.round(num(b.dataset.t)), 0, 3));
+  if (a.startsWith('rn')) { runeAct(a, b); renderPanel(); return; }
   if (a === 'tab') { if (b.dataset.tab === 'bag') { panel.hidden = true; openInventory(); return; } ptab = b.dataset.tab; selId = null; forgeMsg = null; }
   else if (a === 'stat') { const n = Math.min(pl.stp, +b.dataset.n); pl.attr[b.dataset.k] += n; pl.stp -= n; recalc(); SFX.pickup(); }
   else if (a === 'skill') { const i = +b.dataset.i; if (pl.sp > 0 && pl.skl[i] < SK_MAX[i] && pl.level >= skLv(i)) { pl.sp--; pl.skl[i]++; SFX.level(); } }
@@ -4967,7 +4998,7 @@ function panelClick(e) {
   else if (a === 'sel') { const id = +b.dataset.id; selId = selId === id ? null : id; }
   else if (a === 'equip') { equipItem(+b.dataset.id); selId = null; SFX.pickup(); }
   else if (a === 'sell') { const i = pl.bag.findIndex(x => x.id === +b.dataset.id); if (i >= 0) { pl.gold += sellPrice(pl.bag[i]); pl.bag.splice(i, 1); SFX.pickup(); } selId = null; }
-  else if (a === 'sellall') { const r = +b.dataset.r; let g = 0; pl.bag = pl.bag.filter(x => { if (x.r <= r) { g += sellPrice(x); return false; } return true; }); pl.gold += g; selId = null; if (g) SFX.pickup(); }
+  else if (a === 'sellall') { const r = +b.dataset.r; let g = 0; pl.bag = pl.bag.filter(x => { if (x.r <= r && !x.runes) { g += sellPrice(x); return false; } return true; }); pl.gold += g; selId = null; if (g) SFX.pickup(); }
   else if (a === 'best') { equipBest(); selId = null; SFX.pickup(); }
   else if (a === 'buy') {
     const w = b.dataset.w, pp = potPrice(), bp = boxPrice();
@@ -5009,6 +5040,7 @@ function loadMap(id) {
 }
 function arriveMap() {
   bossRespawnT = 0;
+  if (MAP.town) { $('bossName').textContent = 'เมืองมรกต · เขตปลอดภัย'; return; }
   const wait = (bossReady[MAP.id] || 0) - pl.time;
   if (MAP.id === 0 && !bossDefeated) { if (QUESTS[Q.stage]?.kind === 'boss') spawnBoss(); }
   else if (wait > 0) bossRespawnT = wait;
@@ -5035,13 +5067,13 @@ function travelTo(id) {
 function mapHTML() {
   const lock = travelLock();
   return `<section class="sec"><h3>แผนที่โลก<span>Lv ${pl.level}</span></h3>
-    <div class="maps">${MAPS.filter(m => !m.hidden).map(m => {
+    <div class="maps">${MAPS.filter(m => !m.hidden).sort((a, b) => (b.town ? 1 : 0) - (a.town ? 1 : 0)).map(m => {
       const open = mapOpen(m), here = m.id === pl.map;
       return `<button class="mapc${here ? ' here' : ''}${open ? '' : ' locked'}" style="--mc:${m.css}" data-act="travel" data-m="${m.id}" ${open && !here && !lock ? '' : 'disabled'}>
         <b>${m.name}</b><small>Lv ${m.min}–${m.max}${here ? ' · อยู่ที่นี่' : open ? ' · แตะเพื่อเดินทาง' : ' · ปลดล็อกที่ Lv ' + m.min}</small>
-        <span>${m.blurb}</span><span class="mons">${mapMons(m)}</span><em>บอส: ${DEF[m.boss].name}</em></button>`;
+        <span>${m.blurb}</span>${m.town ? '<em>เขตปลอดภัย · ไม่มีมอนสเตอร์</em>' : `<span class="mons">${mapMons(m)}</span><em>บอส: ${DEF[m.boss].name}</em>`}</button>`;
     }).join('')}</div>
-    <p class="note">${lock || 'เดินทางผ่านประตูมิติของศาลเจ้าไปแมพที่ปลดล็อกแล้วได้ทุกเมื่อ บอสของแต่ละแมพฟื้นทุก 3 นาที และให้ตั๋วสุ่มมากขึ้นตามความยากของแมพ'}</p></section>${dungeonHTML()}`;
+    <p class="note">${lock || 'เดินทางผ่านประตูมิติของศาลเจ้าไปแมพที่ปลดล็อกแล้วได้ทุกเมื่อ บอสของแต่ละแมพฟื้นทุก 3 นาที และให้ตั๋วสุ่มมากขึ้นตามความยากของแมพ'}</p></section>${dungeonHTML()}${runeDgHTML()}`;
 }
 /* ---------- the 100-floor dungeon (หอคอยอเวจีร้อยชั้น) ----------
    A hidden map (MAPS[DG_ID]). Each floor spawns a wave gathered from the monsters of every land;
@@ -5059,13 +5091,14 @@ let dgDriver = () => true, dgStay = () => false, dgPartyMul = () => 1, dgClearNe
 const dgHpMul = F => 2 * 2 ** ((F - 1) / 25), dgDmgMul = F => 1.5 * 2 ** ((F - 1) / 40);
 const dgLevel = F => Math.min(130, pl.level + 2 + Math.floor(F / 10));
 const dgStartMax = () => Math.min(DG_MAX, Math.floor((pl.dgBest || 0) / 10) * 10 + 1);
-const dgLands = () => MAPS.filter(m => !m.hidden);
+const dgLands = () => MAPS.filter(m => !m.hidden && !m.town);
 function dgPool(F) {
   const L = dgLands(), mi = Math.min(L.length - 1, Math.floor((F - 1) / DG_MAX * L.length));
   const pick = Math.random() < 0.18 ? L : L.slice(Math.max(0, mi - 1), mi + 1);
   return [...new Set(pick.flatMap(m => m.bands.flatMap(b => b.kinds.map(k => k[0]))))];
 }
 function dgBuff(e) {
+  if (dg.mode === 'rune') return runeBuff(e);
   const F = dg.floor || 1, hm = dgHpMul(F) * (e.boss ? 1.3 : 1) * dgPartyMul();
   e.hp *= hm; e.maxHp = e.hp; e.dmg *= dgDmgMul(F); e.exp = Math.round(e.exp * 1.6);
   e.aggro = 60; e.dg = true; e.speed *= 1 + Math.min(0.25, F * 0.003);
@@ -5083,6 +5116,8 @@ const DG_THEMES = [
     sky: 0x140404, hemi: [0xff9a6a, 0x1a0604, 0.65], key: [0xffb488, 1.2], rim: [0xff4a1a, 1.1], amb: [2.8, 1.0, 0.2], ambMode: 'ember', slam: [2.8, 1.0, 0.2], prop: 'lava' },
   { name: 'วิหารน้ำแข็งดารา', tile: [205, 32, 36], seam: '#4ab0ff', stone: 0x8aa8c8, flame: [0.6, 2.0, 2.8], rune: [0.6, 1.8, 2.8], rune2: [1.6, 2.4, 2.8],
     sky: 0x081428, hemi: [0xd8ecff, 0x203a5a, 0.85], key: [0xe4f2ff, 1.2], rim: [0x6ad0ff, 0.9], amb: [1.8, 2.0, 2.4], ambMode: 'snow', slam: [0.6, 2.0, 2.8], prop: 'ice' },
+  { name: 'วิหารรูนโบราณ', tile: [172, 30, 14], seam: '#30e0c0', stone: 0x1a2a2e, flame: [0.4, 2.6, 2.2], rune: [0.4, 2.2, 2.0], rune2: [2.6, 2.2, 0.8],
+    sky: 0x041014, hemi: [0x9affea, 0x0a2024, 0.8], key: [0xd8fff4, 1.25], rim: [0x30ffd0, 0.9], amb: [0.6, 2.6, 2.2], ambMode: 'rise', slam: [0.6, 2.6, 2.2], prop: 'crystal' },
 ];
 const dgThemeOf = F => Math.min(DG_THEMES.length - 1, Math.floor((Math.max(1, F) - 1) / 20));
 const DG_GROUND = [];
@@ -5166,9 +5201,15 @@ function applyDgTheme(i) {
   dg.theme = i; curZone = null;
 }
 
+function dgNetMode(s) { if (s === 'r50' || s === 'r80') { dg.mode = 'rune'; dg.tier = s === 'r80' ? 80 : 50; } else if (s === 't') dg.mode = 'tower'; }
+const dgThemeNow = () => dg.mode === 'rune' ? RUNE_THEME : dgThemeOf(dg.floor || 1);
+function dgNetFloor(df) {
+  if (dg.mode === 'rune') { df = clamp(df, 1, 3); if (df !== dg.floor) { dg.floor = df; curZone = null; if (dg.theme !== RUNE_THEME) applyDgTheme(RUNE_THEME); toast(`ดันเจี้ยนรูน สเต็ป ${df}/3`, 'เจ้าห้องพาลุยต่อ'); } return; }
+  dg.floor = df; curZone = null; const ti = dgThemeOf(df); if (ti !== dg.theme) { applyDgTheme(ti); toast(`${DG_THEMES[ti].name} · ชั้น ${df}`, 'เจ้าห้องพาลุยต่อ'); }
+}
 function dgEnd() {
   if (!dg.on) return;
-  dg.on = false; dg.phase = ''; bossDefeated = dg.bd;
+  dg.on = false; dg.phase = ''; dg.mode = 'tower'; bossDefeated = dg.bd;
   Object.assign(MAPS[DG_ID], { minion: 'slimeA', rage: 'มันปลดปล่อยพลังอเวจี และโจมตีถี่ขึ้น' });
 }
 function enterDungeon(F) {
@@ -5178,13 +5219,14 @@ function enterDungeon(F) {
   F = clamp(Math.round(num(F, 1)), 1, dgStartMax());
   if (state === 'panel') closePanel();
   if (!dg.on) { dg.ret = pl.map; dg.bd = bossDefeated; }
-  onTravel(DG_ID); dgEnd(); clearWorld(); loadMap(DG_ID); dg.on = true; dg.theme = -1;
+  onTravel(DG_ID); dgEnd(); clearWorld(); loadMap(DG_ID); dg.on = true; dg.mode = 'tower'; dg.theme = -1;
   Object.assign(pl, { x: 0, z: 13, facing: Math.PI, invuln: 2, dashT: 0 });
   camera.position.set(pl.x + camOffset.x, camOffset.y, pl.z + camOffset.z);
   pillarFx(pl.x, pl.z, hdr(1.8, 0.5, 2.8), 1.2, 7, 1.0); SFX.quest();
   netRescan(); startFloor(F); saveGame();
 }
 function startFloor(F) {
+  if (dg.mode === 'rune') return runeStartStep(F);
   dg.floor = F; dg.phase = 'intro'; dg.t = 2.4; curZone = null;
   const bossF = F % 10 === 0, lv = dgLevel(F), ti = dgThemeOf(F), newZone = ti !== dg.theme;
   if (newZone) { applyDgTheme(ti); dg.t = 3.2; pillarFx(0, 0, hdr(...DG_THEMES[ti].rune2), 2.5, 9, 1.2); }
@@ -5200,6 +5242,7 @@ function dgSpawnAt(minD = 6) {
   return [0, -10];
 }
 function dgSpawn() {
+  if (dg.mode === 'rune') return runeSpawn();
   const F = dg.floor, lv = dgLevel(F), pool = dgPool(F);
   if (F % 10 === 0) {
     const kind = dgBossKind(F), home = MAPS.find(m => m.boss === kind) || MAPS[0];
@@ -5218,7 +5261,7 @@ function updateDungeon(dt) {
   bossRespawnT = 0;
   if (dg.phase === 'intro') { dg.t -= dt; if (dg.t <= 0) { dg.phase = 'fight'; dgSpawn(); } }
   else if (dg.phase === 'fight') { if (!enemies.length && !pl.dead) floorClear(); }
-  else if (dg.phase === 'clear') { dg.t -= dt; if (dg.t <= 0) { if (dg.floor >= DG_MAX) exitDungeon('done'); else startFloor(dg.floor + 1); } }
+  else if (dg.phase === 'clear') { dg.t -= dt; if (dg.t <= 0) { if (dg.floor >= (dg.mode === 'rune' ? 3 : DG_MAX)) exitDungeon('done'); else startFloor(dg.floor + 1); } }
 }
 function dgItem(F, r) {
   const it = genItem(pl.level + Math.floor(F / 10), 0);
@@ -5234,6 +5277,7 @@ function floorClear() {
 }
 /* the personal part of a floor clear: every player in the room runs this for themselves */
 function dgRewards(F) {
+  if (dg.mode === 'rune') return runeRewards(F);
   const first = F > (pl.dgBest || 0); if (first) pl.dgBest = F;
   pl.hp = Math.min(S.maxHp, pl.hp + S.maxHp * 0.25); pl.mp = Math.min(S.maxMp, pl.mp + S.maxMp * 0.25);
   const gold = Math.round((20 + pl.level * 4) * (1 + F * 0.08)); pl.gold += gold;
@@ -5262,7 +5306,7 @@ function dgRewards(F) {
 }
 function exitDungeon(why = '') {
   if (!dg.on) return;
-  const F = dg.floor, ret = dg.ret;
+  const F = dg.floor, ret = dg.ret, mode = dg.mode, tier = dg.tier, got = dg.got || [];
   dgEnd();
   if (state === 'panel') closePanel();
   onTravel(MAPS[ret] && !MAPS[ret].hidden ? ret : 0);
@@ -5270,6 +5314,13 @@ function exitDungeon(why = '') {
   Object.assign(pl, { x: 0, z: 3, facing: Math.PI, invuln: 1.5, dashT: 0 });
   camera.position.set(pl.x + camOffset.x, camOffset.y, pl.z + camOffset.z);
   arriveMap(); netRescan(); saveGame();
+  if (mode === 'rune') {
+    const sum = got.length ? `ได้รูน ${got.length} ชิ้น · ผงรูนรวม ${pl.runeDust}` : 'ยังไม่ได้รูน';
+    if (why === 'done') toast(`พิชิตดันเจี้ยนรูน T${tier} ครบ 3 สเต็ป!`, `${sum} · นำรูนไปให้อาจารย์รูนิกในเมืองมรกตสลักลงอุปกรณ์`);
+    else if (why === 'dead') toast(`พ่ายแพ้ที่สเต็ป ${F}`, `${sum} · รูนที่ได้แล้วยังอยู่ครบ`);
+    else toast('ออกจากดันเจี้ยนรูน', sum);
+    return;
+  }
   const best = `ชั้นสูงสุด ${pl.dgBest}/${DG_MAX}`;
   if (why === 'done') toast('พิชิตหอคอยอเวจีครบ 100 ชั้น!', 'คุณคือผู้พิชิตหอคอย · ' + best);
   else if (why === 'dead') toast(`พ่ายแพ้ที่ชั้น ${F}`, `กลับมาที่${MAP.name} ไม่เสียทอง · ${best}`);
@@ -5288,6 +5339,394 @@ function dungeonHTML() {
       : `<div class="dgbtns">${starts.map(f => `<button class="btn${f === top ? ' primary' : ''}" data-act="dgo" data-f="${f}" ${lvOK && !lock ? '' : 'disabled'}>เริ่มชั้น ${f}</button>`).join('')}</div>`}
     ${lock || !lvOK ? `<p class="note">${lock || `ปลดล็อกที่ Lv ${DG_MINLV}`}</p>` : ''}
     <ul class="dgrw">${rw}</ul></section>`;
+}
+
+/* ---------- town of Emerald Haven (เมืองมรกต): a safe, walkable map with NPCs ---------- */
+const TOWN_ID = 7, TOWN_R = 33;
+const NPCS = [
+  { id: 'rune', name: 'อาจารย์รูนิก', role: 'ช่างรูน', cls: 'mage', cos: 'chrono', x: -9.2, z: -3.8, tab: 'rune', say: 'เอาอุปกรณ์กับรูนมาวางบนแท่นได้เลย ข้าจะสลักให้' },
+  { id: 'gate', name: 'เซอร์การ์แลนด์', role: 'ผู้เฝ้าประตูดันเจี้ยน', cls: 'knight', cos: 'paladin', x: 9.5, z: -1.5, tab: 'dungeon', say: 'ประตูนี้พาไปดันเจี้ยนรูนกับหอคอยอเวจี พร้อมหรือยัง?' },
+  { id: 'shop', name: 'ป้าแม้น', role: 'ร้านค้าและตีบวก', cls: 'cleric', cos: null, x: -8.7, z: 6.2, tab: 'shop', say: 'ยาสดใหม่ทุกวันจ้ะ จะตีบวกของก็มาได้นะ' },
+  { id: 'gacha', name: 'แม่มดโชคลาภ', role: 'ตู้สุ่ม', cls: 'mage', cos: 'archrobe', x: 8.7, z: 6.2, tab: 'gacha', say: 'ฮิฮิ วันนี้ดวงเจ้าดีนะ ลองสุ่มสักตู้ไหม?' },
+  { id: 'guide', name: 'ลุงพราน', role: 'แผนที่โลก', cls: 'hunter', cos: 'ranger', x: 3.5, z: 15, tab: 'map', say: 'จะไปแมพไหนบอกลุงมา ทางไหนลุงก็รู้จัก' },
+  { id: 'kid', name: 'เด็กน้อยมิว', role: 'ชาวเมือง', cls: 'assassin', cos: 'ninja', wander: [[-4, 4], [4, 4], [5, -12], [-5, -12]], lines: ['พี่ๆ เคยเห็นมังกรตัวจริงไหม?', 'ได้ยินว่าในดันเจี้ยนรูนมีบอสตัวใหญ่มาก!', 'ถ้าโตขึ้นหนูจะเป็นนินจาเงา!'] },
+  { id: 'priest', name: 'แม่ชีเซเรีย', role: 'ชาวเมือง', cls: 'cleric', cos: 'seraph', wander: [[-5, 9], [5, 9], [6, -1], [-6, -1]], lines: ['ขอให้แสงคุ้มครองเจ้า', 'น้ำพุนี้ศักดิ์สิทธิ์นะ ห้ามเอาเท้าจุ่ม', 'รูนป้องกันเวทช่วยได้มากในแดนลาวา'] },
+  { id: 'guard', name: 'ทหารยามบอร์ก', role: 'ยามเมือง', cls: 'knight', cos: 'berserk', wander: [[16, 2], [31, 2], [16, 2], [2, 16], [2, 31], [2, 16], [-16, 2], [-31, 2], [-16, 2], [-2, -16], [-2, -31], [-2, -16]], lines: ['เมืองนี้ปลอดภัย ไม่มีมอนสเตอร์เข้ามาได้', 'ช่วงนี้แมงป่องทะเลทรายดุมาก ระวังด้วย', 'อย่าลืมใส่รูนก่อนออกไปล่านะ'] },
+];
+const TOWN = { npcs: [], built: false, near: null, greet: null };
+function townGroundMat() {
+  if (GROUND.town) return GROUND.town;
+  const tex = canvasTex(512, 512, (c, w, h) => {
+    c.fillStyle = '#5a5246'; c.fillRect(0, 0, w, h);
+    let sd = 77; const R = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    const n = 8, cw = w / n;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x = i * cw + (j % 2 ? cw / 2 : 0) + (R() - .5) * 6, y = j * cw + (R() - .5) * 6, l = 52 + R() * 16;
+      c.fillStyle = `hsl(${32 + R() * 14},${12 + R() * 10}%,${l}%)`;
+      c.beginPath(); c.ellipse(x + cw / 2, y + cw / 2, cw * 0.44, cw * 0.4, R(), 0, TAU); c.fill();
+      c.fillStyle = `rgba(255,255,255,${0.06 + R() * 0.06})`; c.beginPath(); c.ellipse(x + cw / 2 - 6, y + cw / 2 - 8, cw * 0.22, cw * 0.14, 0, 0, TAU); c.fill();
+      if (x + cw > w) { c.fillStyle = `hsl(${32 + R() * 14},15%,${l}%)`; c.beginPath(); c.ellipse(x + cw / 2 - w, y + cw / 2, cw * 0.44, cw * 0.4, 0, 0, TAU); c.fill(); }
+    }
+    for (let k = 0; k < 140; k++) { c.fillStyle = `rgba(70,120,50,${0.25 + R() * 0.3})`; c.beginPath(); c.arc(R() * w, R() * h, 1 + R() * 2.5, 0, TAU); c.fill(); }
+  }, 22, 22);
+  return GROUND.town = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 });
+}
+function townHouse(G, x, z, ry, s, wall, roof) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; g.scale.setScalar(s); G.group.add(g);
+  const W = 1.9, H = 2.1, R = 1.25, D = 3.0;
+  const sh = new THREE.Shape(); sh.moveTo(-W, 0); sh.lineTo(W, 0); sh.lineTo(W, H); sh.lineTo(0, H + R); sh.lineTo(-W, H); sh.lineTo(-W, 0);
+  const walls = extrude(sh, wall, D, 0.05, 2); g.add(walls);
+  const beamM = TOWN.beam;
+  [-1, 1].forEach(k => { const b = mesh(new THREE.CylinderGeometry(0.09, 0.09, H, 8), beamM); b.position.set(k * (W - 0.02), H / 2, D / 2 + 0.03); g.add(b); const b2 = b.clone(); b2.position.z = -D / 2 - 0.03; g.add(b2); });
+  const bh = mesh(new THREE.CylinderGeometry(0.08, 0.08, W * 2, 8), beamM); bh.rotation.z = Math.PI / 2; bh.position.set(0, H, D / 2 + 0.03); g.add(bh);
+  const rs = new THREE.Shape(); rs.moveTo(-W - 0.45, H - 0.25); rs.lineTo(0, H + R + 0.3); rs.lineTo(W + 0.45, H - 0.25); rs.lineTo(W + 0.25, H - 0.42); rs.lineTo(0, H + R + 0.05); rs.lineTo(-W - 0.25, H - 0.42); rs.lineTo(-W - 0.45, H - 0.25);
+  const rf = extrude(rs, roof, D + 0.7, 0.06, 2); g.add(rf);
+  const ds = new THREE.Shape(); ds.moveTo(-0.45, 0); ds.lineTo(0.45, 0); ds.lineTo(0.45, 1.05); ds.absarc(0, 1.05, 0.45, 0, Math.PI, false); ds.lineTo(-0.45, 0);
+  const door = extrude(ds, TOWN.door, 0.08, 0.02, 2); door.position.z = D / 2 + 0.05; g.add(door);
+  const knob = mesh(new THREE.SphereGeometry(0.05, 8, 6), matGold, false); knob.position.set(0.28, 0.75, D / 2 + 0.11); g.add(knob);
+  [-1, 1].forEach(k => {
+    const win = mesh(new THREE.PlaneGeometry(0.62, 0.62), TOWN.win, false); win.position.set(k * 1.15, 1.35, D / 2 + 0.04); g.add(win);
+    const fr = torus(0.34, 0.04, beamM, TAU); fr.scale.set(1, 1, 0.5); fr.position.copy(win.position); g.add(fr);
+    const sw = mesh(new THREE.PlaneGeometry(0.62, 0.62), TOWN.win, false); sw.position.set(k * (W + 0.03), 1.35, 0); sw.rotation.y = k * Math.PI / 2; g.add(sw);
+  });
+  const ch = lathe([[0, 0], [0.24, 0], [0.24, 0.9], [0.3, 0.95], [0.3, 1.05], [0, 1.05]], TOWN.stone, { segs: 12, n: 8 }); ch.position.set(W * 0.55, H + 0.35, -0.6); g.add(ch);
+  G.obs.push({ x, z, r: 2.35 * s });
+  G.smoke.push({ x: x + Math.cos(-ry) * W * 0.55 * s + Math.sin(ry) * 0.6 * s, y: (H + 1.5) * s, z: z - Math.sin(-ry) * W * 0.55 * s + Math.cos(ry) * 0.6 * s });
+}
+function townStall(G, x, z, ry, canopyTex) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; G.group.add(g);
+  const cs = new THREE.Shape(); cs.moveTo(-1.3, -0.45); cs.lineTo(1.3, -0.45); cs.lineTo(1.3, 0.45); cs.lineTo(-1.3, 0.45); cs.lineTo(-1.3, -0.45);
+  const counter = extrude(cs, TOWN.wood, 0.9, 0.05, 2); counter.rotation.x = -Math.PI / 2; counter.position.set(0, 0.45, 0.9); g.add(counter);
+  [[-1.3, 1.3], [1.3, 1.3], [-1.3, -0.9], [1.3, -0.9]].forEach(([px, pz]) => { const p = mesh(new THREE.CylinderGeometry(0.06, 0.07, 2.4, 8), TOWN.beam); p.position.set(px, 1.2, pz); g.add(p); });
+  const cp = new THREE.Shape(); cp.moveTo(-1.55, 0); for (let i = 0; i <= 6; i++) { const xx = -1.55 + i * (3.1 / 6); cp.quadraticCurveTo(xx - 0.26, -0.22, xx, 0); } cp.lineTo(1.55, 2.6); cp.lineTo(-1.55, 2.6); cp.lineTo(-1.55, 0);
+  const cm = new THREE.MeshStandardMaterial({ map: canopyTex, roughness: 0.8, side: THREE.DoubleSide });
+  const can = extrude(cp, cm, 0.03, 0.01, 1); can.rotation.x = -Math.PI / 2 + 0.28; can.position.set(0, 2.35, 1.4); g.add(can);
+  G.obs.push({ x: x + Math.sin(ry) * 0.9, z: z + Math.cos(ry) * 0.9, r: 1.35 });
+  return g;
+}
+const stripeCanopy = (a, b) => canvasTex(128, 128, (c, w, h) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? b : a; c.fillRect(i * w / 8, 0, w / 8, h); } }, 1, 1);
+function decoTown(G) {
+  townGroundMat(); G.smoke = [];
+  TOWN.beam = new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 0.85 });
+  TOWN.door = new THREE.MeshStandardMaterial({ color: 0x6a4024, roughness: 0.7 });
+  TOWN.wood = new THREE.MeshStandardMaterial({ color: 0x8a5a32, roughness: 0.8 });
+  TOWN.stone = new THREE.MeshStandardMaterial({ color: 0x8a8478, roughness: 0.9 });
+  TOWN.win = registerGlow(new THREE.MeshStandardMaterial({ color: 0x2a1a08, emissive: 0xffb050, emissiveIntensity: 1.6, roughness: 0.4 }), 1.6);
+  const walls = [0xf0e2c4, 0xe8d4b0, 0xf4ead8, 0xdcc8a8].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.92 }));
+  const roofs = [0xb0402a, 0x2a5aa0, 0x3a8a4a, 0x8a3a8a, 0xc07a20].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 }));
+  // plaza and roads
+  const plaza = new THREE.Mesh(new THREE.CircleGeometry(12.5, 64), new THREE.MeshStandardMaterial({ color: 0xd8ccb4, map: GROUND.town.map, roughness: 0.9, transparent: true, opacity: 0.55, depthWrite: false }));
+  flatOn(plaza, 0, 0, 0.012); plaza.receiveShadow = true; G.group.add(plaza);
+  const ringM = new THREE.MeshStandardMaterial({ color: 0x6a5a44, roughness: 0.9 });
+  const pr = mesh(new THREE.RingGeometry(12.3, 12.9, 64), ringM, false); flatOn(pr, 0, 0, 0.016); G.group.add(pr);
+  for (let i = 0; i < 4; i++) { const rd = mesh(new THREE.PlaneGeometry(4, 22), new THREE.MeshStandardMaterial({ color: 0xc8b898, map: GROUND.town.map, roughness: 0.9, transparent: true, opacity: 0.5, depthWrite: false }), false); rd.rotation.x = -Math.PI / 2; rd.rotation.z = i * Math.PI / 2; rd.position.set(Math.sin(i * Math.PI / 2) * 23, 0.011, Math.cos(i * Math.PI / 2) * 23); G.group.add(rd); }
+  // fountain
+  const fz = -6.5, water = waterMat(0x4ab8e8, 0x0a3a6a);
+  const basin = lathe([[0, 0.05], [2.4, 0.05], [2.55, 0.15], [2.55, 0.75], [2.3, 0.8], [2.2, 0.55], [0, 0.55]], TOWN.stone, { segs: 48, n: 14 }); basin.position.set(0, 0, fz); G.group.add(basin);
+  const wd = mesh(new THREE.CircleGeometry(2.2, 40), water, false); flatOn(wd, 0, fz, 0.62); G.group.add(wd);
+  const col = lathe([[0.5, 0], [0.32, 0.3], [0.24, 1.5], [0.32, 1.65], [1.1, 1.75], [1.15, 1.9], [0.9, 2.0], [0.2, 2.1], [0.16, 2.6], [0.28, 2.75], [0, 2.95]], TOWN.stone, { segs: 32, n: 22 }); col.position.set(0, 0.5, fz); G.group.add(col);
+  const tw = mesh(new THREE.CircleGeometry(0.95, 28), water, false); flatOn(tw, 0, fz, 2.42); G.group.add(tw);
+  const gem = mesh(new THREE.OctahedronGeometry(0.28, 0), new THREE.MeshBasicMaterial({ color: hdr(0.5, 2.6, 1.6) }), false); gem.position.set(0, 3.75, fz); G.group.add(gem);
+  G.obs.push({ x: 0, z: fz, r: 2.7 });
+  // houses around the plaza, leaving the four roads clear
+  let hi = 0;
+  for (const [a, r] of [[0.45, 19], [1.1, 20], [2.0, 19], [2.6, 21], [3.55, 19], [4.2, 20], [5.0, 19.5], [5.75, 20.5], [0.75, 27], [2.35, 27.5], [3.9, 27], [5.4, 27.5]]) {
+    const x = Math.sin(a) * r, z = Math.cos(a) * r;
+    townHouse(G, x, z, Math.atan2(-x, -z), 1.15 + (hi % 3) * 0.12, walls[hi % walls.length], roofs[hi % roofs.length]); hi++;
+  }
+  // market stalls for the service NPCs
+  townStall(G, -9.2, -3.6, 0, stripeCanopy('#5a2ab0', '#e8d8ff'));
+  townStall(G, -8.7, 6.4, 0, stripeCanopy('#c02a2a', '#fff0d8'));
+  townStall(G, 8.7, 6.4, 0, stripeCanopy('#2a6ad0', '#fff0d8'));
+  // dungeon gate: a stone arch with a swirling portal
+  const arch = new THREE.Group(); arch.position.set(12.5, 0, -2.5); arch.rotation.y = -Math.PI / 2; G.group.add(arch);
+  [-1, 1].forEach(k => { const p = lathe([[0, 0], [0.55, 0], [0.5, 0.2], [0.4, 3.0], [0.5, 3.15], [0, 3.2]], TOWN.stone, { segs: 14, n: 10 }); p.position.x = k * 1.6; arch.add(p); });
+  const top = torus(1.6, 0.32, TOWN.stone, Math.PI); top.position.y = 3.0; arch.add(top);
+  const portalM = new THREE.MeshBasicMaterial({ map: runeTex, color: hdr(0.6, 2.4, 2.2), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const portal = mesh(new THREE.CircleGeometry(1.45, 40), portalM, false); portal.position.y = 2.2; arch.add(portal);
+  const rim = mesh(new THREE.TorusGeometry(1.45, 0.06, 8, 48), new THREE.MeshBasicMaterial({ color: hdr(0.8, 2.8, 2.4) }), false); rim.position.y = 2.2; arch.add(rim);
+  G.obs.push({ x: 12.5, z: -4.1, r: 0.7 }, { x: 12.5, z: -0.9, r: 0.7 });
+  // lamp posts along the roads
+  const lampM = registerGlow(new THREE.MeshStandardMaterial({ color: 0x3a2a10, emissive: 0xffc060, emissiveIntensity: 2.2 }), 2.2);
+  for (let i = 0; i < 4; i++) for (const d of [15, 24, 31]) for (const s of [-1, 1]) {
+    const a = i * Math.PI / 2, x = Math.sin(a) * d + Math.cos(a) * s * 2.8, z = Math.cos(a) * d - Math.sin(a) * s * 2.8;
+    const p = lathe([[0, 0], [0.16, 0], [0.12, 0.15], [0.06, 0.3], [0.05, 2.5], [0.1, 2.6], [0, 2.62]], TOWN.beam, { segs: 10, n: 8 }); p.position.set(x, 0, z); G.group.add(p);
+    const l = mesh(new THREE.SphereGeometry(0.16, 12, 8), lampM, false); l.position.set(x, 2.78, z); G.group.add(l);
+    G.obs.push({ x, z, r: 0.25 });
+  }
+  // town wall with four gates, plus gate towers
+  for (let i = 0; i < 4; i++) {
+    const gap = 0.16, w = new THREE.Mesh(new THREE.LatheGeometry(spline([[35.4, 0], [35.4, 2.6], [35.2, 2.75], [35.2, 3.1], [37.2, 3.1], [37.2, 2.75], [37, 2.6], [37, 0]], 10), 40, i * Math.PI / 2 + Math.PI / 4 - Math.PI / 4 + gap, Math.PI / 2 - gap * 2), TOWN.stone);
+    w.castShadow = true; w.receiveShadow = true; G.group.add(w);
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = Math.floor(i / 2) * Math.PI / 2 + (i % 2 ? 0.16 : -0.16), x = Math.sin(a) * 36.2, z = Math.cos(a) * 36.2;
+    const t = lathe([[0, 0], [1.25, 0], [1.2, 4.2], [1.4, 4.3], [1.4, 4.6], [0, 4.6]], TOWN.stone, { segs: 18, n: 10 }); t.position.set(x, 0, z); G.group.add(t);
+    const c = lathe([[0, 0], [1.6, 0], [0, 2.2]], roofs[i % 2 ? 0 : 1], { segs: 18, n: 6 }); c.position.set(x, 4.6, z); G.group.add(c);
+  }
+  // trees and flower beds
+  const trunkGeo = TRUNK_GEO(), crownGeo = new THREE.LatheGeometry(spline([[0, 0.8], [1.0, 1.0], [1.1, 1.6], [0.7, 2.3], [0, 2.8]], 24), 16);
+  const trunks = inst(trunkGeo, new THREE.MeshStandardMaterial({ color: 0x4a3222, roughness: 0.9 }), 40), crowns = inst(crownGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }), 40);
+  for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + 0.12, r = 31 + (i % 3) * 0.9; if (Math.abs(((a + Math.PI / 4) % (Math.PI / 2)) - Math.PI / 4) < 0.12) continue; const x = Math.sin(a) * r, z = Math.cos(a) * r, s = 1 + (i % 4) * 0.12; put(trunks, x, 0, z, s); _c.setHSL(0.27 + (i % 5) * 0.02, 0.55, 0.32 + (i % 3) * 0.05); put(crowns, x, 0, z, s, s, undefined, _c); G.obs.push({ x, z, r: 0.7 }); }
+  G.group.add(trunks, crowns);
+  const flowers = inst(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }), 120, false);
+  const fc = [0xff6a8a, 0xffd04a, 0xffffff, 0xb070ff, 0xff8a3a];
+  for (let i = 0; i < 120; i++) { const a = i / 120 * TAU, r = 11.4 + (i % 3) * 0.35; if (Math.abs(((a + Math.PI / 4) % (Math.PI / 2)) - Math.PI / 4) < 0.2) continue; _c.setHex(fc[i % fc.length]); put(flowers, Math.sin(a) * r, 0.12, Math.cos(a) * r, 1, 1, 0, _c); }
+  G.group.add(flowers);
+  // banners with the emerald crest
+  const crest = canvasTex(64, 128, (c, w, h) => { c.fillStyle = '#1a6a44'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd860'; c.fillRect(0, 0, w, 8); c.beginPath(); c.moveTo(0, h); c.lineTo(w / 2, h - 18); c.lineTo(w, h); c.fillStyle = '#120f1a'; c.fill(); c.fillStyle = '#7dffb8'; c.beginPath(); c.moveTo(32, 30); c.lineTo(48, 56); c.lineTo(32, 82); c.lineTo(16, 56); c.closePath(); c.fill(); }, 1, 1);
+  G.flags = [];
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, x = Math.sin(a) * 13.6, z = Math.cos(a) * 13.6; const p = mesh(new THREE.CylinderGeometry(0.06, 0.07, 4.2, 8), TOWN.beam); p.position.set(x, 2.1, z); G.group.add(p); const f = mesh(new THREE.PlaneGeometry(0.8, 1.6, 4, 1), new THREE.MeshStandardMaterial({ map: crest, side: THREE.DoubleSide, roughness: 0.8 })); f.position.set(x + 0.42, 3.2, z); G.group.add(f); G.flags.push(f); G.obs.push({ x, z, r: 0.25 }); }
+  // NPCs
+  TOWN.npcs = NPCS.map(d => {
+    const ch = buildCharacter(d.cls, d.cos && COSTUMES[d.cos] ? d.cos : null); ch.isNpc = true;
+    const st = { mv: 0, walk: 0, attackAnim: 0, alt: false, dead: false, deadT: 0, spin: 0, spinA: 0, hurtT: 0, facing: 0, x: d.x ?? d.wander[0][0], z: d.z ?? d.wander[0][1], cls: d.cls };
+    st.facing = Math.atan2(-st.x, -st.z);
+    ch.root.position.set(st.x, 0, st.z); G.group.add(ch.root);
+    const plate = makePlate(); plate.nm.textContent = d.name; plate.sub.textContent = d.role; plate.trk.hidden = true; plate.el.classList.add('npcplate');
+    if (d.tab) { const mk = document.createElement('div'); mk.className = 'npcmark'; mk.textContent = '!'; plate.el.prepend(mk); }
+    return { d, ch, st, plate, wp: 0, wait: 0, bubT: 0, sayT: 4 + Math.random() * 6 };
+  });
+  G.npcOff = () => TOWN.npcs.forEach(n => { n.plate.el.hidden = true; });
+  G.tick = (dt, t) => {
+    gem.rotation.y = t * 0.8; gem.position.y = 3.75 + Math.sin(t * 1.6) * 0.12; portal.rotation.z = t * 0.9;
+    if (Math.random() < 0.6) burst(rnd(-0.3, 0.3), 2.9, fz + rnd(-0.3, 0.3), hdr(0.9, 1.8, 2.6), 1, 1.2, 0.9, 2.4);
+    if (Math.random() < 0.08) { const s = G.smoke[Math.floor(Math.random() * G.smoke.length)]; burst(s.x, s.y, s.z, hdr(0.35, 0.35, 0.38), 1, 0.25, 2.2, -0.35); }
+    if (Math.random() < 0.15) burst(12.5 + rnd(-0.2, 0.2), 2.2 + rnd(-1, 1), -2.5 + rnd(-1, 1), hdr(0.6, 2.6, 2.2), 1, 0.5, 0.8, -0.6);
+    for (const f of G.flags) f.rotation.y = Math.sin(t * 1.7 + f.position.x) * 0.25;
+    townNpcs(dt, t);
+  };
+}
+function townNpcs(dt, t) {
+  let near = null, nd = 3.2;
+  for (const n of TOWN.npcs) {
+    const st = n.st, d = n.d;
+    if (d.wander) {
+      if (n.wait > 0) { n.wait -= dt; st.mv = Math.max(0, st.mv - dt * 4); }
+      else {
+        const [tx, tz] = d.wander[n.wp], dx = tx - st.x, dz = tz - st.z, L = Math.hypot(dx, dz);
+        if (L < 0.4) { n.wp = (n.wp + 1) % d.wander.length; n.wait = 1.5 + Math.random() * 3; }
+        else { const sp = d.id === 'kid' ? 2.4 : 1.6; st.x += dx / L * sp * dt; st.z += dz / L * sp * dt; st.mv = Math.min(0.6, st.mv + dt * 3); st.facing = lerpAngle(st.facing, Math.atan2(dx, dz), Math.min(1, dt * 6)); }
+      }
+    }
+    const pd = Math.hypot(pl.x - st.x, pl.z - st.z);
+    if (pd < 4 && !d.wander) st.facing = lerpAngle(st.facing, Math.atan2(pl.x - st.x, pl.z - st.z), Math.min(1, dt * 4));
+    if (pd < 3.2 && n.wait > 0 && d.wander) st.facing = lerpAngle(st.facing, Math.atan2(pl.x - st.x, pl.z - st.z), Math.min(1, dt * 4));
+    if (pd < nd) { nd = pd; near = n; }
+    n.ch.root.position.set(st.x, 0, st.z); n.ch.root.rotation.y = st.facing;
+    animateChar(dt, t, n.ch, st);
+    // idle chatter bubbles
+    n.sayT -= dt;
+    if (n.sayT <= 0) { n.sayT = 9 + Math.random() * 10; if (pd < 14) { const ls = d.lines || [d.say]; npcBubble(n, ls[Math.floor(Math.random() * ls.length)]); } }
+    if (n.bubT > 0) { n.bubT -= dt; if (n.bubT <= 0) n.plate.bub.hidden = true; }
+    const [sx, sy, vis] = toScreen(st.x, 1.95, st.z), P = n.plate;
+    if (!vis || pd > 26 || state === 'menu') { P.el.hidden = true; continue; }
+    P.el.hidden = false; P.el.style.transform = `translate(${sx - 60}px,${sy}px) translateY(-100%)`;
+  }
+  TOWN.near = near; refreshTalkBtn();
+}
+function npcBubble(n, text) { n.plate.bub.textContent = text; n.plate.bub.hidden = false; n.bubT = 4; }
+function nearNpc(id) { if (!MAP.town) return false; const n = TOWN.npcs.find(x => x.d.id === id); return !!n && Math.hypot(pl.x - n.st.x, pl.z - n.st.z) < 3.4; }
+function refreshTalkBtn() {
+  const b = document.getElementById('npcTalk'); if (!b) return;
+  const n = MAP.town && state === 'play' ? TOWN.near : null;
+  if (!n) { if (!b.hidden) b.hidden = true; return; }
+  const txt = `คุยกับ${n.d.name}`;
+  if (b.hidden || b.dataset.id !== n.d.id) { b.hidden = false; b.dataset.id = n.d.id; b.querySelector('span').textContent = txt; }
+}
+function npcTalk() {
+  const n = MAP.town ? TOWN.near : null; if (!n || state !== 'play') return;
+  SFX.pickup && SFX.pickup();
+  if (!n.d.tab) { const ls = n.d.lines; npcBubble(n, ls[Math.floor(Math.random() * ls.length)]); return; }
+  npcBubble(n, n.d.say); TOWN.greet = n.d;
+  openPanel(n.d.tab === 'dungeon' ? 'map' : n.d.tab);
+}
+const npcSayHTML = () => { const d = TOWN.greet; return d && MAP.town ? `<div class="npcsay"><b>${esc(d.name)}</b><span>${esc(d.say)}</span></div>` : ''; };
+
+/* ---------- runes ---------- */
+const RUNE_KIND = {
+  atk: { n: 'รูนโจมตี', s: 'ATK', b: 0.04, c: '#ff7a5a' },
+  matk: { n: 'รูนเวทมนตร์', s: 'MATK', b: 0.04, c: '#c07aff' },
+  def: { n: 'รูนป้องกัน', s: 'DEF', b: 0.03, c: '#ffd25a' },
+  mdef: { n: 'รูนป้องกันเวท', s: 'MDEF', b: 0.03, c: '#5ac8ff' },
+  hp: { n: 'รูนพลังชีวิต', s: 'HP', b: 0.05, c: '#ff5a8a' },
+  crit: { n: 'รูนคริติคอล', s: 'CRIT', b: 0.012, c: '#ffa63a' },
+  cdmg: { n: 'รูนคริดาเมจ', s: 'CRIT DMG', b: 0.08, c: '#ff4a4a' },
+  aspd: { n: 'รูนความเร็วโจมตี', s: 'ASPD', b: 0.03, c: '#7dffb8' },
+  hit: { n: 'รูนแม่นยำ', s: 'HIT', b: 0.03, c: '#d8f06a' },
+  eva: { n: 'รูนหลบหลีก', s: 'EVA', b: 0.012, c: '#a8e8ff' },
+};
+const RUNE_MAX = 80, RUNE_STEP_MUL = [1, 1.35, 1.8], RUNE_R_MUL = [1, 1, 1.15, 1.3, 1.5];
+const runeTierMul = t => t >= 80 ? 1.8 : 1;
+const RDG = {
+  50: { lv: 55, minLv: 50, lands: [2, 3], bosses: ['tigerKing', 'scorpionQueen', 'fireDragon'] },
+  80: { lv: 85, minLv: 80, lands: [4, 5], bosses: ['frostGiant', 'fireDragon', 'pharaoh'] },
+};
+const RDG_HP = [2.2, 3.6, 5.6], RDG_DMG = [1.4, 1.85, 2.4], RDG_N = [8, 10, 12], RUNE_THEME = 5;
+let runeSeq = 1;
+function genRune(tier, step, kind) {
+  const k = RUNE_KIND[kind] ? kind : Object.keys(RUNE_KIND)[Math.floor(Math.random() * 10)];
+  let r = step + (Math.random() < 0.2 ? 1 : 0); if (tier >= 80 && step === 3 && Math.random() < 0.06) r = 4; r = clamp(r, 1, 4);
+  const v = +(RUNE_KIND[k].b * runeTierMul(tier) * RUNE_STEP_MUL[step - 1] * RUNE_R_MUL[r] * rnd(0.9, 1.1)).toFixed(4);
+  return { id: 'r' + Date.now().toString(36) + (runeSeq++), k, t: tier >= 80 ? 80 : 50, s: step, r, v };
+}
+const runeVal = ru => (ru.k === 'crit' || ru.k === 'eva') ? `+${(ru.v * 100).toFixed(1)}%` : `+${(ru.v * 100).toFixed(1)}%`;
+const runeLabel = ru => `${RUNE_KIND[ru.k].s} ${runeVal(ru)}`;
+function runeOk(ru) {
+  return ru && typeof ru === 'object' && RUNE_KIND[ru.k] && (ru.t === 50 || ru.t === 80) && [1, 2, 3].includes(ru.s) && [1, 2, 3, 4].includes(ru.r) && Number.isFinite(ru.v) && ru.v > 0 && ru.v < 1 && typeof ru.id === 'string';
+}
+const cleanRune = ru => runeOk(ru) ? { id: ru.id.slice(0, 24), k: ru.k, t: ru.t, s: ru.s, r: ru.r, v: Math.min(ru.v, RUNE_KIND[ru.k].b * 1.8 * 1.8 * 1.5 * 1.1 + 1e-4) } : null;
+function sanitizeItemRunes(it) {
+  if (!it || !Array.isArray(it.runes)) { if (it) delete it.runes; return it; }
+  it.runes = [0, 1, 2].map(i => cleanRune(it.runes[i]));
+  if (!it.runes.some(Boolean)) delete it.runes;
+  return it;
+}
+function runeBonus() {
+  const b = Object.fromEntries(Object.keys(RUNE_KIND).map(k => [k, 0]));
+  for (const s of SLOTS) { const it = pl.eq[s]; if (!it || !it.runes) continue; for (const ru of it.runes) if (ru && RUNE_KIND[ru.k]) b[ru.k] += ru.v; }
+  b.def = Math.min(0.5, b.def); b.mdef = Math.min(0.5, b.mdef); b.aspd = Math.min(0.8, b.aspd);
+  return b;
+}
+const runeDots = it => it.runes && it.runes.some(Boolean) ? ` · รูน ${it.runes.map(r => r ? '◆' : '◇').join('')}` : '';
+const runeCost = ru => Math.round((ru.t >= 80 ? 900 : 400) * (1 + (ru.s - 1) * 0.5));
+const runeDustCost = t => t >= 80 ? 60 : 30;
+const allGear = () => [...SLOTS.map(s => pl.eq[s]).filter(Boolean), ...pl.bag];
+const RN = { item: null, rune: null, slot: 0, kind: 'atk', tier: 50, bag: false, msg: null };
+function runeChip(ru, sel, act = 'rnRune') {
+  const K = RUNE_KIND[ru.k];
+  return `<button class="rchip r${ru.r}${sel ? ' sel' : ''}" style="--rk:${K.c}" data-act="${act}" data-id="${ru.id}"><i></i><b>${K.s} ${runeVal(ru)}</b><small>T${ru.t} · สเต็ป ${ru.s} · ${RAR.name[ru.r]}</small></button>`;
+}
+function runeHTML() {
+  const here = nearNpc('rune');
+  const it = allGear().find(x => x.id === RN.item) || null, ru = pl.runes.find(x => x.id === RN.rune) || null;
+  const sk = it ? (it.runes || [null, null, null]) : [null, null, null];
+  if (it && RN.slot > 2) RN.slot = 0;
+  const target = sk[RN.slot];
+  const gear = [...SLOTS.map(s => pl.eq[s]).filter(Boolean), ...(RN.bag ? [...pl.bag].sort((a, b) => b.r - a.r || b.lvl - a.lvl) : [])];
+  const cost = ru ? runeCost(ru) : 0, canIns = here && it && ru && pl.gold >= cost;
+  const rb = runeBonus(), tot = Object.entries(rb).filter(([, v]) => v > 0).map(([k, v]) => `<span style="color:${RUNE_KIND[k].c}">${RUNE_KIND[k].s} +${(v * 100).toFixed(1)}%</span>`).join(' · ');
+  const msg = RN.msg ? `<p class="note ${RN.msg.bad ? 'bad' : 'ok'}">${esc(RN.msg.t)}</p>` : '';
+  return `${npcSayHTML()}
+  <section class="sec"><h3>แท่นสลักรูน<span>${here ? 'อยู่กับช่างรูน' : 'ต้องคุยกับช่างรูนในเมือง'}</span></h3>
+    ${here ? '' : '<p class="note">ดูรูนและช่องรูนได้ทุกที่ แต่การใส่ ถอด สร้าง และย่อยรูน ต้องทำที่อาจารย์รูนิกในเมืองมรกต (แผนที่ › เมืองมรกต)</p>'}
+    <div class="rbench">
+      <div class="rbox${it ? ' full' : ''}"><small>อุปกรณ์</small>${it ? `<b style="color:${RAR.css[it.r]}">${itemName(it)}</b><span>${SLOT_NAME[it.slot]} · Lv ${it.lvl}</span>` : '<span>แตะเลือกอุปกรณ์ด้านล่าง</span>'}</div>
+      <div class="rplus">+</div>
+      <div class="rbox${ru ? ' full' : ''}" ${ru ? `style="--rk:${RUNE_KIND[ru.k].c}"` : ''}><small>รูน</small>${ru ? `<b style="color:${RUNE_KIND[ru.k].c}">${RUNE_KIND[ru.k].n}</b><span>${runeLabel(ru)} · T${ru.t}</span>` : '<span>แตะเลือกรูนด้านล่าง</span>'}</div>
+    </div>
+    <div class="rsock">${[0, 1, 2].map(i => { const s = sk[i]; return `<button class="rslot${RN.slot === i ? ' on' : ''}${s ? ' has' : ''}" ${s ? `style="--rk:${RUNE_KIND[s.k].c}"` : ''} data-act="rnSlot" data-i="${i}" ${it ? '' : 'disabled'}><em>ช่อง ${i + 1}</em>${s ? `<b>${runeLabel(s)}</b>` : '<b>ว่าง</b>'}</button>`; }).join('')}</div>
+    <div class="row2"><button class="btn primary" data-act="rnIns" ${canIns ? '' : 'disabled'}>ใส่รูน${ru ? ` · ${cost} ทอง` : ''}</button>
+      <button class="mini" data-act="rnRem" ${here && it && target && pl.runes.length < RUNE_MAX ? '' : 'disabled'}>ถอดรูนช่องนี้${target ? ` · ${Math.round(runeCost(target) / 2)} ทอง` : ''}</button></div>
+    ${target && ru ? '<p class="note">ช่องที่เลือกมีรูนอยู่แล้ว ใส่ทับแล้วรูนเดิมจะกลับเข้ากระเป๋ารูน</p>' : ''}${msg}
+    <p class="note">รวมพลังรูนที่สวมอยู่: ${tot || 'ยังไม่มี'}</p></section>
+  <section class="sec"><h3>เลือกอุปกรณ์<span>${RN.bag ? 'สวมอยู่ + กระเป๋า' : 'ที่สวมอยู่'}</span></h3>
+    <div class="row2"><button class="mini" data-act="rnBag">${RN.bag ? 'ซ่อนของในกระเป๋า' : 'แสดงของในกระเป๋าด้วย'}</button></div>
+    <div class="items">${gear.map(g => `<button class="item r${g.r}${RN.item === g.id ? ' sel' : ''}" data-act="rnItem" data-id="${g.id}"><b>${itemName(g)}</b><small>${SLOT_NAME[g.slot]} · Lv ${g.lvl}${SLOTS.some(s => pl.eq[s] === g) ? ' · สวมอยู่' : ''}</small><span>${(g.runes || [null, null, null]).map(r => r ? `<i class="rdot" style="--rk:${RUNE_KIND[r.k].c}"></i>` : '<i class="rdot"></i>').join('')}</span></button>`).join('') || '<p class="note">ยังไม่มีอุปกรณ์</p>'}</div></section>
+  <section class="sec"><h3>กระเป๋ารูน<span>${pl.runes.length} / ${RUNE_MAX} · ผงรูน ${pl.runeDust}</span></h3>
+    ${pl.runes.length ? `<div class="rchips">${[...pl.runes].sort((a, b) => b.t - a.t || b.r - a.r || b.v / RUNE_KIND[b.k].b - a.v / RUNE_KIND[a.k].b).map(x => runeChip(x, x.id === RN.rune)).join('')}</div>` : '<p class="note">ยังไม่มีรูน ลงดันเจี้ยนรูนได้ที่ผู้เฝ้าประตูในเมือง (Lv 50 ขึ้นไป)</p>'}
+    <div class="row2"><button class="mini" data-act="rnSalv" ${here && ru ? '' : 'disabled'}>ย่อยรูนที่เลือก${ru ? ` · +${ru.t >= 80 ? 12 * ru.s : 6 * ru.s} ผงรูน` : ''}</button></div></section>
+  <section class="sec"><h3>สร้างรูน<span>ใช้ผงรูน</span></h3>
+    <p class="note">เลือกชนิดรูนตามค่าสถานะที่อยากได้ ความแรงสุ่มตามระดับ (สเต็ป 1–3)</p>
+    <div class="rkinds">${Object.entries(RUNE_KIND).map(([k, K]) => `<button class="rkind${RN.kind === k ? ' on' : ''}" style="--rk:${K.c}" data-act="rnKind" data-k="${k}">${K.s}<small>${K.n}</small></button>`).join('')}</div>
+    <div class="row2"><button class="mini${RN.tier === 50 ? ' gold' : ''}" data-act="rnTier" data-t="50">รูน T50 · ${runeDustCost(50)} ผง</button><button class="mini${RN.tier === 80 ? ' gold' : ''}" data-act="rnTier" data-t="80" ${pl.level >= 80 ? '' : 'disabled title="ต้องการ Lv 80"'}>รูน T80 · ${runeDustCost(80)} ผง</button>
+      <button class="btn primary" data-act="rnCraft" ${here && pl.runeDust >= runeDustCost(RN.tier) && pl.runes.length < RUNE_MAX && (RN.tier < 80 || pl.level >= 80) ? '' : 'disabled'}>สร้าง${RUNE_KIND[RN.kind].n}</button></div></section>`;
+}
+function runeAct(a, b) {
+  const here = nearNpc('rune'); RN.msg = null;
+  if (a === 'rnItem') { RN.item = b.dataset.id; const it = allGear().find(x => x.id === RN.item); if (it) { const sk = it.runes || []; const e = [0, 1, 2].find(i => !sk[i]); RN.slot = e ?? 0; } }
+  else if (a === 'rnRune') RN.rune = RN.rune === b.dataset.id ? null : b.dataset.id;
+  else if (a === 'rnSlot') RN.slot = clamp(+b.dataset.i, 0, 2);
+  else if (a === 'rnBag') RN.bag = !RN.bag;
+  else if (a === 'rnKind') { if (RUNE_KIND[b.dataset.k]) RN.kind = b.dataset.k; }
+  else if (a === 'rnTier') RN.tier = +b.dataset.t === 80 ? 80 : 50;
+  else if (!here) { RN.msg = { bad: true, t: 'ต้องอยู่ใกล้อาจารย์รูนิกในเมืองมรกต' }; }
+  else if (a === 'rnIns') {
+    const it = allGear().find(x => x.id === RN.item), ri = pl.runes.findIndex(x => x.id === RN.rune);
+    if (!it || ri < 0) return;
+    const ru = pl.runes[ri], cost = runeCost(ru); if (pl.gold < cost) { RN.msg = { bad: true, t: 'ทองไม่พอ' }; return; }
+    it.runes = it.runes || [null, null, null];
+    const old = it.runes[RN.slot]; pl.runes.splice(ri, 1); if (old) pl.runes.push(old);
+    it.runes[RN.slot] = ru; pl.gold -= cost; RN.rune = null;
+    const nx = [0, 1, 2].find(i => !it.runes[i]); if (nx !== undefined) RN.slot = nx;
+    SFX.quest(); burst(pl.x, 1.2, pl.z, hdr(1.4, 2.4, 2.2), 24, 3, 0.8);
+    RN.msg = { t: `สลัก${RUNE_KIND[ru.k].n} (${runeLabel(ru)}) ลงใน${itemName(it)} ช่อง ${it.runes.indexOf(ru) + 1} สำเร็จ${old ? ' · รูนเดิมกลับเข้ากระเป๋ารูนแล้ว' : ''}` };
+    recalc();
+  } else if (a === 'rnRem') {
+    const it = allGear().find(x => x.id === RN.item); if (!it || !it.runes || !it.runes[RN.slot]) return;
+    const ru = it.runes[RN.slot], c = Math.round(runeCost(ru) / 2); if (pl.gold < c) { RN.msg = { bad: true, t: 'ทองไม่พอ' }; return; }
+    if (pl.runes.length >= RUNE_MAX) { RN.msg = { bad: true, t: 'กระเป๋ารูนเต็ม' }; return; }
+    it.runes[RN.slot] = null; if (!it.runes.some(Boolean)) delete it.runes; pl.runes.push(ru); pl.gold -= c; SFX.pickup();
+    RN.msg = { t: `ถอด${RUNE_KIND[ru.k].n}ออกแล้ว` }; recalc();
+  } else if (a === 'rnSalv') {
+    const i = pl.runes.findIndex(x => x.id === RN.rune); if (i < 0) return;
+    const ru = pl.runes[i], d = ru.t >= 80 ? 12 * ru.s : 6 * ru.s; pl.runes.splice(i, 1); pl.runeDust += d; RN.rune = null; SFX.pickup();
+    RN.msg = { t: `ย่อยรูนได้ผงรูน ${d}` };
+  } else if (a === 'rnCraft') {
+    const c = runeDustCost(RN.tier); if (pl.runeDust < c || pl.runes.length >= RUNE_MAX || (RN.tier >= 80 && pl.level < 80)) return;
+    const x = Math.random(), step = x < 0.6 ? 1 : x < 0.9 ? 2 : 3;
+    const ru = genRune(RN.tier, step, RN.kind); pl.runeDust -= c; pl.runes.push(ru); RN.rune = ru.id; SFX.quest();
+    RN.msg = { t: `สร้างได้${RUNE_KIND[ru.k].n} ${runeLabel(ru)} (${RAR.name[ru.r]})` };
+  }
+  saveGame();
+}
+
+/* ---------- rune dungeon: three steps on the tower's arena (dg.mode === 'rune') ---------- */
+function enterRune(tier) {
+  if (state === 'menu' || pl.dead) return;
+  const T = RDG[tier]; if (!T) return;
+  const lock = dungeonLock(); if (lock) { toast('เข้าดันเจี้ยนไม่ได้', lock); SFX.deny(); return; }
+  if (pl.level < T.minLv) { toast('ดันเจี้ยนรูนยังไม่เปิด', `โหมดนี้ต้องการเลเวล ${T.minLv}`); SFX.deny(); return; }
+  if (state === 'panel') closePanel();
+  if (!dg.on) { dg.ret = pl.map; dg.bd = bossDefeated; }
+  onTravel(DG_ID); dgEnd(); clearWorld(); loadMap(DG_ID); dg.on = true; dg.mode = 'rune'; dg.tier = tier; dg.theme = -1; dg.got = [];
+  Object.assign(pl, { x: 0, z: 13, facing: Math.PI, invuln: 2, dashT: 0 });
+  camera.position.set(pl.x + camOffset.x, camOffset.y, pl.z + camOffset.z);
+  pillarFx(pl.x, pl.z, hdr(0.6, 2.6, 2.2), 1.2, 7, 1.0); SFX.quest();
+  netRescan(); startFloor(1); saveGame();
+}
+function runeStartStep(F) {
+  dg.floor = F; dg.phase = 'intro'; dg.t = F === 1 ? 3 : 2.6; curZone = null;
+  if (dg.theme !== RUNE_THEME) applyDgTheme(RUNE_THEME);
+  const T = RDG[dg.tier] || RDG[50], boss = T.bosses[F - 1];
+  toast(`ดันเจี้ยนรูน T${dg.tier} · สเต็ป ${F}/3`, `${F === 1 ? 'มอนสเตอร์และบอสปกติ' : F === 2 ? 'มอนสเตอร์และบอสที่เก่งขึ้น' : 'บอสที่แกร่งที่สุด'} · ${DEF[boss].name} Lv ${T.lv + (F - 1) * 3 + 3}`);
+  ringFx(0, 0, hdr(0.6, 2.6, 2.2), 0.5, 9, 0.9);
+}
+function runeSpawn() {
+  const F = dg.floor, T = RDG[dg.tier] || RDG[50], lv = T.lv + (F - 1) * 3;
+  const pool = [...new Set(T.lands.flatMap(i => MAPS[i].bands.flatMap(b => b.kinds.map(k => k[0]))))];
+  const kind = T.bosses[F - 1], home = MAPS.find(m => m.boss === kind) || MAPS[0];
+  Object.assign(MAPS[DG_ID], { minion: home.minion, rage: home.rage });
+  boss = spawnEnemy(kind, 0, -9, lv + 3); bossAlive = true; bossGlow(boss, 1 + F * 0.25);
+  $('bossName').textContent = `${boss.name} · ดันเจี้ยนรูน สเต็ป ${F} · Lv ${boss.lvl}`;
+  for (let i = 0; i < RDG_N[F - 1]; i++) { const [x, z] = dgSpawnAt(); spawnEnemy(pool[Math.floor(Math.random() * pool.length)], x, z, lv, Math.random() < 0.08 * F); }
+  burst(0, 1, 0, hdr(0.6, 2.6, 2.2), 40, 6, 1);
+}
+function runeBuff(e) {
+  const F = clamp(dg.floor || 1, 1, 3), hm = RDG_HP[F - 1] * (e.boss ? 1.5 + F * 0.4 : 1) * dgPartyMul();
+  e.hp *= hm; e.maxHp = e.hp; e.dmg *= RDG_DMG[F - 1] * (e.boss ? 1.1 : 1); e.exp = Math.round(e.exp * 1.8);
+  e.aggro = 60; e.dg = true; e.speed *= 1 + F * 0.05;
+}
+function runeRewards(F) {
+  F = clamp(F, 1, 3);
+  pl.hp = Math.min(S.maxHp, pl.hp + S.maxHp * 0.3); pl.mp = Math.min(S.maxMp, pl.mp + S.maxMp * 0.3);
+  const tier = dg.tier >= 80 ? 80 : 50, n = F === 3 ? 2 : 1, dust = Math.round([10, 18, 30][F - 1] * (tier >= 80 ? 1.6 : 1)), gold = Math.round((40 + pl.level * 5) * F);
+  const got = [];
+  for (let i = 0; i < n; i++) { if (pl.runes.length >= RUNE_MAX) { pl.runeDust += 15; continue; } const ru = genRune(tier, F); pl.runes.push(ru); got.push(ru); }
+  pl.runeDust += dust; pl.gold += gold; (dg.got = dg.got || []).push(...got);
+  got.forEach((ru, i) => floatText(pl.x, 2.4 + i * 0.4, pl.z, `${RUNE_KIND[ru.k].n} ${runeVal(ru)}`, 'r' + ru.r));
+  chatLog(null, `ดันเจี้ยนรูน T${tier} สเต็ป ${F}: ได้ ${got.map(r => `${RUNE_KIND[r.k].n} ${runeVal(r)}`).join(', ') || 'กระเป๋ารูนเต็ม'} · ผงรูน ${dust} · ทอง ${gold}`);
+  toast(`ผ่านสเต็ป ${F}/3!`, `${got.map(r => runeLabel(r)).join(' · ') || 'กระเป๋ารูนเต็ม (ได้ผงรูนแทน)'} · +${dust} ผงรูน${F < 3 ? ` · สเต็ป ${F + 1} เริ่มใน 3 วินาที` : ''}`);
+  SFX.quest(); pillarFx(pl.x, pl.z, hdr(0.6, 2.6, 2.2), 1.2, 7, 1.0);
+  recalc(); saveGame();
+}
+function runeDgHTML() {
+  const inRune = dg.on && dg.mode === 'rune', lock = dungeonLock();
+  const card = (t) => { const T = RDG[t], ok = pl.level >= T.minLv; return `<div class="rdgc"><b>โหมด Lv ${t}</b><small>มอนสเตอร์ Lv ${T.lv}–${T.lv + 9} · บอส ${T.bosses.map(k => DEF[k].name).join(' › ')}</small><small>รูน T${t} · พลังรูน ×${runeTierMul(t)}</small><button class="btn${ok ? ' primary' : ''}" data-act="rdgo" data-t="${t}" ${ok && !lock && !dg.on ? '' : 'disabled'}>${ok ? 'เข้าดันเจี้ยน' : `ต้องการ Lv ${t}`}</button></div>`; };
+  return `<section class="sec dgsec"><h3>ดันเจี้ยนรูน<span>3 สเต็ป</span></h3>
+    <p class="note">สเต็ป 1 มอนสเตอร์กับบอสปกติ · สเต็ป 2 บอสเก่งขึ้น · สเต็ป 3 บอสเก่งที่สุด ผ่านแต่ละสเต็ปได้รูนสุ่มชนิดและผงรูน สเต็ป 3 ได้รูน 2 ชิ้นและมีโอกาสได้รูนระดับสูง ตายกลางทางรูนที่ได้แล้วยังอยู่</p>
+    ${inRune ? `<div class="dgbtns"><span class="dgnow">กำลังลุยดันเจี้ยนรูน T${dg.tier} สเต็ป ${dg.floor}/3</span><button class="btn" data-act="dgexit">ออกจากดันเจี้ยน</button></div>` : `<div class="rdg">${card(50)}${card(80)}</div>`}
+    ${lock ? `<p class="note">${lock}</p>` : ''}</section>`;
 }
 
 /* ---------- pets: built from the same Lathe/Extrude pieces as the heroes ---------- */
@@ -6233,7 +6672,7 @@ $('inv').addEventListener('click', e => {
   else if (a === 'multi') { inv.multi = !inv.multi; inv.marks.clear(); inv.sel = null; }
   else if (a === 'mkall') { const f = INV_TABS.find(x => x[0] === inv.tab); const fl = f && f[2]; for (const x of pl.bag) if (!fl || fl.includes(x.slot)) inv.marks.add(x.id); }
   else if (a === 'sellmk') { let g = 0; pl.bag = pl.bag.filter(x => { if (inv.marks.has(x.id)) { g += sellPrice(x); return false; } return true; }); pl.gold += g; if (g) { SFX.pickup(); floatText(pl.x, 1.8, pl.z, `+${g} ทอง`, 'gold'); } inv.marks.clear(); inv.multi = false; }
-  else if (a === 'sellr') { const rr = +b.dataset.r; let g = 0; pl.bag = pl.bag.filter(x => { if (x.r <= rr && !x.skin && !x.craft) { g += sellPrice(x); return false; } return true; }); pl.gold += g; if (g) SFX.pickup(); inv.sel = null; }
+  else if (a === 'sellr') { const rr = +b.dataset.r; let g = 0; pl.bag = pl.bag.filter(x => { if (x.r <= rr && !x.skin && !x.craft && !x.runes) { g += sellPrice(x); return false; } return true; }); pl.gold += g; if (g) SFX.pickup(); inv.sel = null; }
   else if (a === 'slot') { const s = b.dataset.slot; inv.tab = s === 'weapon' ? 'weapon' : (s === 'necklace' || s === 'ring') ? 'acc' : 'armor'; inv.sel = null; }
   else if (a === 'itab') { inv.tab = b.dataset.tab; inv.sel = null; }
   else if (a === 'dclose') inv.sel = null;
@@ -6591,9 +7030,9 @@ function update(dt) {
   const zn = zoneAt(pl.x, pl.z);
   if (zn !== curZone) {
     const first = curZone === null; curZone = zn;
-    const lvTxt = dg.on ? `ชั้น ${dg.floor}/${DG_MAX}` : zn.ruins ? (boss ? `บอส Lv ${boss.lvl}` : 'บอส') : `Lv ${zn.min}–${zoneMax(zn)}`;
+    const lvTxt = dg.on ? (dg.mode === 'rune' ? `ดันเจี้ยนรูน · สเต็ป ${dg.floor}/3` : `ชั้น ${dg.floor}/${DG_MAX}`) : MAP.town ? 'เขตปลอดภัย' : zn.ruins ? (boss ? `บอส Lv ${boss.lvl}` : 'บอส') : `Lv ${zn.min}–${zoneMax(zn)}`;
     $('zoneName').textContent = zn.name; $('zoneLv').textContent = lvTxt;
-    if (!first && !dg.on) toast(zn.name, zn.ruins ? (boss ? `${boss.name} Lv ${boss.lvl} รออยู่` : `${DEF[MAP.boss].name} ยังไม่ฟื้น`) : `มอนสเตอร์ ${lvTxt}`);
+    if (!first && !dg.on && !MAP.town) toast(zn.name, zn.ruins ? (boss ? `${boss.name} Lv ${boss.lvl} รออยู่` : `${DEF[MAP.boss].name} ยังไม่ฟื้น`) : `มอนสเตอร์ ${lvTxt}`);
   }
   worldUpdate(dt); updateProjectiles(dt); updateDrops(dt);
   hurtFlash = Math.max(0, hurtFlash - dt * 2.5);
@@ -6671,7 +7110,7 @@ const net = {
 const ATK_K = { arrow: 0, orb: 1, bolt: 2, dagger: 3 }, K_ATK = ['arrow', 'orb', 'bolt', 'dagger'];
 const num = (v, d = 0) => (typeof v === 'number' && isFinite(v)) ? v : d;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const inSafe = (x, z) => Math.hypot(x, z) < 4.5;
+const inSafe = (x, z) => !!MAP.town || Math.hypot(x, z) < 4.5;
 const r2 = v => Math.round(v * 100) / 100;
 function netAttack(a) {
   if (mp.mode === 'solo') return;
@@ -6700,12 +7139,12 @@ function netTick(dt) {
   if (g) all.push([selfId(), g]);
   for (const [id, pg] of mp.players) all.push([id, pg]);
   const lite = pg => ({ c: pg.c, nm: pg.nm, l: pg.l, mp: pg.mp, cp: pg.cp, vc: pg.vc, gd: pg.gd, gn: pg.gn });
-  const es = enemySnap(), py = Object.fromEntries(mp.party), df = dg.on ? dg.floor : 0;
+  const es = enemySnap(), py = Object.fromEntries(mp.party), df = dg.on ? dg.floor : 0, dm = dg.on ? (dg.mode === 'rune' ? 'r' + dg.tier : 't') : '';
   for (const [cid, c] of mp.conns) {
     if (!c.open) continue;
     const cm = Math.round(num((mp.players.get(cid) || {}).mp, pl.map)), p = {};
     for (const [id, pg] of all) p[id] = Math.round(num(pg.mp, pl.map)) === cm ? pg : lite(pg);
-    try { c.send({ t: 's', m: pl.map, p, e: cm === pl.map ? es : [], py, df }); } catch (_) { /* dropped */ }
+    try { c.send({ t: 's', m: pl.map, p, e: cm === pl.map ? es : [], py, df, dm }); } catch (_) { /* dropped */ }
   }
 }
 function remoteName(r) { return (r.g && typeof r.g.nm === 'string' && r.g.nm.trim().slice(0, 16)) || (r.by && net.names[r.by]) || `${CLASSES[r.cls] ? CLASSES[r.cls].th : 'ผู้เล่น'}นิรนาม`; }
@@ -7078,6 +7517,7 @@ function clientOnData(m) {
   if (!m || typeof m !== 'object') return;
   if (m.t === 's') {
     const mi = Math.round(num(m.m, -1));
+    if (typeof m.dm === 'string' && !dg.on) dgNetMode(m.dm);
     mp.hostMap = mi;
     if (state !== 'menu' && MAPS[mi]) {
       if (!mp.synced) { mp.synced = true; mp.away = false; if (mi !== pl.map) followMap(mi); }
@@ -7102,7 +7542,7 @@ function clientOnData(m) {
       if (JSON.stringify([...mp.party]) !== before && state === 'panel' && ptab === 'online') renderPanel();
     }
     const df = clamp(Math.round(num(m.df)), 0, DG_MAX);
-    if (dg.on && df && df !== dg.floor) { dg.floor = df; curZone = null; const ti = dgThemeOf(df); if (ti !== dg.theme) { applyDgTheme(ti); toast(`${DG_THEMES[ti].name} · ชั้น ${df}`, 'เจ้าห้องพาลุยต่อ'); } }
+    if (dg.on && df && df !== dg.floor) dgNetFloor(df);
     updateNetChip();
   } else if (m.t === 'hurt') hurtPlayer(clamp(num(m.d), 0, 1e5), !!m.m);
   else if (m.t === 'chat') { const x = cleanChat(m.x), ch = ['all', 'party', 'guild'].includes(m.ch) ? m.ch : 'all'; if (x) chatLine(ch, cleanChat(m.nm).slice(0, 16) || 'ผู้เล่น', x); }
@@ -7212,7 +7652,7 @@ function followMap(id) {
   if (toDg && !dg.on) { dg.ret = pl.map; dg.bd = bossDefeated; }
   if (!toDg) dgEnd();
   dropShared(); clearWorld(); loadMap(toDg || !MAPS[id].hidden ? id : 0);
-  if (toDg) { dg.on = true; dg.theme = -1; dg.phase = 'fight'; applyDgTheme(dgThemeOf(dg.floor || 1)); }
+  if (toDg) { dg.on = true; dg.theme = -1; dg.phase = 'fight'; applyDgTheme(dgThemeNow()); }
   Object.assign(pl, { x: 0, z: toDg ? 13 : 3, invuln: 1.5, dashT: 0 });
   camera.position.set(pl.x + camOffset.x, camOffset.y, pl.z + camOffset.z);
   ringFx(pl.x, pl.z, hdr(...MAP.beam), 0.3, 4, 0.8);
