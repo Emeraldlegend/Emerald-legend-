@@ -33,6 +33,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);overflow:hidd
 
 #stats{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px));
   display:flex;gap:10px;align-items:center;padding:8px 12px 8px 8px;width:min(270px,56vw)}
+.tdmg{display:block;margin-top:3px;font-size:11.5px;color:#ffd8b0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.tdmg i{margin:0 4px}.tdmg b{color:#ffb27a;font-weight:700}.tdmg i{font-style:normal;opacity:.5}
 .lv{width:46px;height:46px;flex:none;display:grid;place-items:center;position:relative}
 .lv::before{content:"";position:absolute;inset:7px;transform:rotate(45deg);border:2px solid var(--cls);background:linear-gradient(135deg,color-mix(in srgb,var(--cls) 30%,transparent),transparent)}
 .lv b{position:relative;font-family:var(--f-display);font-weight:800;font-size:16px;color:var(--ink);line-height:1}
@@ -505,6 +506,7 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
       <div class="bar mp"><i id="mpFill"></i><span id="mpText">60 / 60</span></div>
       <div class="bar xp"><i id="xpFill"></i></div>
       <div class="meta"><span class="clsname" id="clsName">นักล่า</span><span>CP <b id="cpNum">0</b></span><span>ทอง <b id="goldNum">0</b></span></div>
+      <div class="tdmg" id="towerDmg" title="สถิติหอคอยอเวจี 100 ชั้น">หอคอย ชั้น <b id="tdFloor">0</b><i>·</i>⚔ <b id="tdDmg">0</b></div>
     </div>
   </div>
   <div id="side">
@@ -3732,7 +3734,7 @@ function updateFloaters(dt) {
 let toastTimer = 0;
 function toast(title, sub = '') { $('toastTitle').textContent = title; $('toastSub').textContent = sub; $('toast').classList.add('show'); toastTimer = 2.4; }
 const hud = {
-  hp: $('hpFill'), hpT: $('hpText'), mp: $('mpFill'), mpT: $('mpText'), xp: $('xpFill'), lv: $('lvNum'), gold: $('goldNum'), pot: $('potNum'), mana: $('bMana'), manaN: $('manaNum'),
+  hp: $('hpFill'), hpT: $('hpText'), mp: $('mpFill'), mpT: $('mpText'), xp: $('xpFill'), lv: $('lvNum'), gold: $('goldNum'), tdF: $('tdFloor'), tdD: $('tdDmg'), pot: $('potNum'), mana: $('bMana'), manaN: $('manaNum'),
   q: $('bQ'), e: $('bE'), r: $('bR'), x: $('bX'), d: $('bDash'), p: $('bPot'), a: $('bAtk'), boss: $('boss'), bossFill: $('bossFill'),
 };
 let hurtFlash = 0;
@@ -3741,6 +3743,7 @@ function updateHUD() {
   hud.mp.style.transform = `scaleX(${clamp(pl.mp / S.maxMp, 0, 1)})`; hud.mpT.textContent = `${Math.floor(pl.mp)} / ${S.maxMp}`;
   hud.xp.style.transform = `scaleX(${clamp(pl.exp / S.next, 0, 1)})`;
   hud.lv.textContent = pl.level; hud.gold.textContent = pl.gold; hud.pot.textContent = pl.potions; hud.manaN.textContent = pl.mpots;
+  { const f = String(pl.dgBest || 0), d = fmtDmg(pl.dgDmg); if (hud.tdF.textContent !== f) hud.tdF.textContent = f; if (hud.tdD.textContent !== d) hud.tdD.textContent = d; }
   $('cpNum').textContent = S.cp; $('ticketCnt').textContent = pl.tickets; $('ticketCnt').hidden = !pl.tickets;
   $('dotChar').hidden = !(pl.stp > 0 || pl.sp > 0); $('dotBag').hidden = !pl.newItem;
   $('bShop').hidden = !(state === 'play' && nearShrine());
@@ -5761,7 +5764,7 @@ function runeDgHTML() {
 }
 
 /* ---------- tower leaderboard: ranks whoever is online right now ---------- */
-const fmtDmg = v => { v = Math.max(0, +v || 0); return v >= 1e9 ? (v / 1e9).toFixed(1) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'K' : String(Math.round(v)); };
+function fmtDmg(v) { v = Math.max(0, +v || 0); return v >= 1e9 ? (v / 1e9).toFixed(1) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'K' : String(Math.round(v)); }
 // where the other players' latest states come from (the PeerJS edition replaces this)
 let lbSource = () => {
   const out = [];
