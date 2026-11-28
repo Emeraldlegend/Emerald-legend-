@@ -710,7 +710,7 @@ const GFX_PRESET = {
   bal: { res: 1, bloom: true, shadow: false, fx: 0.7, fps: 60 },
   high: { res: 2, bloom: true, shadow: true, fx: 1, fps: 60 },
 };
-const GFX = Object.assign({}, lowPower ? GFX_PRESET.bal : GFX_PRESET.high, { showFps: false });
+const GFX = Object.assign({}, lowPower ? GFX_PRESET.bal : GFX_PRESET.high, { showFps: false, xmus: true, xsnow: true });
 try { const g = JSON.parse(localStorage.getItem(GFX_KEY) || 'null'); if (g && typeof g === 'object') for (const k in GFX) if (typeof g[k] === typeof GFX[k]) GFX[k] = g[k]; } catch (_) { /* no storage */ }
 let fpsEl = null, fpsN = 0, fpsT = 0, lastFrame = 0;
 function applyGfx() {
@@ -2892,15 +2892,277 @@ function setScenery(id) {
   key.color.setHex(m.key[0]); key.intensity = m.key[1]; rimLight.color.setHex(m.rim[0]); rimLight.intensity = m.rim[1];
   ground.material = groundMatFor(m); dirtMat.color.setHex(m.dirt);
   ruinRune.material.color.setRGB(...m.rune); beacon.material.color.setRGB(...m.beam);
+  xmasScene(m);
 }
 function mapAmbient(dt, t) {
   const G = SCN[MAP.id]; if (G && G.tick) G.tick(dt, t);
   if (state === 'paused') return;
+  xmasTick(dt, t);
   const c = hdr(...MAP.amb), md = MAP.ambMode;
   if (md === 'rise' && Math.random() < 0.25) burst(pl.x + rnd(-12, 12), rnd(0.2, 2), pl.z + rnd(-10, 6), c, 1, 0.3, 2.5, -0.3);
   else if (md === 'ember' && Math.random() < 0.5) burst(pl.x + rnd(-12, 12), rnd(0.1, 1), pl.z + rnd(-10, 6), c, 1, 0.6, 2.2, -0.9);
   else if ((md === 'fall' || md === 'snow') && Math.random() < (md === 'snow' ? 0.9 : 0.3)) burst(pl.x + rnd(-12, 12), rnd(4, 7), pl.z + rnd(-10, 6), c, 1, 0.2, 3.2, md === 'snow' ? 0.7 : 0.45);
   else if (md === 'drift' && Math.random() < 0.45) burst(pl.x + rnd(-12, 12), rnd(0.1, 1.2), pl.z + rnd(-10, 6), c, 1, 1.4, 1.6, 0);
+}
+
+/* =====================================================================
+   CHRISTMAS EVENT — runs by itself for 30 days (28 Nov – 27 Dec 2026,
+   Bangkok time) and switches off on its own afterwards: snowfall on every
+   map, a lit tree with gifts, candy canes and snowmen, and a synthesised
+   carol playlist (public-domain melodies). Toggle music/snow in Settings.
+   ===================================================================== */
+const XMAS_START = Date.UTC(2026, 10, 27, 17, 0, 0);   // 28 Nov 2026 00:00 (UTC+7)
+const XMAS_END = Date.UTC(2026, 11, 27, 17, 0, 0);     // 28 Dec 2026 00:00 (UTC+7) — 30 days
+const XM = { on: false, chkT: -99, built: {}, cur: null, snow: null, said: false, bulbs: [] };
+function xmasOn() {
+  const now = performance.now() / 1000;
+  if (now - XM.chkT > 20) { XM.chkT = now; const d = Date.now(); XM.on = d >= XMAS_START && d < XMAS_END; }
+  return XM.on;
+}
+function xmasDaysLeft() { return Math.max(0, Math.ceil((XMAS_END - Date.now()) / 86400000)); }
+const XMAT = {};
+function xmMats() {
+  if (XMAT.pine) return XMAT;
+  XMAT.pine = new THREE.MeshStandardMaterial({ color: 0x1d6b3c, roughness: 0.75 });
+  XMAT.pine2 = new THREE.MeshStandardMaterial({ color: 0x175a33, roughness: 0.8 });
+  XMAT.snowcap = new THREE.MeshStandardMaterial({ color: 0xf4fbff, roughness: 0.6 });
+  XMAT.bark = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.9 });
+  XMAT.snow = new THREE.MeshStandardMaterial({ color: 0xf6fbff, roughness: 0.55, emissive: 0x334455, emissiveIntensity: 0.25 });
+  XMAT.coal = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.4 });
+  XMAT.carrot = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.6 });
+  XMAT.scarf = new THREE.MeshStandardMaterial({ color: 0xd8232f, roughness: 0.7 });
+  XMAT.star = new THREE.MeshBasicMaterial({ color: hdr(3.2, 2.5, 0.8) });
+  XMAT.orn = [[0xd8232f, 0xff2030], [0xf2c35b, 0xffc040], [0x2f6bff, 0x3a7aff], [0xe8e8f0, 0xffffff]].map(([c, e]) =>
+    registerGlow(new THREE.MeshStandardMaterial({ color: c, metalness: 0.6, roughness: 0.25, envMap: envTex, emissive: e, emissiveIntensity: 0.7 }), 0.7));
+  XMAT.bulb = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  XMAT.cane = new THREE.MeshStandardMaterial({ roughness: 0.35, map: canvasTex(64, 256, (c, w, h) => {
+    c.fillStyle = '#fbf7f2'; c.fillRect(0, 0, w, h); c.fillStyle = '#d61f2c';
+    for (let y = -w; y < h + w; y += 44) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y + 26); c.lineTo(w, y + 44); c.lineTo(0, y + 18); c.closePath(); c.fill(); }
+  }, 1, 3) });
+  XMAT.gift = [[0xd8232f, 0xf2c35b], [0x1f8a4c, 0xd8232f], [0x2f6bff, 0xf4fbff], [0xf2c35b, 0x1f8a4c], [0x8a3bd0, 0xf2c35b]].map(([a, b]) =>
+    [new THREE.MeshStandardMaterial({ color: a, roughness: 0.55 }), new THREE.MeshStandardMaterial({ color: b, roughness: 0.4, metalness: 0.3 })]);
+  return XMAT;
+}
+const BULB_COLS = [[3, 0.35, 0.3], [3, 2.2, 0.5], [0.4, 2.6, 0.8], [0.5, 1.2, 3.2], [2.6, 0.6, 2.6]];
+function xmTree(s, G) {
+  const M = xmMats(), g = new THREE.Group();
+  const trunk = mesh(new THREE.CylinderGeometry(0.2 * s, 0.28 * s, 0.8 * s, 10), M.bark); trunk.position.y = 0.4 * s; g.add(trunk);
+  const tiers = [[1.65, 0.55], [1.3, 1.35], [0.95, 2.1], [0.58, 2.8]];
+  tiers.forEach(([r, y], i) => {
+    const c = mesh(new THREE.ConeGeometry(r * s, 1.25 * s, 20), i % 2 ? M.pine2 : M.pine); c.position.y = (y + 0.55) * s; c.receiveShadow = true; g.add(c);
+    const cap = mesh(new THREE.ConeGeometry(r * s * 0.55, 0.34 * s, 20), M.snowcap, false); cap.position.y = (y + 1.02) * s; g.add(cap);
+  });
+  // star
+  const sh = new THREE.Shape();
+  for (let i = 0; i <= 10; i++) { const a = i / 10 * TAU + Math.PI / 2, r = (i % 2 ? 0.16 : 0.38) * s; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+  const star = mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.08 * s, bevelEnabled: false }), M.star, false); star.position.y = 4.05 * s; g.add(star);
+  // ornaments
+  const og = new THREE.SphereGeometry(0.11 * s, 12, 10);
+  for (let k = 0; k < 36; k++) {
+    const ti = k % 4, [r, y] = tiers[ti], f = 0.2 + Math.random() * 0.65, a = Math.random() * TAU, rr = r * s * (1 - f) + 0.05 * s;
+    const o = mesh(og, M.orn[k % 4], false); o.position.set(Math.cos(a) * rr, (y + 0.55 - 0.62 + f * 1.25) * s, Math.sin(a) * rr); g.add(o);
+  }
+  // spiral string of lights (instanced, twinkling)
+  const N = 70, bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.055 * s, 8, 6), M.bulb, N), mm = new THREE.Matrix4();
+  for (let i = 0; i < N; i++) {
+    const f = i / N, y = (0.35 + f * 3.3) * s, r = (1.75 - f * 1.5) * s + 0.06 * s, a = f * TAU * 4.5;
+    mm.makeTranslation(Math.cos(a) * r, y, Math.sin(a) * r); bulbs.setMatrixAt(i, mm); bulbs.setColorAt(i, hdr(...BULB_COLS[i % BULB_COLS.length]));
+  }
+  g.add(bulbs); G.bulbs.push(bulbs);
+  // gifts
+  for (let i = 0; i < 6; i++) {
+    const [ma, mb] = M.gift[i % M.gift.length], w = (0.38 + Math.random() * 0.25) * s, h = (0.3 + Math.random() * 0.25) * s, a = i / 6 * TAU + 0.4, r = 1.9 * s;
+    const b = new THREE.Group(); b.add(mesh(new THREE.BoxGeometry(w, h, w), ma));
+    const r1 = mesh(new THREE.BoxGeometry(w * 1.02, h * 1.02, w * 0.16), mb, false), r2 = mesh(new THREE.BoxGeometry(w * 0.16, h * 1.02, w * 1.02), mb, false);
+    const bow = mesh(new THREE.TorusGeometry(w * 0.16, w * 0.05, 6, 12), mb, false); bow.position.y = h / 2 + w * 0.12;
+    b.add(r1, r2, bow); b.position.set(Math.cos(a) * r, h / 2, Math.sin(a) * r); b.rotation.y = Math.random() * 3; g.add(b);
+  }
+  return g;
+}
+function xmSnowman(s = 1) {
+  const M = xmMats(), g = new THREE.Group();
+  [[0.55, 0.5], [0.4, 1.25], [0.29, 1.8]].forEach(([r, y]) => { const b = mesh(new THREE.SphereGeometry(r * s, 20, 16), M.snow); b.position.y = y * s; b.receiveShadow = true; g.add(b); });
+  for (const x of [-0.1, 0.1]) { const e = mesh(new THREE.SphereGeometry(0.035 * s, 8, 6), M.coal, false); e.position.set(x * s, 1.88 * s, 0.25 * s); g.add(e); }
+  for (const y of [1.15, 1.3, 1.45]) { const e = mesh(new THREE.SphereGeometry(0.04 * s, 8, 6), M.coal, false); e.position.set(0, y * s, 0.39 * s); g.add(e); }
+  const nose = mesh(new THREE.ConeGeometry(0.05 * s, 0.26 * s, 10), M.carrot, false); nose.rotation.x = Math.PI / 2; nose.position.set(0, 1.8 * s, 0.38 * s); g.add(nose);
+  const sc = mesh(new THREE.TorusGeometry(0.3 * s, 0.07 * s, 8, 20), M.scarf, false); sc.rotation.x = Math.PI / 2; sc.position.y = 1.56 * s; g.add(sc);
+  const brim = mesh(new THREE.CylinderGeometry(0.3 * s, 0.3 * s, 0.04 * s, 18), M.coal); brim.position.y = 2.04 * s; g.add(brim);
+  const top = mesh(new THREE.CylinderGeometry(0.2 * s, 0.2 * s, 0.34 * s, 18), M.coal); top.position.y = 2.22 * s; g.add(top);
+  const band = mesh(new THREE.CylinderGeometry(0.205 * s, 0.205 * s, 0.07 * s, 18), M.scarf, false); band.position.y = 2.09 * s; g.add(band);
+  return g;
+}
+function xmCane(s = 1) {
+  const pts = [new V3(0, 0, 0), new V3(0, 0.6 * s, 0), new V3(0, 1.1 * s, 0), new V3(0.08 * s, 1.32 * s, 0), new V3(0.26 * s, 1.4 * s, 0), new V3(0.42 * s, 1.3 * s, 0), new V3(0.46 * s, 1.12 * s, 0)];
+  return mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.07 * s, 10), xmMats().cane);
+}
+/* a spot clear of the map's own obstacles, roads, NPCs and the leaderboard */
+function xmFree(x, z, r, placed) {
+  if (Math.hypot(x, z - 3) < 2.5) return false;
+  for (const o of obstacles) if (Math.hypot(o.x - x, o.z - z) < o.r + r + 0.6) return false;
+  for (const o of placed) if (Math.hypot(o.x - x, o.z - z) < o.r + r + 0.8) return false;
+  if (MAP.town) {
+    if (Math.abs(x) < 6 && z < -10) return false;
+    for (const n of NPCS) if (n.x !== undefined && Math.hypot(n.x - x, n.z - z) < r + 2) return false;
+    if (Math.abs(x) < 2.4 || Math.abs(z) < 2.4) return false;   // keep the plaza roads open
+  } else if (!MAP.dungeon && !okSpot(x, z) && Math.hypot(x, z) > 8.5) return false;
+  return true;
+}
+function xmBuild(m) {
+  const G = { group: new THREE.Group(), obs: [], bulbs: [] };
+  if (m.dungeon) return G;
+  const placed = [], put = (o, x, z, r, ry = 0) => { o.position.set(x, 0, z); o.rotation.y = ry; G.group.add(o); placed.push({ x, z, r }); G.obs.push({ x, z, r }); };
+  const R = mulberry32(m.id * 977 + 12);
+  // the big tree: town plaza or beside the shrine
+  const cand = m.town
+    ? [[-6.5, -6.5], [6.5, -6.5], [-6, 10], [6, 10], [-12, -8], [12, 8], [-14, 4]]
+    : [[6.5, -5.5], [-6.5, -5.5], [6.5, 6.5], [-6.5, 6.5], [9, 0], [-9, 0]];
+  const ts = m.town ? 1.35 : 1.05;
+  for (const [x, z] of cand) {
+    if (!xmFree(x, z, 2.1 * ts, placed)) continue;
+    put(xmTree(ts, G), x, z, 1.75 * ts);
+    for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.8, c = xmCane(0.9); c.position.set(x + Math.cos(a) * 2.7 * ts, 0, z + Math.sin(a) * 2.7 * ts); c.rotation.y = -a; G.group.add(c); }
+    break;
+  }
+  // snowmen
+  let n = m.town ? 2 : 4, tries = 0;
+  while (n > 0 && tries++ < 160) {
+    const a = R() * TAU, d = m.town ? 5 + R() * 18 : 9 + R() * 26, x = Math.cos(a) * d, z = Math.sin(a) * d;
+    if (!xmFree(x, z, 0.8, placed)) continue;
+    put(xmSnowman(0.9 + R() * 0.35), x, z, 0.65, Math.atan2(-x, -z) + (R() - 0.5)); n--;
+  }
+  // candy canes around the shrine (field maps)
+  if (!m.town) for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + Math.PI / 8, c = xmCane(1.1); c.position.set(Math.cos(a) * 4.6, 0, Math.sin(a) * 4.6); c.rotation.y = -a; G.group.add(c); }
+  return G;
+}
+function xmasScene(m) {
+  const on = xmasOn();
+  for (const k in XM.built) XM.built[k].group.visible = on && +k === m.id;
+  if (!on) { if (XM.cur) { const drop = new Set(XM.cur.obs); for (let i = obstacles.length - 1; i >= 0; i--) if (drop.has(obstacles[i])) obstacles.splice(i, 1); } XM.cur = null; return; }
+  if (!XM.built[m.id]) { const G = xmBuild(m); scene.add(G.group); XM.built[m.id] = G; }
+  const G = XM.built[m.id]; G.group.visible = true; XM.cur = G;
+  obstacles.push(...G.obs);
+  if (!XM.said && state !== 'menu') { XM.said = true; setTimeout(() => toast('🎄 อีเวนต์คริสต์มาส!', `หิมะตกทุกแมพ พร้อมเพลงคริสต์มาส · เหลืออีก ${xasDaysText()} · ปิดเพลง/หิมะได้ที่ ตั้งค่ากราฟิก`), 1200); }
+}
+const xasDaysText = () => `${xmasDaysLeft()} วัน`;
+/* snowfall: one Points cloud that wraps around the player */
+function xmSnow() {
+  if (XM.snow) return XM.snow;
+  const N = 1400, pos = new Float32Array(N * 3), sp = new Float32Array(N);
+  for (let i = 0; i < N; i++) { pos[i * 3] = rnd(-22, 22); pos[i * 3 + 1] = rnd(0, 16); pos[i * 3 + 2] = rnd(-22, 22); sp[i] = rnd(0.7, 1.6); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const tex = canvasTex(32, 32, (c, w, h) => { const gr = c.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
+  const mat = new THREE.PointsMaterial({ size: 0.2, map: tex, transparent: true, depthWrite: false, color: hdr(1.25, 1.3, 1.45), sizeAttenuation: true, fog: true });
+  const p = new THREE.Points(g, mat); p.frustumCulled = false; p.renderOrder = 4; scene.add(p);
+  XM.snow = { p, pos, sp, N };
+  return XM.snow;
+}
+function xmasTick(dt, t) {
+  const on = xmasOn();
+  if (!on) { if (XM.snow) XM.snow.p.visible = false; if (XM.cur) xmasScene(MAP); xmMusicStop(); return; }
+  if (!XM.cur && MAP) xmasScene(MAP);
+  // snow
+  if (GFX.xsnow && state !== 'menu') {
+    const S2 = xmSnow(), { pos, sp } = S2, n = Math.floor(S2.N * (0.35 + 0.65 * GFX.fx)), cx = pl.x, cz = pl.z;
+    S2.p.visible = true; S2.p.geometry.setDrawRange(0, n);
+    for (let i = 0; i < n; i++) {
+      const j = i * 3;
+      pos[j + 1] -= sp[i] * 1.6 * dt; pos[j] += Math.sin(t * 0.8 + i) * 0.35 * dt + 0.25 * dt;
+      if (pos[j + 1] < 0) { pos[j + 1] += 16; pos[j] = cx + rnd(-22, 22); pos[j + 2] = cz + rnd(-22, 22); }
+      if (pos[j] - cx > 22) pos[j] -= 44; else if (pos[j] - cx < -22) pos[j] += 44;
+      if (pos[j + 2] - cz > 22) pos[j + 2] -= 44; else if (pos[j + 2] - cz < -22) pos[j + 2] += 44;
+    }
+    S2.p.geometry.attributes.position.needsUpdate = true;
+  } else if (XM.snow) XM.snow.p.visible = false;
+  // twinkle the tree lights
+  if (XM.cur) for (const b of XM.cur.bulbs) {
+    const c = new THREE.Color();
+    for (let i = 0; i < b.count; i++) { const k = 0.35 + 0.65 * Math.max(0, Math.sin(t * 3 + i * 1.7)); const bc = BULB_COLS[(i + Math.floor(t * 0.5)) % BULB_COLS.length]; c.setRGB(bc[0] * k, bc[1] * k, bc[2] * k); b.setColorAt(i, c); }
+    if (b.instanceColor) b.instanceColor.needsUpdate = true;
+  }
+  xmMusicTick();
+}
+
+/* ---------- carols (public-domain melodies, synthesised): [midi, beats], 0 = rest ---------- */
+const XSONGS = [
+  { name: 'Jingle Bells', bpm: 168, bar: 4, bells: true,
+    mel: [
+      [62, 1], [71, 1], [69, 1], [67, 1], [62, 3], [62, .5], [62, .5], [62, 1], [71, 1], [69, 1], [67, 1], [64, 4],
+      [64, 1], [72, 1], [71, 1], [69, 1], [66, 4], [74, 1], [74, 1], [72, 1], [69, 1], [71, 4],
+      [62, 1], [71, 1], [69, 1], [67, 1], [62, 4], [62, 1], [71, 1], [69, 1], [67, 1], [64, 3], [64, 1],
+      [64, 1], [72, 1], [71, 1], [69, 1], [74, 1], [74, 1], [74, 1], [74, 1], [76, 1], [74, 1], [72, 1], [69, 1], [67, 2], [74, 2],
+      [71, 1], [71, 1], [71, 2], [71, 1], [71, 1], [71, 2], [71, 1], [74, 1], [67, 1.5], [69, .5], [71, 4],
+      [72, 1], [72, 1], [72, 1.5], [72, .5], [72, 1], [71, 1], [71, 1], [71, .5], [71, .5], [71, 1], [69, 1], [69, 1], [71, 1], [69, 2], [74, 2],
+      [71, 1], [71, 1], [71, 2], [71, 1], [71, 1], [71, 2], [71, 1], [74, 1], [67, 1.5], [69, .5], [71, 4],
+      [72, 1], [72, 1], [72, 1.5], [72, .5], [72, 1], [71, 1], [71, 1], [71, .5], [71, .5], [74, 1], [74, 1], [72, 1], [69, 1], [67, 4]],
+    ch: ['G', 'G', 'G', 'C', 'C', 'D', 'D', 'G', 'G', 'G', 'G', 'C', 'C', 'D', 'D', 'G', 'G', 'G', 'G', 'G', 'C', 'G', 'A', 'D', 'G', 'G', 'G', 'G', 'C', 'G', 'D', 'G'] },
+  { name: 'We Wish You a Merry Christmas', bpm: 150, bar: 3, pickup: 2,
+    mel: [
+      [0, 2], [62, 1], [67, 1], [67, .5], [69, .5], [67, .5], [66, .5], [64, 1], [64, 1], [64, 1], [69, 1], [69, .5], [71, .5], [69, .5], [67, .5], [66, 1], [62, 1], [62, 1],
+      [71, 1], [71, .5], [72, .5], [71, .5], [69, .5], [67, 1], [64, 1], [62, .5], [62, .5], [64, 1], [69, 1], [66, 1], [67, 2], [62, 1],
+      [67, 1], [67, .5], [69, .5], [67, .5], [66, .5], [64, 1], [64, 1], [64, 1], [69, 1], [69, .5], [71, .5], [69, .5], [67, .5], [66, 1], [62, 1], [62, 1],
+      [71, 1], [71, .5], [72, .5], [71, .5], [69, .5], [67, 1], [64, 1], [62, .5], [62, .5], [64, 1], [69, 1], [66, 1], [67, 3]],
+    ch: ['G', 'G', 'C', 'A', 'D', 'E', 'C', 'D', 'G', 'G', 'C', 'A', 'D', 'E', 'C', 'D', 'G'] },
+  { name: 'Deck the Halls', bpm: 132, bar: 4,
+    mel: [
+      [74, 1.5], [72, .5], [71, 1], [69, 1], [67, 1], [69, 1], [71, 1], [67, 1], [69, .5], [71, .5], [72, .5], [69, .5], [71, 1.5], [69, .5], [67, 1], [66, 1], [67, 2],
+      [74, 1.5], [72, .5], [71, 1], [69, 1], [67, 1], [69, 1], [71, 1], [67, 1], [69, .5], [71, .5], [72, .5], [69, .5], [71, 1.5], [69, .5], [67, 1], [66, 1], [67, 2],
+      [69, 1.5], [71, .5], [72, 1], [69, 1], [71, 1.5], [72, .5], [74, 1], [69, 1], [71, .5], [73, .5], [74, 1], [76, .5], [78, .5], [79, 1], [78, 1], [76, 1], [74, 2],
+      [74, 1.5], [72, .5], [71, 1], [69, 1], [67, 1], [69, 1], [71, 1], [67, 1], [76, .5], [76, .5], [76, .5], [76, .5], [74, 1.5], [72, .5], [71, 1], [69, 1], [67, 2]],
+    ch: ['G', 'G', 'D', 'G', 'G', 'G', 'D', 'G', 'D', 'D', 'D', 'D', 'G', 'G', 'C', 'G'] },
+];
+const CH_ROOT = { G: 43, C: 48, D: 50, A: 45, E: 40 };
+const MUS = { gain: null, song: 0, i: 0, t: 0, endT: 0, playing: false, gap: 0 };
+function xmVoice(f, t, dur, type, vol, dest, att = 0.01) {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(dest); o.start(t); o.stop(t + dur + 0.05);
+}
+function xmBell(t, vol) {
+  if (!MUS.bellBuf) { const n = Math.floor(actx.sampleRate * 0.12), b = actx.createBuffer(1, n, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); MUS.bellBuf = b; }
+  const s = actx.createBufferSource(); s.buffer = MUS.bellBuf;
+  const f = actx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 6500;
+  const g = actx.createGain(); g.gain.value = vol;
+  s.connect(f).connect(g).connect(MUS.gain); s.start(t);
+}
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+function xmScheduleSong(t0) {
+  const S2 = XSONGS[MUS.song], spb = 60 / S2.bpm, out = MUS.gain;
+  let t = t0;
+  for (const [m, b] of S2.mel) {
+    const dur = b * spb;
+    if (m) {
+      xmVoice(mtof(m), t, Math.max(0.18, dur * 0.95), 'triangle', 0.16, out);
+      xmVoice(mtof(m + 12), t, Math.min(1.2, dur + 0.5), 'sine', 0.045, out, 0.004);   // glockenspiel shimmer
+    }
+    t += dur;
+  }
+  const total = t - t0, bars = S2.ch.length;
+  for (let k = 0; k < bars; k++) {
+    const r = CH_ROOT[S2.ch[k]], bt = t0 + k * S2.bar * spb;
+    if (bt > t0 + total) break;
+    if (S2.bar === 3) { xmVoice(mtof(r), bt, spb * 0.9, 'sine', 0.2, out); for (const j of [1, 2]) { xmVoice(mtof(r + 16), bt + j * spb, spb * 0.5, 'triangle', 0.04, out); xmVoice(mtof(r + 19), bt + j * spb, spb * 0.5, 'triangle', 0.035, out); } }
+    else { xmVoice(mtof(r), bt, spb * 1.8, 'sine', 0.2, out); xmVoice(mtof(r + 7), bt + 2 * spb, spb * 1.8, 'sine', 0.16, out); for (const j of [1, 3]) { xmVoice(mtof(r + 16), bt + j * spb, spb * 0.45, 'triangle', 0.035, out); xmVoice(mtof(r + 19), bt + j * spb, spb * 0.45, 'triangle', 0.03, out); } }
+    if (S2.bells) for (let j = 0; j < S2.bar * 2; j++) xmBell(bt + j * spb / 2, j % 2 ? 0.05 : 0.09);
+  }
+  return total;
+}
+function xmMusicTick() {
+  if (!actx || actx.state !== 'running' || muted || !GFX.xmus || state === 'menu' || document.hidden) { xmMusicStop(); return; }
+  if (!MUS.gain) { MUS.gain = actx.createGain(); MUS.gain.gain.value = 0.55; MUS.gain.connect(actx.destination); }
+  const now = actx.currentTime;
+  if (MUS.playing && now < MUS.endT) return;
+  // schedule the next carol (whole song at once; ~1 minute each) after a short pause
+  if (MUS.playing) MUS.song = (MUS.song + 1) % XSONGS.length;
+  MUS.gain.gain.cancelScheduledValues(now); MUS.gain.gain.setValueAtTime(0.55, now);
+  const len = xmScheduleSong(now + 0.3); MUS.playing = true; MUS.endT = now + 0.3 + len + 2.5;
+}
+function xmMusicStop() {
+  if (!MUS.playing || !actx || !MUS.gain) { MUS.playing = false; return; }
+  const now = actx.currentTime;
+  MUS.gain.gain.cancelScheduledValues(now); MUS.gain.gain.setValueAtTime(MUS.gain.gain.value, now); MUS.gain.gain.linearRampToValueAtTime(0, now + 0.4);
+  const old = MUS.gain; setTimeout(() => { try { old.disconnect(); } catch (_) { /* gone */ } }, 600);
+  MUS.gain = null; MUS.playing = false;
 }
 
 /* shrine (heal zone) */
@@ -4859,6 +5121,7 @@ function gfxHTML() {
     ${row('เอฟเฟกต์', 'fx', [[0.4, 'น้อย'], [0.7, 'กลาง'], [1, 'เต็ม']])}
     ${row('จำกัดเฟรม', 'fps', [[30, '30 FPS'], [60, '60 FPS']])}
     ${row('แสดง FPS', 'showFps', [[1, 'เปิด'], [0, 'ปิด']])}
+    ${xmasOn() ? row('🎄 เพลงคริสต์มาส', 'xmus', [[1, 'เปิด'], [0, 'ปิด']]) + row('🎄 หิมะตก', 'xsnow', [[1, 'เปิด'], [0, 'ปิด']]) : ''}
   </div>
   <div class="btns"><button class="btn primary" data-act="gfxback">กลับ</button></div>`;
 }
@@ -7344,6 +7607,7 @@ function update(dt) {
 
 /* ---------- warp screen: a short travel card with tips and feature spotlights ---------- */
 const WARP_TIPS = [
+  ...(xmasOn() ? ['🎄 อีเวนต์คริสต์มาส! หิมะตกทุกแมพ มีต้นคริสต์มาสกับตุ๊กตาหิมะซ่อนอยู่ ไปตามหาดูนะ (ถึง 27 ธ.ค.)', '🎄 ปิดเพลงหรือหิมะได้ที่ พักเกม › ตั้งค่ากราฟิก'] : []),
   'ใส่รูนลงอุปกรณ์ได้ชิ้นละ 3 ช่อง ไปหาอาจารย์รูนิกที่เมืองมรกต',
   'ดันเจี้ยนรูนผ่านสเต็ป 3 ได้รูน 2 ชิ้น และมีลุ้นรูนระดับมหาตำนาน',
   'รูนที่ไม่ใช้ ย่อยเป็นผงรูน แล้วเอาไปสร้างรูนชนิดที่อยากได้',
