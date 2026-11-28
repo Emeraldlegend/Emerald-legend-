@@ -4996,6 +4996,7 @@ function panelClick(e) {
   else if (a === 'craft') doCraft(+b.dataset.p === 1 ? 1 : 0, clamp(Math.round(num(b.dataset.t)), 0, 3));
   else if (a === 'buymat') buyMats(clamp(Math.round(num(b.dataset.t)), 0, 3));
   if (a.startsWith('rn')) { runeAct(a, b); renderPanel(); return; }
+  if (a === 'lbtab') { LB.tab = b.dataset.t === 'online' ? 'online' : 'auto'; renderPanel(); return; }
   if (a === 'tab') { if (b.dataset.tab === 'bag') { panel.hidden = true; openInventory(); return; } ptab = b.dataset.tab; selId = null; forgeMsg = null; }
   else if (a === 'stat') { const n = Math.min(pl.stp, +b.dataset.n); pl.attr[b.dataset.k] += n; pl.stp -= n; recalc(); SFX.pickup(); }
   else if (a === 'skill') { const i = +b.dataset.i; if (pl.sp > 0 && pl.skl[i] < SK_MAX[i] && pl.level >= skLv(i)) { pl.sp--; pl.skl[i]++; SFX.level(); } }
@@ -5285,6 +5286,7 @@ function floorClear() {
 /* the personal part of a floor clear: every player in the room runs this for themselves */
 function dgRewards(F) {
   if (dg.mode === 'rune') return runeRewards(F);
+  setTimeout(() => lbPersist(), 300);
   const first = F > (pl.dgBest || 0); if (first) pl.dgBest = F;
   pl.hp = Math.min(S.maxHp, pl.hp + S.maxHp * 0.25); pl.mp = Math.min(S.maxMp, pl.mp + S.maxMp * 0.25);
   const gold = Math.round((20 + pl.level * 4) * (1 + F * 0.08)); pl.gold += gold;
@@ -5758,11 +5760,15 @@ let lbSource = () => {
   }
   return out;
 };
-function lbRows() {
+let lbGlobal = () => null, lbPersist = () => {}, lbStatus = () => '';
+function lbRows(mode) {
+  if (!mode) mode = LB.tab || 'auto';
+  let glob = null; if (mode !== 'online') { try { glob = lbGlobal(); } catch (_) { glob = null; } }
+  LB.mode = glob ? 'all' : 'online';
   const me = { id: 'me', me: true, name: net.myName || 'คุณ', cls: pl.cls, lv: pl.level, tb: pl.dgBest || 0, td: pl.dgDmg || 0,
     cs: pl.cos && COSTUMES[pl.cos] ? pl.cos : null, wl: wlCode(lookOf(pl.eq && pl.eq.weapon)), au: auKeyOf(pl.auraOn), wx: auKeyOf(pl.wfxOn) };
   const seen = new Set(), rows = [me];
-  let others = []; try { others = lbSource() || []; } catch (_) { others = []; }
+  let others = []; if (glob) others = glob; else { try { others = lbSource() || []; } catch (_) { others = []; } }
   for (const o of others) {
     const g = o.g; if (!g || !CLASSES[g.c] || seen.has(o.id)) continue; seen.add(o.id);
     const A1 = auParse(g.au), A2 = auParse(g.wx);
@@ -5774,7 +5780,7 @@ function lbRows() {
   rows.forEach((r, i) => { r.rank = i + 1; });
   return rows;
 }
-const LB = { rows: [], sig: '', t: 0, tex: null, cv: null, pods: [], board: null };
+const LB = { rows: [], sig: '', t: 0, tex: null, cv: null, pods: [], board: null, tab: 'auto', mode: 'online' };
 function lbDraw() {
   const c = LB.cv, x = c.getContext('2d'), W = c.width, H = c.height;
   const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#123a2c'); g.addColorStop(1, '#06180f'); x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -5782,7 +5788,7 @@ function lbDraw() {
   x.textAlign = 'center'; x.fillStyle = '#ffd88a'; x.font = '700 58px Kanit, Sarabun, sans-serif'; x.shadowColor = '#ffb040'; x.shadowBlur = 18;
   x.fillText('ทำเนียบผู้พิชิตหอคอย', W / 2, 92); x.shadowBlur = 0;
   x.fillStyle = '#9fd8c0'; x.font = '28px Sarabun, Kanit, sans-serif';
-  x.fillText(`ผู้เล่นที่ออนไลน์อยู่ ${LB.rows.length} คน · ชั้นสูงสุด และดาเมจรวมในหอคอย`, W / 2, 136);
+  x.fillText(LB.mode === 'all' ? `อันดับถาวร ${LB.rows.length} คน · ชั้นสูงสุด และดาเมจรวมในหอคอย` : `ผู้เล่นที่ออนไลน์อยู่ ${LB.rows.length} คน · ชั้นสูงสุด และดาเมจรวมในหอคอย`, W / 2, 136);
   const top = 172, rh = 62, show = LB.rows.slice(0, 7);
   show.forEach((r, i) => {
     const y = top + i * rh;
@@ -5835,12 +5841,12 @@ function lbBuild(G) {
   });
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 1.1, 6, 24, 1, true), auAdd(auBeamTex(1), [1, 0.9, 0.6], 1.2, 0.35)); beam.rotation.x = Math.PI; beam.position.set(0, 3.85, -12.2); beam.renderOrder = 4; G.group.add(beam); LB.beam = beam;
   LB.boardNpc = { d: { id: 'board', name: 'ทำเนียบผู้พิชิตหอคอย', role: '', tab: 'rank' }, st: { x: 0, z: -11.0 } };
-  LB.rows = lbRows(); LB.sig = ''; lbDraw();
+  LB.rows = lbRows('auto'); LB.sig = ''; lbDraw();
 }
 function lbTick(dt, t, group) {
   LB.t -= dt;
   if (LB.t <= 0) {
-    LB.t = 1; LB.rows = lbRows();
+    LB.t = 1; LB.rows = lbRows('auto');
     const sig = LB.rows.slice(0, 7).map(r => `${r.id}:${r.name}:${r.tb}:${fmtDmg(r.td)}:${r.lv}`).join('|') + '#' + LB.rows.length + (LB.rows.find(r => r.me) || {}).rank;
     if (sig !== LB.sig) { LB.sig = sig; lbDraw(); }
   }
@@ -5873,14 +5879,18 @@ function towerStatHTML() {
     <div class="row2"><button class="mini gold" data-act="tab" data-tab="rank">ดูทำเนียบผู้พิชิตหอคอย</button></div></section>`;
 }
 function rankHTML() {
-  const rows = lbRows(), me = rows.find(r => r.me), medal = ['#ffc850', '#d8e0ec', '#e0985a'];
+  let hasG = false; try { hasG = !!lbGlobal(); } catch (_) { hasG = false; }
+  if (!hasG) LB.tab = 'auto';
+  const rows = lbRows(LB.tab === 'online' ? 'online' : 'auto'), me = rows.find(r => r.me), medal = ['#ffc850', '#d8e0ec', '#e0985a'];
+  const tabs = hasG ? `<div class="row2"><button class="mini${LB.tab !== 'online' ? ' gold' : ''}" data-act="lbtab" data-t="auto">ทุกคน (ถาวร)</button><button class="mini${LB.tab === 'online' ? ' gold' : ''}" data-act="lbtab" data-t="online">ออนไลน์ตอนนี้</button></div>` : '';
   const row = r => `<div class="lbrow${r.me ? ' me' : ''}"><span class="lbn" ${medal[r.rank - 1] ? `style="background:${medal[r.rank - 1]};color:#2a1a0a"` : ''}>${r.rank}</span><div><b>${esc(r.name)}${r.me ? ' (คุณ)' : ''}</b><small>${CLASSES[r.cls].th} · Lv ${r.lv}</small></div><em>${r.tb ? `ชั้น ${r.tb}` : 'ยังไม่ลง'}</em><strong>⚔ ${fmtDmg(r.td)}</strong></div>`;
   const above = rows[me.rank - 2];
-  return `<section class="sec"><h3>ทำเนียบผู้พิชิตหอคอย<span>ออนไลน์อยู่ ${rows.length} คน</span></h3>
+  return `<section class="sec"><h3>ทำเนียบผู้พิชิตหอคอย<span>${LB.mode === 'all' ? `อันดับถาวร ${rows.length} คน` : `ออนไลน์อยู่ ${rows.length} คน`}</span></h3>${tabs}
     <div class="lbme"><div><small>อันดับของคุณตอนนี้</small><b>${me.rank} / ${rows.length}</b></div><div><small>ชั้นสูงสุด</small><b>${me.tb} / ${DG_MAX}</b></div><div><small>ดาเมจรวมในหอคอย</small><b>⚔ ${fmtDmg(me.td)}</b></div></div>
     ${above ? `<p class="note">ตามหลัง ${esc(above.name)} ${above.tb > me.tb ? `${above.tb - me.tb} ชั้น` : `ดาเมจรวม ${fmtDmg(above.td - me.td)}`}</p>` : rows.length > 1 ? '<p class="note ok">คุณอยู่อันดับ 1 ของคนที่ออนไลน์อยู่!</p>' : ''}
+    ${lbStatus() ? `<p class="note bad">${esc(lbStatus())}</p>` : ''}
     <div class="lbrows">${rows.map(row).join('')}</div>
-    <p class="note">ป้ายนี้แสดงเฉพาะคนที่ออนไลน์อยู่ตอนนี้ ใครออกจากเกมจะหายจากป้าย กลับเข้ามาก็ขึ้นที่เดิมตามสถิติของตัวเอง เรียงตามชั้นสูงสุด ถ้าชั้นเท่ากันดูดาเมจรวม ดาเมจรวมนับทุกครั้งที่ตีในหอคอยตั้งแต่ชั้น 1 อันดับ 1–3 ยืนบนแท่นกลางเมืองด้วยชุด อาวุธ และออร่าที่ใส่อยู่</p></section>`;
+    <p class="note">${LB.mode === 'all' ? 'แท็บทุกคนเก็บอันดับถาวร ออกจากเกมแล้วชื่อยังอยู่ ชุดบนแท่นเป็นชุดล่าสุดที่ใส่ตอนอยู่ในเกม' : 'แท็บนี้แสดงเฉพาะคนที่ออนไลน์อยู่ตอนนี้ ใครออกจากเกมจะหายจากป้าย กลับเข้ามาก็ขึ้นที่เดิมตามสถิติของตัวเอง'} เรียงตามชั้นสูงสุด ถ้าชั้นเท่ากันดูดาเมจรวม ดาเมจรวมนับทุกครั้งที่ตีในหอคอยตั้งแต่ชั้น 1 อันดับ 1–3 ยืนบนแท่นกลางเมืองด้วยชุด อาวุธ และออร่าที่ใส่อยู่</p></section>`;
 }
 
 /* ---------- pets: built from the same Lathe/Extrude pieces as the heroes ---------- */
@@ -8063,6 +8073,52 @@ function voiceHTML() {
 
 // tower leaderboard: everyone in the room, on any map
 lbSource = () => roomPlayers().filter(([id, g]) => g && CLASSES[g.c]).map(([id, g]) => ({ id: String(id), g, name: nameOfAny(id) }));
+
+// ---------- persistent tower leaderboard on Firebase (Cloud Firestore) ----------
+const FB_CFG = {
+  apiKey: 'AIzaSyAf5zy02VkA8wTnIPFL77e3wfwUlb4RtUM', authDomain: 'emerald-legend.firebaseapp.com', projectId: 'emerald-legend',
+  storageBucket: 'emerald-legend.firebasestorage.app', messagingSenderId: '833425477930', appId: '1:833425477930:web:09ad6f6b6ebfcc3a3a0e53',
+};
+const fbLB = { ready: false, uid: null, db: null, F: null, docs: null, err: '', lastSig: '', lastW: 0, busy: false };
+const FB_CLASSES = ['hunter', 'knight', 'mage', 'assassin', 'cleric'];
+function fbMyDoc() {
+  const nm = (net.myName || '').trim().slice(0, 16) || `${CLASSES[pl.cls] ? CLASSES[pl.cls].th : 'ผู้เล่น'}นิรนาม`;
+  return { nm, c: FB_CLASSES.includes(pl.cls) ? pl.cls : 'knight', l: clamp(Math.round(pl.level || 1), 1, 200), tb: clamp(Math.round(pl.dgBest || 0), 0, DG_MAX),
+    td: Math.min(1e15, Math.max(0, Math.round(pl.dgDmg || 0))), cs: pl.cos && COSTUMES[pl.cos] ? pl.cos : '', wl: Math.round(num(wlCode(lookOf(pl.eq && pl.eq.weapon)))),
+    au: auKeyOf(pl.auraOn) || '', wx: auKeyOf(pl.wfxOn) || '' };
+}
+function fbPush(force) {
+  if (!fbLB.ready || fbLB.busy || state === 'menu' || !pl.cls) return;
+  const d = fbMyDoc(), sig = JSON.stringify(d), now = Date.now();
+  if (sig === fbLB.lastSig) return;
+  if (!force && now - fbLB.lastW < 20000) return;
+  if (force && now - fbLB.lastW < 3000) return;
+  const F = fbLB.F; fbLB.busy = true; fbLB.lastW = now;
+  F.setDoc(F.doc(fbLB.db, 'tower', fbLB.uid), { ...d, t: F.serverTimestamp() })
+    .then(() => { fbLB.lastSig = sig; fbLB.err = ''; })
+    .catch(e => { fbLB.err = (e && e.code) || 'write-failed'; console.warn('leaderboard write', e); })
+    .finally(() => { fbLB.busy = false; });
+}
+async function fbInit() {
+  try {
+    const base = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    const [A, F, Au] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-firestore.js'), import(base + 'firebase-auth.js')]);
+    const app = A.initializeApp(FB_CFG), auth = Au.getAuth(app), db = F.getFirestore(app);
+    const cred = await Au.signInAnonymously(auth);
+    Object.assign(fbLB, { uid: cred.user.uid, db, F, ready: true });
+    F.onSnapshot(F.query(F.collection(db, 'tower'), F.orderBy('tb', 'desc'), F.limit(50)), snap => {
+      fbLB.docs = snap.docs.filter(x => x.id !== fbLB.uid).map(x => { const g = x.data() || {}; return { id: 'fb:' + x.id, name: typeof g.nm === 'string' ? g.nm : '', g }; });
+      fbLB.err = ''; LB.t = 0;
+    }, e => { fbLB.err = (e && e.code) || 'read-failed'; console.warn('leaderboard read', e); });
+    setInterval(() => fbPush(false), 20000);
+    setTimeout(() => fbPush(true), 4000);
+  } catch (e) { fbLB.err = (e && (e.code || e.message)) || 'init-failed'; console.warn('leaderboard init', e); }
+}
+lbGlobal = () => fbLB.docs;
+lbStatus = () => !fbLB.err ? (fbLB.docs ? '' : 'กำลังเชื่อมต่ออันดับถาวร…') : /permission/.test(fbLB.err) ? 'เชื่อมต่ออันดับถาวรไม่ได้: กฎ Firestore ยังไม่อนุญาต (permission-denied)' : /admin-restricted|operation-not-allowed/.test(fbLB.err) ? 'เชื่อมต่ออันดับถาวรไม่ได้: ยังไม่ได้เปิด Anonymous sign-in ใน Firebase Authentication' : /unauthorized-domain/.test(fbLB.err) ? 'เชื่อมต่ออันดับถาวรไม่ได้: ต้องเพิ่มโดเมนเว็บนี้ใน Authorized domains' : `เชื่อมต่ออันดับถาวรไม่ได้ (${fbLB.err}) ตอนนี้แสดงเฉพาะคนที่ออนไลน์`;
+document.addEventListener('visibilitychange', () => { if (document.hidden) fbPush(true); });
+lbPersist = () => fbPush(true);
+fbInit();
 /* boot */
 calcStats();
 loadMap(0);
