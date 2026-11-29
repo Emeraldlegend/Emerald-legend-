@@ -5737,12 +5737,19 @@ function shopHTML() {
     <p class="note">ตีบวกแต่ละขั้นเพิ่มค่าสถานะ 10% · โอกาสสำเร็จ +1 95% · +2 90% · +3 80% · +4 70% · +5 60% · +6 45% · +7 35% · +8 25% · +9 15% · +10 8% · ตั้งแต่ +5 ขึ้นไป ถ้าพลาดจะลดลง 1 ขั้น · ตั้งแต่ +8 ขึ้นไป ถ้าพลาดอุปกรณ์จะ<b>แตกสลาย</b></p></section>`;
 }
 const greetFor = tab => TOWN.greet && MAP.town && (TOWN.greet.tab === tab || (TOWN.greet.tab === 'dungeon' && tab === 'map')) ? npcSayHTML() : '';
-function renderPanel() {
+function renderPanel(soft = false) {
   const shopOK = nearShrine();
   const tabs = [['char', 'ตัวละคร'], ['bag', 'กระเป๋า'], ['map', 'แผนที่'], ['card', 'การ์ด'], ['rune', 'รูน'], ['cls', 'คลาส'], ['gacha', 'สุ่ม'], ['shop', 'ร้านค้า'], ['online', 'ออนไลน์']];
-  pcard.innerHTML = `<div class="ptabs" role="tablist">${tabs.map(([k, l]) => `<button class="ptab${ptab === k ? ' on' : ''}" role="tab" aria-selected="${ptab === k}" data-act="tab" data-tab="${k}" ${k === 'shop' && !shopOK ? 'disabled title="ใช้ได้ที่ศาลเจ้ากลางป่า"' : ''}>${l}${k === 'char' && (pl.stp || pl.sp) ? ' •' : ''}</button>`).join('')}<button class="pclose" data-act="close" aria-label="ปิด">×</button></div>
+  const html = `<div class="ptabs" role="tablist">${tabs.map(([k, l]) => `<button class="ptab${ptab === k ? ' on' : ''}" role="tab" aria-selected="${ptab === k}" data-act="tab" data-tab="${k}" ${k === 'shop' && !shopOK ? 'disabled title="ใช้ได้ที่ศาลเจ้ากลางป่า"' : ''}>${l}${k === 'char' && (pl.stp || pl.sp) ? ' •' : ''}</button>`).join('')}<button class="pclose" data-act="close" aria-label="ปิด">×</button></div>
   <div class="pbody">${ptab === 'char' ? charHTML() + towerStatHTML() : ptab === 'bag' ? bagHTML() : ptab === 'online' ? onlineHTML() : ptab === 'rune' ? runeHTML() : ptab === 'card' ? cardHTML() : ptab === 'cls' ? clsHTML() : ptab === 'rank' ? rankHTML() : greetFor(ptab) + (ptab === 'gacha' ? gachaHTML() : ptab === 'map' ? (TOWN.greet && TOWN.greet.id === 'gate' && MAP.town ? runeDgHTML() + stoneDgHTML() + dungeonHTML() + mapHTML() : mapHTML()) : shopHTML())}</div>`;
+  // live refresh: leave the DOM alone when nothing changed, so a tap that is in progress still lands on its button
+  if (soft && html === pcard._html) return;
+  const body = soft && pcard.querySelector('.pbody'), st = body ? body.scrollTop : 0;
+  pcard.innerHTML = pcard._html = html;
+  if (body) { const nb = pcard.querySelector('.pbody'); if (nb) nb.scrollTop = st; }
 }
+let panelTouchT = 0;
+pcard.addEventListener('pointerdown', () => { panelTouchT = performance.now(); }, true);
 pcard.addEventListener('click', e => {
   try { panelClick(e); } catch (err) { console.warn(err); if (ptab === 'forge') { forgeMsg = { bad: true, t: 'เกิดข้อผิดพลาด: ' + esc(String(err && err.message || err)) }; renderPanel(); } }
 });
@@ -8851,7 +8858,7 @@ function onPeersChange(ch) {
     applyRemote(p, g);
   }
   refreshNames(); updateNetChip();
-  if (state === 'panel' && ptab === 'online' && performance.now() - net.panelT > 1000) { net.panelT = performance.now(); renderPanel(); }
+  if (state === 'panel' && ptab === 'online' && performance.now() - net.panelT > 1000 && performance.now() - panelTouchT > 1500) { net.panelT = performance.now(); renderPanel(true); }
 }
 function netRescan() {
   for (const p of net.pres.values()) {
