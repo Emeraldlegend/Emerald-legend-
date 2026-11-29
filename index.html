@@ -3924,7 +3924,7 @@ function spawnEnemy(kind, x, z, lvl = 1, elite = false) {
     hp: d.hp * (1 + 0.32 * L + 0.008 * L * L) * (d.boss ? 6 : 2) * em * hard, dmg: d.dmg * (1 + 0.16 * L + 0.002 * L * L) * 2 * (elite ? 1.6 : 1) * hardD, speed: d.speed * (elite ? 1.1 : 1) * (hard > 1 ? 1.12 : 1), hard,
     exp: Math.round(d.exp * (1 + 0.2 * L) * em * (d.boss ? 3 : 1.6) * (1 + (hard - 1) * 0.6)), gold: [d.gold[0] * (1 + 0.15 * L) * em * 1.5, d.gold[1] * (1 + 0.15 * L) * em * 1.5],
     r: d.r * (elite ? 1.4 : 1), aggro: d.aggro, barY: d.barY * (elite ? 1.45 : 1), t: Math.random() * 10, atkCd: 0.5, pop: 0, spawnT: 0,
-    wx: x, wz: z, wanderT: 0, kx: 0, kz: 0, slowT: 0, stunT: 0, rootT: 0, brkT: 0, dotT: 0, dotDps: 0, dotAcc: 0, pullT: 0, pullX: 0, pullZ: 0, mag: !!d.mag, alive: true, boss: !!d.boss,
+    wx: x, wz: z, hx: x, hz: z, ret: false, wanderT: 0, kx: 0, kz: 0, slowT: 0, stunT: 0, rootT: 0, brkT: 0, dotT: 0, dotDps: 0, dotAcc: 0, pullT: 0, pullX: 0, pullZ: 0, mag: !!d.mag, alive: true, boss: !!d.boss,
   };
   e.maxHp = e.hp; e.id = ++mp.enemySeq; e.hitBy = new Set();
   if (e.boss) {
@@ -4335,6 +4335,24 @@ function duelLeave() {
   Object.assign(pl, { x: back.x, z: back.z, dead: false, invuln: 2, hp: S.maxHp, mp: S.maxMp });
   camera.position.set(pl.x + camOffset.x, camOffset.y, pl.z + camOffset.z);
   arriveMap(); netRescan(); saveGame();
+}
+
+/* ---------- field monsters: notice you within 6 m, chase at most 8 m from where they stand,
+   hold at that edge while you are still around, and walk home healing if you get away (dungeons keep the old chase) ---------- */
+const MOB_SEE = 6, MOB_LEASH = 8, MOB_GIVEUP = 18;
+function mobLeash(e, dt, chasing, dist) {
+  if (dg.on || e.hx === undefined) return { chase: chasing };
+  const hx = e.hx - e.x, hz = e.hz - e.z, hd = Math.hypot(hx, hz);
+  if (e.ret) {
+    if (hd < 0.5) { e.ret = false; e.hp = e.maxHp; return { chase: false }; }
+    return { chase: false, home: true, mx: hx / hd, mz: hz / hd };
+  }
+  const hurt = e.hp < e.maxHp, sees = dist < Math.min(e.aggro, MOB_SEE);
+  if (!chasing || (!sees && !hurt)) { if (hurt && dist > MOB_GIVEUP) e.ret = true; return { chase: false }; }
+  if (dist > MOB_GIVEUP) { e.ret = true; return { chase: false }; }
+  // past the leash: stand at the edge facing you instead of following further
+  if (hd >= MOB_LEASH) { if (hd > MOB_LEASH + 0.2) { e.x = e.hx - hx / hd * MOB_LEASH; e.z = e.hz - hz / hd * MOB_LEASH; } return { chase: true, edge: dist > e.r + 1.2 }; }
+  return { chase: true };
 }
 
 /* ---------- map bosses: 3× tougher, stay within 5 m of their lair, and rank everyone who hits them ---------- */
@@ -8070,10 +8088,13 @@ function updateEnemies(dt) {
       let mx = 0, mz = 0, sp = e.speed * (e.slowT > 0 ? 0.4 : 1);
       chasing = !tg.dead && (dist < e.aggro || e.hp < e.maxHp) && dist < 30;
       if (chasing && tg.me && hiddenFrom()) chasing = false;
-      if (chasing) { mx = dx / dist; mz = dz / dist; }
+      const mob = mobLeash(e, dt, chasing, dist);
+      chasing = mob.chase;
+      if (mob.home) { mx = mob.mx; mz = mob.mz; sp *= 1.6; }
+      else if (chasing) { mx = dx / dist; mz = dz / dist; if (mob.edge) { mx = 0; mz = 0; } }
       else {
         e.wanderT -= dt;
-        if (e.wanderT <= 0) { e.wanderT = 2 + Math.random() * 3; const a = Math.random() * TAU; e.wx = e.x + Math.cos(a) * 4; e.wz = e.z + Math.sin(a) * 4; }
+        if (e.wanderT <= 0) { e.wanderT = 2 + Math.random() * 3; const a = Math.random() * TAU, ox = dg.on ? e.x : e.hx, oz = dg.on ? e.z : e.hz; e.wx = ox + Math.cos(a) * 3; e.wz = oz + Math.sin(a) * 3; }
         const wx = e.wx - e.x, wz = e.wz - e.z, wd = Math.hypot(wx, wz);
         if (wd > 0.3) { mx = wx / wd * 0.4; mz = wz / wd * 0.4; }
       }
