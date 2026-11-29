@@ -8263,7 +8263,7 @@ function myNetState() {
   return {
     c: pl.cls, nm: net.myName, l: pl.level, x: r2(pl.x), z: r2(pl.z), f: r2(pl.facing), mv: Math.round(pl.mv * 10) / 10,
     hp: Math.max(0, Math.round(pl.hp)), mh: S.maxHp, d: pl.dead ? 1 : 0, pvp: net.pvp ? 1 : 0, cp: S.cp, pk: pl.pvpKills || 0,
-    a: net.attacks, kb: net.kb, ch: net.chat, zn: MAP.name + (curZone ? ' · ' + curZone.name : ''), pt: pl.petOn, po: pl.pose || '', lp: pl.lbPose || '', mt: isRiding() ? pl.mountOn : null, au: auKeyOf(pl.auraOn), wx: auKeyOf(pl.wfxOn), mo: pl.mountOn && MOUNTS[pl.mountOn] ? pl.mountOn : '', tb: pl.dgRec.f || 0, td: Math.round(pl.dgRec.d || 0), cs: pl.cos, mp: pl.map, wl: wlCode(lookOf(pl.eq && pl.eq.weapon)), vc: vc.on ? (vc.mic ? 2 : 1) : 0, gd: pl.guild ? pl.guild.id : '', gn: pl.guild ? pl.guild.name : '',
+    a: net.attacks, kb: net.kb, ch: net.chat, zn: MAP.name + (curZone ? ' · ' + curZone.name : ''), pt: pl.petOn, po: pl.pose || '', lp: pl.lbPose || '', dv: DEV_ID + ':' + (pl.sid || ''), mt: isRiding() ? pl.mountOn : null, au: auKeyOf(pl.auraOn), wx: auKeyOf(pl.wfxOn), mo: pl.mountOn && MOUNTS[pl.mountOn] ? pl.mountOn : '', tb: pl.dgRec.f || 0, td: Math.round(pl.dgRec.d || 0), cs: pl.cos, mp: pl.map, wl: wlCode(lookOf(pl.eq && pl.eq.weapon)), vc: vc.on ? (vc.mic ? 2 : 1) : 0, gd: pl.guild ? pl.guild.id : '', gn: pl.guild ? pl.guild.name : '',
   };
 }
 function netTick(dt) {
@@ -8661,6 +8661,8 @@ const KINDS = Object.keys(DEF);
 const PEER_PREFIX = 'emerald-legends-v1-';
 const mp = { mode: 'solo', peer: null, conns: new Map(), host: null, code: '', pendingCode: '', status: '', players: new Map(), enemySeq: 0, mirrors: new Map(), joining: false, party: new Map(), lootRR: new Map(), away: false, hostMap: -1, synced: false, roomP: {}, order: [], migr: null, hostName: '' };
 const CH_N = 6, CH_MAX = 20;
+/* one id per browser: lets the head spot the same player coming back on a new connection */
+let DEV_ID = ''; try { DEV_ID = localStorage.getItem('emerald-dev-id') || ''; if (!DEV_ID) { DEV_ID = Math.random().toString(36).slice(2, 12); localStorage.setItem('emerald-dev-id', DEV_ID); } } catch (_) { DEV_ID = Math.random().toString(36).slice(2, 12); }
 const isCh = rid => /^ch[1-9]$/.test(rid || '');
 const chLabel = rid => isCh(rid) ? 'ช่อง ' + rid.slice(2) : 'ห้อง ' + rid;
 /* a client mirrors the host's monsters only while on the host's map; anywhere else it runs its own world */
@@ -8736,12 +8738,32 @@ function updateMirrors(dt) {
   }
 }
 
+function hostDrop(id, why = '') {
+  const c = mp.conns.get(id); if (!c) return;
+  mp.conns.delete(id); mp.players.delete(id); partyApply(id, 'leave', '');
+  const r = net.remotes.get(id); if (r && why !== 'dup') chatLog(null, `${remoteName(r)} ออกจากห้อง`);
+  removeRemote(id); updateNetChip();
+  if (why) { try { c.send({ t: 'bye', why }); } catch (_) { /* ignore */ } setTimeout(() => { try { c.close(); } catch (_) { /* ignore */ } }, 300); }
+  if (state === 'panel' && ptab === 'online') renderPanel();
+}
+/* a player whose page closed without saying goodbye stops talking: drop them after 15 s of silence */
+setInterval(() => {
+  if (mp.mode !== 'host') return;
+  const now = Date.now();
+  for (const [id, c] of [...mp.conns]) if (c.lastSeen && now - c.lastSeen > 15000) hostDrop(id, 'idle');
+}, 2000);
+/* clients ping every 3 s even when the game loop is paused, so a backgrounded tab is not mistaken for a ghost */
+setInterval(() => { if (mp.mode === 'client') mpSend({ t: 'ka' }); }, 3000);
 function hostOnData(conn, m) {
   if (!m || typeof m !== 'object') return;
   const id = conn.peer;
+  conn.lastSeen = Date.now();
+  if (m.t === 'ka') return;
   if (m.t === 'st') {
     const g = m.g;
     if (g && typeof g === 'object' && CLASSES[g.c]) {
+      // the same browser + character rejoined on a new connection: the old one is a ghost
+      if (typeof g.dv === 'string' && g.dv) for (const [oid, og] of [...mp.players]) if (oid !== id && og && og.dv === g.dv) hostDrop(oid, 'dup');
       const fresh = !mp.players.has(id); mp.players.set(id, g);
       if (Math.round(num(g.mp, pl.map)) === pl.map) applyRemote({ peer: id, by: null }, g); else removeRemote(id);
       if (fresh) { updateNetChip(); if (state === 'panel' && ptab === 'online') renderPanel(); }
@@ -8831,7 +8853,11 @@ function clientOnData(m) {
     const me = selfId(), pick = (o, lo, hi) => o && typeof o === 'object' && o[me] !== undefined ? clamp(num(o[me], 1), lo, hi) : 1;
     if (Array.isArray(m.c) && m.c.includes(me)) rewardKill({ ...info, xm: pick(m.xm, 0.1, 3), gm: pick(m.gm, 0.1, 3), dm: pick(m.dm, 0.1, 4), loot: !Array.isArray(m.lt) || m.lt.includes(me) });
   } else if (m.t === 'fx') clientFx(m);
-  else if (m.t === 'full') { mp.status = 'ห้องนี้เต็มแล้ว (สูงสุด 20 คน)'; showMenu(); }
+  else if (m.t === 'bye') {
+    const rid = mp.code; if (!rid) return;
+    if (m.why === 'dup') { mpLeave(); arriveMap(); toast('ออกจากห้องแล้ว', 'ตัวละครนี้เข้าห้องจากอีกหน้าจอหนึ่งอยู่'); return; }
+    mpLeave(); arriveMap(); toast('ต่อห้องใหม่…', 'การเชื่อมต่อขาดไปนาน กำลังกลับเข้าห้องเดิม'); setTimeout(() => mpJoin(rid), 400);
+  } else if (m.t === 'full') { mp.status = 'ห้องนี้เต็มแล้ว (สูงสุด 20 คน)'; showMenu(); }
 }
 
 function genCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 5; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
@@ -8855,16 +8881,11 @@ function hostWire(peer) {
       if (probe) { try { conn.send({ t: 'info', n: Math.max(mpRoomCount(), mp.conns.size + 1), h: net.myName || '', max: CH_MAX }); } catch (_) { /* ignore */ } setTimeout(() => { try { conn.close(); } catch (_) { /* ignore */ } }, 500); return; }
       if (mp.mode !== 'host') { conn.close(); return; }
       if (mp.conns.size >= CH_MAX - 1) { try { conn.send({ t: 'full' }); } catch (_) { /* ignore */ } setTimeout(() => conn.close(), 400); return; }
-      mp.conns.set(conn.peer, conn); updateNetChip();
+      conn.lastSeen = Date.now(); mp.conns.set(conn.peer, conn); updateNetChip();
     });
     if (probe) return;
     conn.on('data', m => { if (mp.conns.get(conn.peer) === conn) hostOnData(conn, m); });
-    const gone = () => {
-      if (mp.conns.get(conn.peer) !== conn) return;
-      mp.conns.delete(conn.peer); mp.players.delete(conn.peer); partyApply(conn.peer, 'leave', '');
-      const r = net.remotes.get(conn.peer); if (r) chatLog(null, `${remoteName(r)} ออกจากห้อง`);
-      removeRemote(conn.peer); updateNetChip();
-    };
+    const gone = () => { if (mp.conns.get(conn.peer) === conn) hostDrop(conn.peer); };
     conn.on('close', gone); conn.on('error', gone);
   });
   peer.on('call', c => vcIncoming(c));
