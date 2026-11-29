@@ -125,6 +125,9 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
   color:var(--ink);display:grid;place-items:center;pointer-events:auto;cursor:pointer;touch-action:none;padding:0;transition:transform .08s}
 .act svg{width:46%;height:46%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;position:relative;z-index:1}
 .act::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(0,0,0,.72) calc(var(--cd,0)*360deg),transparent 0);pointer-events:none}
+.act .cdn{position:absolute;inset:0;display:grid;place-items:center;z-index:2;font-size:17px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 4px #000,0 1px 2px #000;pointer-events:none}
+.act .cdn:empty{display:none}
+.cdrnote b{color:var(--gold)}
 .act .k{position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:600;padding:0 5px;background:var(--panel);border:1px solid var(--edge);color:var(--muted);z-index:2}
 .touch .act .k{display:none}
 .act .n{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:9px;background:var(--ruby);color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center;z-index:2;font-variant-numeric:tabular-nums}
@@ -3979,7 +3982,7 @@ function calcStats() {
     critDmg: (c.critDmg || 1.5) + a.luk * 0.006 + a.dex * 0.002 + rb.cdmg,
     hit: a.dex * 0.004 + a.luk * 0.001 + L * 0.001 + rb.hit,
     eva: Math.min(0.45, a.agi * 0.0022 + a.luk * 0.001 + (c.eva || 0) + rb.eva),
-    cdr: Math.min(0.3, a.dex * 0.0012 + a.int * 0.0004),
+    cdr: Math.min(CDR_CAP, a.dex * 0.0012 + a.int * 0.0004 + (rb.cdr || 0)),
     regen: (c.regen || 1) * (1 + L * 0.08) * (1 + a.vit * 0.01), mpRegen: 4 * c.mp * (1 + a.int * 0.02),
     bossDmg: rb.bossDmg || 0, bossDef: Math.min(0.6, rb.bossDef || 0),
     dashCd: c.dashCd || 2.2, next: expNext(pl.level), goldMul: 1 + pb.gold + a.luk * 0.002, expMul: 1 + pb.exp,
@@ -4178,6 +4181,12 @@ $('partyHud').addEventListener('click', ev => {
   if (t.dataset.f) { audio(); partyFollow(t.dataset.f); PH.t = -99; }
 });
 $('partyHud').addEventListener('pointerdown', ev => ev.stopPropagation());
+/* seconds left, written over a cooling button (one decimal under 10 s) */
+function cdNum(b, v) {
+  let el = b.cdEl; if (!el) { el = b.cdEl = document.createElement('span'); el.className = 'cdn'; el.setAttribute('aria-hidden', 'true'); b.appendChild(el); }
+  const txt = v > 0.05 ? (v < 10 ? v.toFixed(1) : String(Math.ceil(v))) : '';
+  if (el.textContent !== txt) el.textContent = txt;
+}
 function towerRunWatch() {
   const inT = dg.on && dg.mode === 'tower';
   if (inT && !pl.dgRun) pl.dgRun = { f: 0, d: 0 };
@@ -4197,10 +4206,11 @@ function updateHUD() {
   [hud.q, hud.e, hud.r, hud.x].forEach((b, i) => {
     const lock = pl.level < skLv(i);
     b.style.setProperty('--cd', lock ? '0' : (pl.cd[i] / skCd(i)).toFixed(3));
+    cdNum(b, lock ? 0 : pl.cd[i]);
     b.classList.toggle('locked', lock); b.classList.toggle('nomp', !lock && pl.mp < PS[i].mp);
     if (i === 3) b.classList.toggle('ready', !lock && pl.cd[i] <= 0 && pl.mp >= PS[i].mp);
   });
-  hud.d.style.setProperty('--cd', (pl.dashCd / S.dashCd).toFixed(3)); hud.p.style.setProperty('--cd', (pl.potCd / 1).toFixed(3));
+  hud.d.style.setProperty('--cd', (pl.dashCd / S.dashCd).toFixed(3)); cdNum(hud.d, pl.dashCd); hud.p.style.setProperty('--cd', (pl.potCd / 1).toFixed(3));
   hud.p.classList.toggle('nomp', pl.potions <= 0);
   hud.mana.style.setProperty('--cd', pl.mpotCd.toFixed(3)); hud.mana.classList.toggle('nomp', pl.mpots <= 0);
   const showBoss = bossAlive && boss && (Math.hypot(pl.x - boss.x, pl.z - boss.z) < 28 || boss.hp < boss.maxHp);
@@ -4948,7 +4958,12 @@ const PATHS = {
 const curPath = () => PATHS[pl.cls][pl.path] || PATHS[pl.cls][0];
 const skLv = i => SK_UNLOCK[i];
 const skillMul = i => i === 3 ? 1 + 0.25 * (pl.skl[i] - 1) : 1 + 0.12 * (pl.skl[i] - 1);
+const CDR_CAP = 0.3;   // all cooldown reduction from stats and cards together never passes 30%
 const cdMul = i => (1 - 0.03 * (pl.skl[i] - 1)) * (1 - (S.cdr || 0));
+function cdrParts() {
+  const a = pl.attr, rb = runeBonus(), dex = a.dex * 0.0012, int = a.int * 0.0004, card = rb.cdr || 0;
+  return { dex, int, card, raw: dex + int + card, tot: Math.min(CDR_CAP, dex + int + card) };
+}
 const skCd = i => curPath().skills[i].cd * cdMul(i);
 const skPow = i => (curPath().skills[i].mag ? S.matk : S.patk) * skillMul(i);
 function castSkill(i) {
@@ -5364,7 +5379,7 @@ const ATTR = [['str', 'พลัง'], ['agi', 'ความว่องไว']
 function attrDesc(k) {
   const w = CLASSES[pl.cls].pw;
   return { str: `ATK +${w.str || 0} · HP +2`, agi: `ตีเร็วขึ้น · หลบหลีก · วิ่งเร็ว${w.agi ? ` · ATK +${w.agi}` : ''}`, vit: 'HP +14 · ลดดาเมจกายภาพ · ฟื้นเลือด',
-    dex: `HIT ลดการตีพลาด · คูลดาวน์สั้นลง · ATK +${w.dex || 0} · MATK +0.4`, int: 'MATK +2.4 · MP +6 · ลดดาเมจเวท', luk: 'โอกาสคริ · แรงคริ · ทองเพิ่ม' }[k];
+    dex: `HIT ลดการตีพลาด · ลดคูลดาวน์ +0.12%/แต้ม · ATK +${w.dex || 0} · MATK +0.4`, int: 'MATK +2.4 · MP +6 · ลดดาเมจเวท · ลดคูลดาวน์ +0.04%/แต้ม', luk: 'โอกาสคริ · แรงคริ · ทองเพิ่ม' }[k];
 }
 function switchPath() {
   pl.sp += pl.skl.reduce((n, v) => n + v - 1, 0); pl.skl = [1, 1, 1, 1]; pl.path = 1 - pl.path; pl.cd = [0, 0, 0, 0];
@@ -5415,7 +5430,8 @@ function charHTML() {
   const kv = (l, v, h = '') => `<div title="${h}"><small>${l}</small><b>${v}</b></div>`, pct = v => (v * 100).toFixed(1) + '%';
   const spent = Object.values(a).reduce((n, v) => n + v, 0);
   return `<section class="sec"><h3>${c.th} · ${P.th} · Lv ${pl.level}<span>CP ${S.cp}</span></h3>
-    <div class="kv">${kv('HP', S.maxHp)}${kv('MP', S.maxMp)}${kv('ATK', Math.round(S.patk), 'พลังโจมตีกายภาพ')}${kv('MATK', Math.round(S.matk), 'พลังโจมตีเวท')}${kv('DEF', pct(1 - S.def), 'ลดดาเมจกายภาพ')}${kv('MDEF', pct(1 - S.mdef), 'ลดดาเมจเวท')}${kv('CRIT', pct(S.crit))}${kv('CRIT DMG', Math.round(S.critDmg * 100) + '%')}${kv('HIT', '+' + pct(S.hit), 'ลดโอกาสตีพลาด')}${kv('EVA', pct(Math.min(0.6, S.eva)), 'โอกาสหลบการโจมตี')}${kv('ASPD', (1 / S.rate).toFixed(2) + '/วิ')}${kv('ลดคูลดาวน์', pct(S.cdr))}</div>
+    <div class="kv">${kv('HP', S.maxHp)}${kv('MP', S.maxMp)}${kv('ATK', Math.round(S.patk), 'พลังโจมตีกายภาพ')}${kv('MATK', Math.round(S.matk), 'พลังโจมตีเวท')}${kv('DEF', pct(1 - S.def), 'ลดดาเมจกายภาพ')}${kv('MDEF', pct(1 - S.mdef), 'ลดดาเมจเวท')}${kv('CRIT', pct(S.crit))}${kv('CRIT DMG', Math.round(S.critDmg * 100) + '%')}${kv('HIT', '+' + pct(S.hit), 'ลดโอกาสตีพลาด')}${kv('EVA', pct(Math.min(0.6, S.eva)), 'โอกาสหลบการโจมตี')}${kv('ASPD', (1 / S.rate).toFixed(2) + '/วิ')}${kv('ลดคูลดาวน์', pct(S.cdr), 'สูงสุด 30%')}</div>
+    ${(() => { const c = cdrParts(); return `<p class="note cdrnote">ลดคูลดาวน์ ${pct(c.tot)} = DEX ${pct(c.dex)} + INT ${pct(c.int)} + การ์ด ${pct(c.card)}${c.raw > CDR_CAP ? ` · <b>ชนเพดาน 30% แล้ว</b> (เกินมา ${pct(c.raw - CDR_CAP)} ไม่มีผล)` : ` · อัป DEX 1 แต้ม = −0.12% · INT 1 แต้ม = −0.04% · อีก ${pct(CDR_CAP - c.raw)} ถึงเพดาน`} · เลเวลสกิลลดคูลดาวน์สกิลนั้นอีกเลเวลละ 3%</p>`; })()}
     <p class="note">EXP ${pl.level >= MAXLV ? 'เลเวลสูงสุดแล้ว' : `${pl.exp} / ${S.next}`} · อสูรที่ปราบ ${pl.kills} · สกิลใช้ ${P.skills.some(s => s.mag) ? 'MATK' : 'ATK'}</p>${pl.petOn ? `<p class="note">สัตว์เลี้ยง: ${PETS[pl.petOn].name} ${'★'.repeat(petStar(pl.petOn))} · ${petBonusText(pl.petOn)}</p>` : ''}</section>
   <section class="sec"><h3>แต้มสถานะ<span>เหลือ ${pl.stp}</span></h3>
     <p class="note">สายนี้ควรอัป ${P.stats.map((s, j) => `<span class="rec r${j}">${ATTR_TH[s]}</span>`).join('<span class="gt">›</span>')}</p>
@@ -5424,7 +5440,7 @@ function charHTML() {
   <section class="sec"><h3>สาย ${P.th}<span>${P.en}</span></h3>${pathInfoHTML(pl.cls, pl.path, false)}
     ${pathAsk ? `<div class="row2"><span class="note">เปลี่ยนเป็นสาย${other.th}? แต้มสกิลที่อัปไว้จะคืนให้ทั้งหมด</span><button class="mini gold" data-act="pathyes">ยืนยันเปลี่ยนสาย</button><button class="mini" data-act="pathno">ยกเลิก</button></div>` : `<div class="row2"><button class="mini" data-act="pathask">เปลี่ยนเป็นสาย${other.th}</button></div>`}</section>
   <section class="sec"><h3>สกิล<span>แต้มสกิล ${pl.sp}</span></h3>
-    <div class="alloc">${P.skills.map((s, i) => { const lock = pl.level < skLv(i); return `<div><kbd>${SK_KEYS[i]}</kbd> ${s.name}${s.ult ? ' <em class="ultb">อันติเมท</em>' : ''}<small>${s.desc}<br>${lock ? `ปลดล็อกที่ Lv ${skLv(i)}` : `พลัง ×${skillMul(i).toFixed(2)} · คูลดาวน์ ${skCd(i).toFixed(1)} วิ · ${s.mp} MP · ใช้ ${s.mag ? 'MATK' : 'ATK'}`}</small></div><b>${pl.skl[i]}/${SK_MAX[i]}</b><button class="mini gold" data-act="skill" data-i="${i}" ${lock || pl.sp < 1 || pl.skl[i] >= SK_MAX[i] ? 'disabled' : ''}>อัปสกิล</button><span></span>`; }).join('')}</div>
+    <div class="alloc">${P.skills.map((s, i) => { const lock = pl.level < skLv(i); return `<div><kbd>${SK_KEYS[i]}</kbd> ${s.name}${s.ult ? ' <em class="ultb">อันติเมท</em>' : ''}<small>${s.desc}<br>${lock ? `ปลดล็อกที่ Lv ${skLv(i)}` : `พลัง ×${skillMul(i).toFixed(2)} · คูลดาวน์ ${s.cd} → <b class="cdv">${skCd(i).toFixed(1)} วิ</b>${pl.skl[i] < SK_MAX[i] ? ` (อัปสกิลอีก 1 = ${(s.cd * (1 - 0.03 * pl.skl[i]) * (1 - (S.cdr || 0))).toFixed(1)} วิ)` : ''} · ${s.mp} MP · ใช้ ${s.mag ? 'MATK' : 'ATK'}`}</small></div><b>${pl.skl[i]}/${SK_MAX[i]}</b><button class="mini gold" data-act="skill" data-i="${i}" ${lock || pl.sp < 1 || pl.skl[i] >= SK_MAX[i] ? 'disabled' : ''}>อัปสกิล</button><span></span>`; }).join('')}</div>
     <p class="note">ได้แต้มสถานะ 3 แต้มและแต้มสกิล 1 แต้มทุกครั้งที่เลเวลอัป · สกิล R ปลดล็อก Lv 10 · อันติเมทปลดล็อก Lv 20</p></section>`;
 }
 function bagHTML() {
@@ -6318,15 +6334,16 @@ const CARD_STAT = {
   hp: { th: 'HP สูงสุด', b: 0.05 }, crit: { th: 'คริติคอล', b: 0.012 }, cdmg: { th: 'ดาเมจคริ', b: 0.08 }, aspd: { th: 'ความเร็วโจมตี', b: 0.03 },
   hit: { th: 'แม่นยำ', b: 0.03 }, eva: { th: 'หลบหลีก', b: 0.012 },
   bossDmg: { th: 'ดาเมจใส่บอส', b: 0.05 }, bossDef: { th: 'ลดดาเมจจากบอส', b: 0.035 },
+  cdr: { th: 'ลดคูลดาวน์', b: 0.012 },
 };
 const ALL_CLS = ['knight', 'hunter', 'mage', 'assassin', 'cleric'];
 const CARD_PROF = {
   guard: { n: 'สายแทงก์', cls: ['knight', 'cleric'], keys: ['hp', 'def', 'bossDef', 'mdef', 'atk'] },
   blade: { n: 'สายประชิด', cls: ['knight', 'assassin'], keys: ['atk', 'cdmg', 'hp', 'bossDmg', 'def'] },
   shadow: { n: 'สายคริติคอล', cls: ['assassin', 'hunter'], keys: ['crit', 'cdmg', 'atk', 'eva', 'bossDmg'] },
-  archer: { n: 'สายยิงไกล', cls: ['hunter'], keys: ['atk', 'hit', 'aspd', 'crit', 'bossDmg'] },
-  arcane: { n: 'สายเวท', cls: ['mage', 'cleric'], keys: ['matk', 'crit', 'cdmg', 'bossDmg', 'mdef'] },
-  holy: { n: 'สายศักดิ์สิทธิ์', cls: ['cleric', 'mage'], keys: ['matk', 'hp', 'mdef', 'bossDef', 'aspd'] },
+  archer: { n: 'สายยิงไกล', cls: ['hunter'], keys: ['atk', 'hit', 'aspd', 'cdr', 'bossDmg'] },
+  arcane: { n: 'สายเวท', cls: ['mage', 'cleric'], keys: ['matk', 'cdr', 'crit', 'cdmg', 'bossDmg'] },
+  holy: { n: 'สายศักดิ์สิทธิ์', cls: ['cleric', 'mage'], keys: ['matk', 'hp', 'mdef', 'bossDef', 'cdr'] },
   slayer: { n: 'สายล่าบอส', cls: ALL_CLS, keys: ['bossDmg', 'bossDef', 'hp', 'crit', 'cdmg'] },
 };
 const CARD_FAM_PROF = { slime: ['guard', 'holy'], golem: ['guard', 'blade'], beast: ['blade', 'shadow'], bug: ['shadow', 'archer'], fly: ['archer', 'arcane'], wisp: ['arcane', 'holy'], undead: ['holy', 'guard'], boss: ['slayer', 'slayer'] };
