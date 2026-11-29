@@ -347,6 +347,15 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
 .cdslots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
 .cdslot{display:grid;grid-template-columns:40px 1fr;grid-template-rows:auto auto;column-gap:7px;align-items:center;text-align:left;padding:6px;border-radius:10px;border:1px solid var(--rc,rgba(255,255,255,.15));background:rgba(255,255,255,.04);color:inherit;font:inherit;min-width:0}
 .cdslot .cdmini{grid-row:span 2;width:40px;height:40px}.cdslot b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cdslot small{font-size:10px;color:var(--muted)}
+.posepop{position:fixed;right:calc(10px + env(safe-area-inset-right,0px));top:calc(120px + env(safe-area-inset-top,0px));width:min(340px,calc(100vw - 20px));max-height:calc(100vh - 140px);overflow-y:auto;z-index:30;padding:10px;pointer-events:auto}
+.psh{display:flex;gap:6px;align-items:center;margin-bottom:6px}.pmode{flex:1;font:inherit;font-size:12.5px;padding:7px 6px;background:none;border:1px solid var(--edge);color:var(--muted);cursor:pointer}
+.pmode.on{border-color:var(--gold);color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,transparent)}.px{width:32px;height:32px;font-size:18px;background:none;border:1px solid var(--edge);color:var(--ink);cursor:pointer}
+.psn{margin:4px 0 6px;font-size:11.5px;color:var(--muted)}.psn b{color:var(--gold)}
+.psg{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.pst{display:grid;justify-items:center;gap:2px;padding:7px 2px;font:inherit;background:rgba(255,255,255,.04);border:1px solid var(--edge);color:var(--ink);cursor:pointer;min-width:0}
+.pst i{font-style:normal;font-size:20px;line-height:1}.pst span{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pst.d{background:rgba(160,100,255,.08)}.pst.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+#bPose.on{border-color:var(--gold);color:var(--gold)}
 .cdslot.pick{border-color:var(--gold);border-style:dashed;animation:cdpk 1s ease-in-out infinite alternate}@keyframes cdpk{to{background:rgba(255,207,90,.14)}}
 .cdslot.empty{display:flex;flex-direction:column;justify-content:center;align-items:center;border-style:dashed;min-height:56px;color:var(--muted);font-size:12px}
 .cdslot small i,.cds i{font-style:normal;color:#3b3450}.cdslot small i.on,.cds i.on{color:#ffd45a}
@@ -384,6 +393,7 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
 .clsit b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.clsit small{font-size:10.5px;color:var(--muted)}.clsit.sel{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
 .clsdet{display:grid;gap:5px;padding:10px;border-radius:10px;background:rgba(127,224,255,.07);border:1px solid rgba(127,224,255,.3);font-size:13px}.clsdet small{color:#ff8494}
 .rdgc.stn{border-color:rgba(127,224,255,.45)}.stnsec{border-left-color:#7fe0ff}.stnsec h3{color:#a8ecff}
+button.rbox{font:inherit;color:inherit;text-align:left;cursor:pointer}
 .dgdiffs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
 .dgd{display:grid;gap:2px;text-align:left;padding:10px 12px;border-color:color-mix(in srgb,var(--dc) 50%,transparent)}
 .dgd b{font-size:15px;color:var(--dc)}.dgd small{font-size:11px;color:var(--muted)}
@@ -587,6 +597,16 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
   .grid{grid-template-columns:repeat(auto-fill,minmax(50px,1fr))}
   .itab{padding:6px 2px;font-size:12px}
 }
+.chgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.chbtn{display:grid;gap:1px;text-align:left;padding:8px 9px;border:1px solid var(--edge);background:rgba(0,0,0,.3);color:var(--ink);font-family:var(--f-ui);cursor:pointer;min-width:0}
+.chbtn b{font-size:14px}.chbtn span{font-size:12px;color:var(--muted)}.chbtn small{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chbtn.on{border-color:#3fd07f;background:rgba(63,208,127,.1)}.chbtn.on span{color:#7dffb8;font-weight:700}
+.chbtn.pick{box-shadow:inset 0 0 0 1px var(--gold)}.chbtn.full{opacity:.5}
+.chsum{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mppriv summary{cursor:pointer;font-size:12.5px;color:var(--muted);padding:4px 0}.mppriv .mprow{margin-top:6px}
+.mprow.one{grid-template-columns:1fr}
+.hostline{font-size:13px}.hostline b{color:var(--gold)}
+@media (max-width:420px){.chgrid{grid-template-columns:repeat(2,1fr)}}
 .mpbox{display:grid;gap:8px;padding:10px 12px;background:rgba(255,255,255,.035);border-left:2px solid var(--gold)}
 .mprow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
 .mprow input{font-family:var(--f-ui);font-size:16px;padding:9px 10px;background:rgba(0,0,0,.4);border:1px solid var(--edge);color:var(--ink);min-width:0;-webkit-user-select:text;user-select:text}
@@ -616,6 +636,7 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
   </div>
   <div id="partyHud" class="panel" hidden aria-label="สมาชิกปาร์ตี้"></div>
   <div id="cardPop" class="cdpop" hidden aria-live="polite"></div>
+  <div id="posePop" class="posepop panel" hidden aria-label="ท่าโพสต์"></div>
   <div id="side">
     <div class="row">
       <button class="ibtn" id="bChar" aria-label="ตัวละครและสกิล" title="ตัวละครและสกิล (C)"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg><i class="dot" id="dotChar" hidden></i></button>
@@ -624,6 +645,7 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
       <button class="ibtn" id="bGacha" aria-label="ตู้สุ่ม" title="ตู้สุ่ม (G)"><svg viewBox="0 0 24 24"><path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0"/></svg><span class="cnt" id="ticketCnt">0</span></button>
       <button class="ibtn" id="bPvp" aria-label="เปิดหรือปิด PvP" aria-pressed="false" title="PvP (V)"><svg viewBox="0 0 24 24"><path d="M4 4l11 11M4 4h4M4 4v4M20 4L9 15M20 4h-4M20 4v4M7 17l-2 2M17 17l2 2M15 15l3 3M9 15l-3 3"/></svg></button>
       <button class="ibtn" id="bLock" aria-label="ล็อกเป้าผู้เล่น" aria-pressed="false" title="ล็อกเป้าผู้เล่น PvP (Y)" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+      <button class="ibtn" id="bPose" aria-label="ท่าโพสต์และท่าเต้น" title="ท่าโพสต์ / ท่าเต้น (K)"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2.2"/><path d="M12 7v6l-3 7M12 13l3 7M5 8l7 2 7-4"/></svg></button>
       <button class="ibtn" id="bChat" aria-label="แชต" title="แชต (Enter)"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></button>
       <button class="ibtn" id="bFull" aria-label="เต็มจอ" title="เต็มจอ" hidden><svg viewBox="0 0 24 24"><path id="fullIco" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       <button class="ibtn" id="bPause" aria-label="พักเกม"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
@@ -3978,7 +4000,7 @@ const SAVE_KEY = 'emerald-legends-v1';
 const saveData = () => ({
   v: 2, cls: pl.cls, level: pl.level, exp: pl.exp, gold: pl.gold, potions: pl.potions, mpots: pl.mpots, stage: Q.stage, prog: Q.prog, bossDefeated,
   attr: pl.attr, stp: pl.stp, sp: pl.sp, skl: pl.skl, path: pl.path, bag: pl.bag, eq: pl.eq, autoSell: pl.autoSell, bounty: pl.bounty, kills: pl.kills, itemId, pvpKills: pl.pvpKills || 0,
-  tickets: pl.tickets, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, runes: pl.runes, runeDust: pl.runeDust, cards: pl.cards, stones: pl.stones || 0, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgRec: { f: pl.dgRec.f, d: Math.round(pl.dgRec.d) }, dgClaim: pl.dgClaim, dgBE: pl.dgBE || 0, dgBH: pl.dgBH || 0, dgClE: pl.dgClE || [], dgClH: pl.dgClH || [], cosTix: pl.cosTix, wpnTix: pl.wpnTix, sid: pl.sid, mats: pl.mats, guild: pl.guild,
+  tickets: pl.tickets, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, runes: pl.runes, runeDust: pl.runeDust, lbPose: pl.lbPose || '', cards: pl.cards, stones: pl.stones || 0, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgRec: { f: pl.dgRec.f, d: Math.round(pl.dgRec.d) }, dgClaim: pl.dgClaim, dgBE: pl.dgBE || 0, dgBH: pl.dgBH || 0, dgClE: pl.dgClE || [], dgClH: pl.dgClH || [], cosTix: pl.cosTix, wpnTix: pl.wpnTix, sid: pl.sid, mats: pl.mats, guild: pl.guild,
 });
 
 /* ---------- items ---------- */
@@ -5016,6 +5038,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Enter' && state === 'play') { e.preventDefault(); openChat(); return; }
   if (e.code === 'KeyV' && state === 'play' && !e.repeat) togglePvp();
   if (e.code === 'KeyY' && state === 'play' && !e.repeat) pvpLockCycle();
+  if (e.code === 'KeyK' && state === 'play' && !e.repeat) posePopToggle();
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (e.repeat) { keys.add(e.code); return; }
   keys.add(e.code); audio();
@@ -5162,9 +5185,12 @@ function menuHTML() {
       `<button class="cls${k === menuCls ? ' on' : ''}" data-cls="${k}" role="radio" aria-checked="${k === menuCls}" style="--c:${PAL[k].ui}"><b>${c.th}</b><small>${c.en}</small></button>`).join('')}</div>
     <div class="clsinfo" id="clsInfo">${clsInfoHTML(menuCls)}</div>
     ${controlsHTML()}
-    <div class="mpbox"><p class="eyebrow">เล่นออนไลน์กับเพื่อน (สูงสุด 20 คน)</p>
-      <div class="mprow"><input id="nameIn" maxlength="16" placeholder="ชื่อในเกม" value="${esc(net.myName)}" aria-label="ชื่อในเกม"><button class="btn primary" data-act="host">สร้างห้อง</button></div>
-      <div class="mprow"><input id="codeIn" maxlength="5" placeholder="รหัสห้อง 5 ตัว" value="${esc(mp.pendingCode)}" aria-label="รหัสห้อง" autocapitalize="characters" autocomplete="off"><button class="btn" data-act="join">เข้าห้อง</button></div>
+    <div class="mpbox"><p class="eyebrow">เล่นออนไลน์ · เลือกช่อง (ช่องละไม่เกิน 20 คน)</p>
+      <div class="mprow one"><input id="nameIn" maxlength="16" placeholder="ชื่อในเกม" value="${esc(net.myName)}" aria-label="ชื่อในเกม"></div>
+      <div id="chList">${lobbyHTML()}</div>
+      <details class="mppriv"${mp.pendingCode ? ' open' : ''}><summary>ห้องส่วนตัว (ใช้รหัส)</summary>
+      <div class="mprow"><button class="btn" data-act="host">สร้างห้องส่วนตัว</button></div>
+      <div class="mprow"><input id="codeIn" maxlength="5" placeholder="รหัสห้อง 5 ตัว" value="${esc(mp.pendingCode)}" aria-label="รหัสห้อง" autocapitalize="characters" autocomplete="off"><button class="btn" data-act="join">เข้าห้อง</button></div></details>
       <p class="note" id="mpStatus">${esc(mp.status || (sv ? `เข้าห้องด้วยตัวละครที่เซฟไว้: ${CLASSES[sv.cls].th} Lv ${sv.level}` : `เข้าห้องด้วยอาชีพที่เลือกด้านบน`))}</p></div>
     <div class="btns">${sv ? `<button class="btn primary" data-act="continue">เล่นต่อ · ${CLASSES[sv.cls].th} Lv ${sv.level}</button>` : ''}${roster.slots.length < MAX_CHARS ? `<button class="btn${sv ? '' : ' primary'}" data-act="new">สร้าง${CLASSES[menuCls].th}สาย${PATHS[menuCls][menuPath].th}</button>` : '<span class="note">ช่องตัวละครเต็ม ลบตัวเก่าก่อนสร้างใหม่</span>'}${fsOK ? '<button class="btn" data-act="full">เต็มจอ</button>' : ''}</div>`;
 }
@@ -5216,10 +5242,12 @@ overlay.addEventListener('click', e => {
   else if (a === 'full') toggleFull();
   else if (a === 'menu') { saveGame(); showMenu(); }
   else if (a === 'mute') { muted = !muted; ovPanel.innerHTML = pauseHTML(); }
-  else if (a === 'host' || a === 'join') {
+  else if (a === 'chref') { LOBBY.t = 0; lobbyProbe(); }
+  else if (a === 'host' || a === 'join' || a === 'ch') {
     const nm = (($('nameIn') && $('nameIn').value) || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 16);
     net.myName = nm; try { localStorage.setItem('emerald-legends-name', nm); } catch (_) {}
-    if (a === 'host') mpHost(); else mpJoin($('codeIn') && $('codeIn').value);
+    if (a === 'ch') { mp.pendingCh = b.dataset.ch; mpJoin(b.dataset.ch); }
+    else if (a === 'host') mpHost(); else mpJoin($('codeIn') && $('codeIn').value);
   }
 });
 function togglePause() {
@@ -5301,6 +5329,7 @@ function startGame(save) {
   pl.wfxOn = save && AURAS[save.wfxOn] && AURAS[save.wfxOn].slot === 'weapon' && pl.auras.includes(save.wfxOn) ? save.wfxOn : null;
   pl.auraCol = {};
   pl.runes = Array.isArray(save?.runes) ? save.runes.map(cleanRune).filter(Boolean).slice(0, RUNE_MAX) : []; pl.runeDust = clamp(Math.round(num(save?.runeDust)), 0, 1e7);
+  pl.lbPose = poseOk(save?.lbPose) ? save.lbPose : ''; pl.pose = '';
   cardsLoad(save); pl.stones = clamp(Math.round(num(save?.stones)), 0, 1e6);
   RN.item = RN.rune = null;
   if (save && save.auraCol && typeof save.auraCol === 'object') for (const t in save.auraCol) { const c = save.auraCol[t]; if (AURAS[t] && Array.isArray(c) && auValid(c[0]) && (c[1] === -1 || auValid(c[1]))) pl.auraCol[t] = [c[0], c[1]]; }
@@ -5447,8 +5476,8 @@ function panelClick(e) {
   if (a === 'guild') { guildAct(b.dataset.a || '', b.dataset.id || '', b.dataset.n || ''); return; }
   if (a === 'dgexit') { exitDungeon(); return; }
   if (a === 'fpath') forgePath = +b.dataset.p === 1 ? 1 : 0;
-  else if (a === 'craft') doCraft(+b.dataset.p === 1 ? 1 : 0, clamp(Math.round(num(b.dataset.t)), 0, 3));
-  else if (a === 'buymat') buyMats(clamp(Math.round(num(b.dataset.t)), 0, 3));
+  else if (a === 'craft') doCraft(+b.dataset.p === 1 ? 1 : 0, clamp(Math.round(+b.dataset.t || 0), 0, 3));
+  else if (a === 'buymat') buyMats(clamp(Math.round(+b.dataset.t || 0), 0, 3));
   if (a.startsWith('rn')) { runeAct(a, b); renderPanel(); return; }
   if (a.startsWith('cd')) { cardAct(a, b); renderPanel(); { const bd = pcard.querySelector('.pbody'); if (bd) bd.scrollTop = a === 'cdSel' && CD.sel ? 0 : st; } return; }
   if (a.startsWith('cl') && a !== 'close') { clsAct(a, b); renderPanel(); { const bd = pcard.querySelector('.pbody'); if (bd) bd.scrollTop = a === 'clSel' ? 0 : st; } return; }
@@ -6127,6 +6156,9 @@ function runeHTML() {
   const sk = it ? (it.runes || [null, null, null]) : [null, null, null];
   if (it && RN.slot > 2) RN.slot = 0;
   const target = sk[RN.slot];
+  /* remove: the selected socket if it holds a rune, otherwise the first socket that does */
+  const remI = target ? RN.slot : sk.findIndex(Boolean), remR = remI >= 0 ? sk[remI] : null, remC = remR ? Math.round(runeCost(remR) / 2) : 0;
+  const remWhy = !it ? '' : !remR ? 'อุปกรณ์ชิ้นนี้ยังไม่มีรูน' : !here ? 'ต้องคุยกับอาจารย์รูนิกในเมืองก่อนถึงจะถอดได้' : pl.runes.length >= RUNE_MAX ? `กระเป๋ารูนเต็ม (${RUNE_MAX}) ย่อยรูนบางอันก่อน` : pl.gold < remC ? `ทองไม่พอ ต้องใช้ ${remC} ทอง` : '';
   const gear = [...SLOTS.map(s => pl.eq[s]).filter(Boolean), ...(RN.bag ? [...pl.bag].sort((a, b) => b.r - a.r || b.lvl - a.lvl) : [])];
   const cost = ru ? runeCost(ru) : 0, canIns = here && it && ru && pl.gold >= cost;
   const rb = runeBonus(), tot = Object.entries(rb).filter(([, v]) => v > 0).map(([k, v]) => `<span style="color:${RUNE_KIND[k].c}">${RUNE_KIND[k].s} +${(v * 100).toFixed(1)}%</span>`).join(' · ');
@@ -6135,13 +6167,14 @@ function runeHTML() {
   <section class="sec"><h3>แท่นสลักรูน<span>${here ? 'อยู่กับช่างรูน' : 'ต้องคุยกับช่างรูนในเมือง'}</span></h3>
     ${here ? '' : '<p class="note">ดูรูนและช่องรูนได้ทุกที่ แต่การใส่ ถอด สร้าง และย่อยรูน ต้องทำที่อาจารย์รูนิกในเมืองมรกต (แผนที่ › เมืองมรกต)</p>'}
     <div class="rbench">
-      <div class="rbox${it ? ' full' : ''}"><small>อุปกรณ์</small>${it ? `<b style="color:${RAR.css[it.r]}">${itemName(it)}</b><span>${SLOT_NAME[it.slot]} · Lv ${it.lvl}</span>` : '<span>แตะเลือกอุปกรณ์ด้านล่าง</span>'}</div>
+      <${it ? 'button data-act="rnClrItem" title="แตะเพื่อนำออก"' : 'div'} class="rbox${it ? ' full' : ''}"><small>อุปกรณ์${it ? ' · แตะเพื่อนำออก' : ''}</small>${it ? `<b style="color:${RAR.css[it.r]}">${itemName(it)}</b><span>${SLOT_NAME[it.slot]} · Lv ${it.lvl}</span>` : '<span>แตะเลือกอุปกรณ์ด้านล่าง</span>'}</${it ? 'button' : 'div'}>
       <div class="rplus">+</div>
-      <div class="rbox${ru ? ' full' : ''}" ${ru ? `style="--rk:${RUNE_KIND[ru.k].c}"` : ''}><small>รูน</small>${ru ? `<b style="color:${RUNE_KIND[ru.k].c}">${RUNE_KIND[ru.k].n}</b><span>${runeLabel(ru)} · T${ru.t}</span>` : '<span>แตะเลือกรูนด้านล่าง</span>'}</div>
+      <${ru ? 'button data-act="rnClrRune" title="แตะเพื่อนำออก"' : 'div'} class="rbox${ru ? ' full' : ''}" ${ru ? `style="--rk:${RUNE_KIND[ru.k].c}"` : ''}><small>รูน${ru ? ' · แตะเพื่อนำออก' : ''}</small>${ru ? `<b style="color:${RUNE_KIND[ru.k].c}">${RUNE_KIND[ru.k].n}</b><span>${runeLabel(ru)} · T${ru.t}</span>` : '<span>แตะเลือกรูนด้านล่าง</span>'}</${ru ? 'button' : 'div'}>
     </div>
     <div class="rsock">${[0, 1, 2].map(i => { const s = sk[i]; return `<button class="rslot${RN.slot === i ? ' on' : ''}${s ? ' has' : ''}" ${s ? `style="--rk:${RUNE_KIND[s.k].c}"` : ''} data-act="rnSlot" data-i="${i}" ${it ? '' : 'disabled'}><em>ช่อง ${i + 1}</em>${s ? `<b>${runeLabel(s)}</b>` : '<b>ว่าง</b>'}</button>`; }).join('')}</div>
     <div class="row2"><button class="btn primary" data-act="rnIns" ${canIns ? '' : 'disabled'}>ใส่รูน${ru ? ` · ${cost} ทอง` : ''}</button>
-      <button class="mini" data-act="rnRem" ${here && it && target && pl.runes.length < RUNE_MAX ? '' : 'disabled'}>ถอดรูนช่องนี้${target ? ` · ${Math.round(runeCost(target) / 2)} ทอง` : ''}</button></div>
+      <button class="mini" data-act="rnRem" data-i="${remI}" ${remR && !remWhy ? '' : 'disabled'}>ถอดรูน${remR ? `ช่อง ${remI + 1} · ${remC} ทอง` : ''}</button></div>
+    ${remWhy && remR ? `<p class="note bad">ถอดรูนไม่ได้: ${remWhy}</p>` : ''}
     ${target && ru ? '<p class="note">ช่องที่เลือกมีรูนอยู่แล้ว ใส่ทับแล้วรูนเดิมจะกลับเข้ากระเป๋ารูน</p>' : ''}${msg}
     <p class="note">รวมพลังรูนที่สวมอยู่: ${tot || 'ยังไม่มี'}</p></section>
   <section class="sec"><h3>เลือกอุปกรณ์<span>${RN.bag ? 'สวมอยู่ + กระเป๋า' : 'ที่สวมอยู่'}</span></h3>
@@ -6158,7 +6191,12 @@ function runeHTML() {
 }
 function runeAct(a, b) {
   const here = nearNpc('rune'); RN.msg = null;
-  if (a === 'rnItem') { RN.item = b.dataset.id; const it = allGear().find(x => sameId(x.id, RN.item)); if (it) { const sk = it.runes || []; const e = [0, 1, 2].find(i => !sk[i]); RN.slot = e ?? 0; } }
+  if (a === 'rnItem') {
+    if (RN.item != null && sameId(RN.item, b.dataset.id)) { RN.item = null; RN.slot = 0; RN.msg = { t: 'นำอุปกรณ์ออกจากแท่นแล้ว เลือกชิ้นใหม่ได้เลย' }; }
+    else { RN.item = b.dataset.id; const it = allGear().find(x => sameId(x.id, RN.item)); if (it) { const sk = it.runes || []; const e = [0, 1, 2].find(i => !sk[i]); RN.slot = it.runes && it.runes.some(Boolean) ? sk.findIndex(Boolean) : (e ?? 0); } }
+  }
+  else if (a === 'rnClrItem') { RN.item = null; RN.slot = 0; }
+  else if (a === 'rnClrRune') { RN.rune = null; }
   else if (a === 'rnRune') RN.rune = RN.rune === b.dataset.id ? null : b.dataset.id;
   else if (a === 'rnSlot') RN.slot = clamp(+b.dataset.i, 0, 2);
   else if (a === 'rnBag') RN.bag = !RN.bag;
@@ -6177,10 +6215,12 @@ function runeAct(a, b) {
     RN.msg = { t: `สลัก${RUNE_KIND[ru.k].n} (${runeLabel(ru)}) ลงใน${itemName(it)} ช่อง ${it.runes.indexOf(ru) + 1} สำเร็จ${old ? ' · รูนเดิมกลับเข้ากระเป๋ารูนแล้ว' : ''}` };
     recalc();
   } else if (a === 'rnRem') {
-    const it = allGear().find(x => sameId(x.id, RN.item)); if (!it || !it.runes || !it.runes[RN.slot]) return;
-    const ru = it.runes[RN.slot], c = Math.round(runeCost(ru) / 2); if (pl.gold < c) { RN.msg = { bad: true, t: 'ทองไม่พอ' }; return; }
-    if (pl.runes.length >= RUNE_MAX) { RN.msg = { bad: true, t: 'กระเป๋ารูนเต็ม' }; return; }
-    it.runes[RN.slot] = null; if (!it.runes.some(Boolean)) delete it.runes; pl.runes.push(ru); pl.gold -= c; SFX.pickup();
+    const it = allGear().find(x => sameId(x.id, RN.item)); if (!it || !it.runes) return;
+    const si = it.runes[RN.slot] ? RN.slot : clamp(parseInt(b.dataset.i, 10), -1, 2) || 0;
+    if (si < 0 || !it.runes[si]) { RN.msg = { bad: true, t: 'ช่องนี้ไม่มีรูน' }; return; }
+    const ru = it.runes[si], c = Math.round(runeCost(ru) / 2); if (pl.gold < c) { RN.msg = { bad: true, t: `ทองไม่พอ ต้องใช้ ${c} ทอง` }; return; }
+    if (pl.runes.length >= RUNE_MAX) { RN.msg = { bad: true, t: 'กระเป๋ารูนเต็ม ย่อยรูนบางอันก่อน' }; return; }
+    it.runes[si] = null; RN.slot = si; if (!it.runes.some(Boolean)) delete it.runes; pl.runes.push(ru); pl.gold -= c; SFX.pickup();
     RN.msg = { t: `ถอด${RUNE_KIND[ru.k].n}ออกแล้ว` }; recalc();
   } else if (a === 'rnSalv') {
     const i = pl.runes.findIndex(x => x.id === RN.rune); if (i < 0) return;
@@ -6445,7 +6485,7 @@ function cardHTML() {
 function cardAct(a, b) {
   CD.msg = null;
   if (a === 'cdSel') { CD.sel = b.dataset.k && DEF[b.dataset.k] ? b.dataset.k : null; return; }
-  if (a === 'cdMap') { CD.map = Math.round(num(b.dataset.m, -2)); return; }
+  if (a === 'cdMap') { CD.map = Math.round(Number.isFinite(+b.dataset.m) ? +b.dataset.m : -2); return; }
   if (a === 'cdOwn') { CD.own = !!b.checked; return; }
   if (a === 'cdMine') { CD.mine = !!b.checked; return; }
   if (a === 'cdCancel') { CD.put = null; return; }
@@ -6542,16 +6582,16 @@ function lbRows(mode) {
   let glob = null; if (mode !== 'online') { try { glob = lbGlobal(); } catch (_) { glob = null; } }
   LB.mode = glob ? 'all' : 'online';
   const me = { id: 'me', me: true, name: net.myName || 'คุณ', cls: pl.cls, lv: pl.level, tb: pl.dgRec.f || 0, td: pl.dgRec.d || 0,
-    cs: pl.cos && COSTUMES[pl.cos] ? pl.cos : null, mo: pl.mountOn && MOUNTS[pl.mountOn] ? pl.mountOn : null, wl: wlCode(lookOf(pl.eq && pl.eq.weapon)), au: auKeyOf(pl.auraOn), wx: auKeyOf(pl.wfxOn) };
+    cs: pl.cos && COSTUMES[pl.cos] ? pl.cos : null, mo: pl.mountOn && MOUNTS[pl.mountOn] ? pl.mountOn : null, wl: wlCode(lookOf(pl.eq && pl.eq.weapon)), au: auKeyOf(pl.auraOn), wx: auKeyOf(pl.wfxOn), po: pl.lbPose || '' };
   const seen = new Set(), rows = [me];
   let others = []; if (glob) others = glob; else { try { others = lbSource() || []; } catch (_) { others = []; } }
   for (const o of others) {
     const g = o.g; if (!g || !CLASSES[g.c] || seen.has(o.id)) continue; seen.add(o.id);
-    const [csK, moK] = typeof g.cs === 'string' ? g.cs.split('|') : [null, null], mo = typeof g.mo === 'string' ? g.mo : moK;
+    const [csK, moK, poK] = typeof g.cs === 'string' ? g.cs.split('|') : [null, null, null], mo = typeof g.mo === 'string' ? g.mo : moK, po = poseOk(g.lp) ? g.lp : poseOk(poK) ? poK : '';
     const A1 = auParse(g.au), A2 = auParse(g.wx);
     rows.push({ id: o.id, alt: !!o.alt, name: String(o.name || '').slice(0, 16) || `${CLASSES[g.c].th}นิรนาม`, cls: g.c, lv: clamp(Math.round(num(g.l, 1)), 1, MAXLV + 5),
       tb: clamp(Math.round(num(g.tb)), 0, DG_MAX), td: clamp(num(g.td), 0, 1e15), cs: csK && COSTUMES[csK] ? csK : null, mo: mo && MOUNTS[mo] ? mo : null,
-      wl: g.wl, au: A1 && AURAS[A1.t].slot === 'aura' ? g.au : '', wx: A2 && AURAS[A2.t].slot === 'weapon' ? g.wx : '' });
+      wl: g.wl, au: A1 && AURAS[A1.t].slot === 'aura' ? g.au : '', wx: A2 && AURAS[A2.t].slot === 'weapon' ? g.wx : '', po });
   }
   rows.sort((a, b) => b.td - a.td || b.tb - a.tb || (a.me ? -1 : b.me ? 1 : 0));
   rows.forEach((r, i) => { r.rank = i + 1; });
@@ -6641,12 +6681,12 @@ function lbTick(dt, t, group) {
     }
     if (!P.ch) { P.plate.el.hidden = true; continue; }
     applyWeaponLook(P.ch, wlDecode(r.wl, r.cls));
-    P.st.au = r.au || ''; P.st.wx = r.wx || ''; P.st.mt = r.mo || null;
-    P.cheer -= dt; if (P.cheer <= 0) { P.cheer = 5 + P.rk * 1.3 + Math.random() * 3; P.st.attackAnim = 1; P.st.alt = !P.st.alt; }
+    P.st.au = r.au || ''; P.st.wx = r.wx || ''; P.st.mt = r.mo || null; P.st.pose = poseOk(r.po) ? r.po : '';
+    P.cheer -= dt; if (P.cheer <= 0 && !P.st.pose) { P.cheer = 5 + P.rk * 1.3 + Math.random() * 3; P.st.attackAnim = 1; P.st.alt = !P.st.alt; }
     if (P.st.attackAnim > 0) P.st.attackAnim = Math.max(0, P.st.attackAnim - dt * 2.2);
     P.st.facing = Math.sin(t * 0.5 + P.rk) * 0.25;
     animateChar(dt, t, P.ch, P.st);
-    P.ch.root.position.set(P.x, P.h + 0.08 + lift, P.z);
+    P.ch.root.position.set(P.x, P.h + 0.08 + lift + (P.ch.pzs ? P.ch.pzs.y : 0), P.z);
     const [sx, sy, vis] = toScreen(P.x, P.h + 2.35 + (P.ch.mount ? Math.max(0, P.ch.body.position.y) : 0), P.z), pd = Math.hypot(pl.x - P.x, pl.z - P.z);
     if (!vis || pd > 24 || state === 'menu') { P.plate.el.hidden = true; continue; }
     P.plate.nm.textContent = `${P.rk + 1}. ${r.name}`; P.plate.sub.textContent = `ชั้น ${r.tb} · ⚔ ${fmtDmg(r.td)}`;
@@ -7863,6 +7903,9 @@ function animateChar(dt, t, ch = model, st = pl) {
     else if (st.cls === 'knight') rx = R.rx - 2.5 * k * k;
     else { const s = Math.sin(k * Math.PI) * 1.7; if (st.alt) lx = L.rx - s; else rx = R.rx - s; }
   }
+  if (st === pl && pl.pose && (pl.dead || pl.mv > 0.08 || k > 0.01)) { pl.pose = ''; posePopPaint(); }
+  const PZ = !st.dead && poseOk(st.pose) && (st.mv || 0) < 0.08 && k <= 0.01 ? POSES[st.pose].f(t) : null;
+  if (PZ) { lx = PZ.L[0]; rx = PZ.R[0]; }
   L.g.rotation.x = lerp(L.g.rotation.x, lx, 1 - Math.exp(-dt * 25));
   R.g.rotation.x = lerp(R.g.rotation.x, rx, 1 - Math.exp(-dt * 25));
   st.attackAnim = Math.max(0, k - dt * 4);
@@ -7894,6 +7937,7 @@ function animateChar(dt, t, ch = model, st = pl) {
     if (ch.wFx) auraTick(ch.wFx, ch, st, dt);
   }
   ch.head.rotation.z = Math.sin(t * 0.8) * 0.04;
+  poseRig(ch, st, dt, t, MT, PZ);
   if (ch.ponytail) ch.ponytail.rotation.z = Math.sin(t * 1.3 + st.walk * 0.5) * (0.1 + 0.15 * mv);
   if (ch.halo) { ch.halo.rotation.z = t * 0.8; ch.halo.position.y = 0.95 + Math.sin(t * 2) * 0.03; }
   if (ch.orb) { ch.orb.position.y = 1.02 + Math.sin(t * 2.5) * 0.04; ch.orb.rotation.y = t; }
@@ -7915,8 +7959,8 @@ function animateChar(dt, t, ch = model, st = pl) {
   const hurtBlink = st.hurtT > 0 && Math.floor(t * 20) % 2 === 0;
   ch.root.visible = !hurtBlink;
   if (st.spin > 0) st.spinA += dt * 26;
-  ch.root.position.set(st.x, 0, st.z);
-  ch.root.rotation.y = st.facing + (st.spin > 0 ? st.spinA : 0);
+  ch.root.position.set(st.x, ch.pzs ? ch.pzs.y : 0, st.z);
+  ch.root.rotation.y = st.facing + (st.spin > 0 ? st.spinA : 0) + (ch.pzs ? ch.pzs.ry : 0);
   if (ch.aura) updateAura(ch, st, dt, t);
 }
 /* one bad frame must never freeze the game: log it once and keep running */
@@ -8196,7 +8240,7 @@ function myNetState() {
   return {
     c: pl.cls, nm: net.myName, l: pl.level, x: r2(pl.x), z: r2(pl.z), f: r2(pl.facing), mv: Math.round(pl.mv * 10) / 10,
     hp: Math.max(0, Math.round(pl.hp)), mh: S.maxHp, d: pl.dead ? 1 : 0, pvp: net.pvp ? 1 : 0, cp: S.cp, pk: pl.pvpKills || 0,
-    a: net.attacks, kb: net.kb, ch: net.chat, zn: MAP.name + (curZone ? ' · ' + curZone.name : ''), pt: pl.petOn, mt: isRiding() ? pl.mountOn : null, au: auKeyOf(pl.auraOn), wx: auKeyOf(pl.wfxOn), mo: pl.mountOn && MOUNTS[pl.mountOn] ? pl.mountOn : '', tb: pl.dgRec.f || 0, td: Math.round(pl.dgRec.d || 0), cs: pl.cos, mp: pl.map, wl: wlCode(lookOf(pl.eq && pl.eq.weapon)), vc: vc.on ? (vc.mic ? 2 : 1) : 0, gd: pl.guild ? pl.guild.id : '', gn: pl.guild ? pl.guild.name : '',
+    a: net.attacks, kb: net.kb, ch: net.chat, zn: MAP.name + (curZone ? ' · ' + curZone.name : ''), pt: pl.petOn, po: pl.pose || '', lp: pl.lbPose || '', mt: isRiding() ? pl.mountOn : null, au: auKeyOf(pl.auraOn), wx: auKeyOf(pl.wfxOn), mo: pl.mountOn && MOUNTS[pl.mountOn] ? pl.mountOn : '', tb: pl.dgRec.f || 0, td: Math.round(pl.dgRec.d || 0), cs: pl.cos, mp: pl.map, wl: wlCode(lookOf(pl.eq && pl.eq.weapon)), vc: vc.on ? (vc.mic ? 2 : 1) : 0, gd: pl.guild ? pl.guild.id : '', gn: pl.guild ? pl.guild.name : '',
   };
 }
 function netTick(dt) {
@@ -8210,13 +8254,13 @@ function netTick(dt) {
   const all = [];
   if (g) all.push([selfId(), g]);
   for (const [id, pg] of mp.players) all.push([id, pg]);
-  const lite = pg => ({ c: pg.c, nm: pg.nm, l: pg.l, mp: pg.mp, cp: pg.cp, vc: pg.vc, gd: pg.gd, gn: pg.gn, tb: pg.tb, td: pg.td, cs: pg.cs, mo: pg.mo, wl: pg.wl, au: pg.au, wx: pg.wx, hp: pg.hp, mh: pg.mh, d: pg.d });
-  const es = enemySnap(), py = Object.fromEntries(mp.party), df = dg.on ? dg.floor : 0, dm = dg.on ? (dg.mode === 'rune' ? 'r' + dg.tier : (dg.diff === 'hard' ? 'th' : 'te')) : '';
+  const lite = pg => ({ c: pg.c, nm: pg.nm, l: pg.l, mp: pg.mp, cp: pg.cp, vc: pg.vc, gd: pg.gd, gn: pg.gn, tb: pg.tb, td: pg.td, cs: pg.cs, mo: pg.mo, wl: pg.wl, au: pg.au, wx: pg.wx, hp: pg.hp, mh: pg.mh, d: pg.d, lp: pg.lp });
+  const ho = [...mp.conns.keys()], hn = net.myName || '', es = enemySnap(), py = Object.fromEntries(mp.party), df = dg.on ? dg.floor : 0, dm = dg.on ? (dg.mode === 'rune' ? 'r' + dg.tier : (dg.diff === 'hard' ? 'th' : 'te')) : '';
   for (const [cid, c] of mp.conns) {
     if (!c.open) continue;
     const cm = Math.round(num((mp.players.get(cid) || {}).mp, pl.map)), p = {};
     for (const [id, pg] of all) p[id] = Math.round(num(pg.mp, pl.map)) === cm ? pg : lite(pg);
-    try { c.send({ t: 's', m: pl.map, p, e: cm === pl.map ? es : [], py, df, dm }); } catch (_) { /* dropped */ }
+    try { c.send({ t: 's', m: pl.map, p, e: cm === pl.map ? es : [], py, df, dm, ho, hn }); } catch (_) { /* dropped */ }
   }
 }
 function remoteName(r) { return (r.g && typeof r.g.nm === 'string' && r.g.nm.trim().slice(0, 16)) || (r.by && net.names[r.by]) || `${CLASSES[r.cls] ? CLASSES[r.cls].th : 'ผู้เล่น'}นิรนาม`; }
@@ -8228,7 +8272,8 @@ function refreshNames() {
 }
 function updateNetChip() {
   $('net').classList.toggle('live', mp.mode !== 'solo');
-  $('netTxt').textContent = mp.mode === 'solo' ? 'เล่นคนเดียว · แตะเพื่อดูวิธีเล่นออนไลน์' : `ห้อง ${mp.code} · ${mpRoomCount()} คน${net.remotes.size + 1 < mpRoomCount() ? ` (แมพนี้ ${net.remotes.size + 1})` : ''}${mp.mode === 'host' ? ' · คุณเป็นเจ้าห้อง' : ''}`;
+  $('net').classList.toggle('live', mp.mode !== 'solo' || !!mp.migr);
+  $('netTxt').textContent = mp.migr ? `${chLabel(mp.migr.rid)} · กำลังเปลี่ยนหัวห้อง…` : mp.mode === 'solo' ? 'เล่นคนเดียว · แตะเพื่อดูวิธีเล่นออนไลน์' : `${chLabel(mp.code)} · ${mpRoomCount()} คน${net.remotes.size + 1 < mpRoomCount() ? ` (แมพนี้ ${net.remotes.size + 1})` : ''} · ${mp.mode === 'host' ? '👑 คุณเป็นหัวห้อง' : '👑 ' + (mp.hostName || (mp.host && nameOfAny(mp.host.peer)) || 'หัวห้อง')}`;
 }
 function makePlate() {
   const el = document.createElement('div'); el.className = 'pplate'; el.hidden = true;
@@ -8250,6 +8295,87 @@ function removeRemote(peer) {
 function canPvp(r) {
   return net.pvp && r && r.g && r.g.pvp && !r.g.d && state === 'play' && !pl.dead && !inSafe(pl.x, pl.z) && !inSafe(r.tx, r.tz);
 }
+/* ---------- character poses & dances ----------
+   Each pose returns joint targets for the chibi rig (angles in radians):
+   L/R: [arm pitch rx (negative = raise forward/up), arm outward roll]
+   lg: [[leg pitch, leg outward], [leg pitch, leg outward]] or null
+   y: body height offset · bx: lean forward · bz: side tilt · ry: twist · hx/hz: head nod/tilt */
+const S_ = Math.sin, A_ = Math.abs;
+const POSES = {
+  wav: { n: 'โบกมือ', i: '👋', f: t => ({ L: [0.05, 0.12], R: [-2.75, 0.35 + S_(t * 9) * 0.38], hz: 0.12 }) },
+  vic: { n: 'ชูสองแขน', i: '🙌', f: t => ({ L: [-2.85, 0.5], R: [-2.85, 0.5], y: 0.02 + A_(S_(t * 2)) * 0.03, hx: -0.15 }) },
+  chr: { n: 'ดีใจกระโดด', i: '🎉', f: t => ({ L: [-2.6 + S_(t * 10) * 0.25, 0.55], R: [-2.6 - S_(t * 10) * 0.25, 0.55], y: A_(S_(t * 5)) * 0.28, lg: [[-0.35 * A_(S_(t * 5)), 0.15], [-0.35 * A_(S_(t * 5)), 0.15]], hx: -0.2 }) },
+  bow: { n: 'โค้งคำนับ', i: '🙇', f: t => ({ L: [0.3, 0.05], R: [-0.9, -0.35], bx: 0.28 + S_(t * 1.2) * 0.03, hx: 0.45 }) },
+  hip: { n: 'เท้าเอวเท่ๆ', i: '😎', f: t => ({ L: [0.15, 0.75], R: [0.15, 0.75], lg: [[0, 0.2], [0, 0.2]], hz: 0.14 + S_(t * 1.5) * 0.03, ry: 0.15 }) },
+  sit: { n: 'นั่งพัก', i: '🪑', f: t => ({ L: [-0.5, 0.15], R: [-0.5, 0.15], y: -0.26, lg: [[-1.45, 0.16], [-1.45, 0.16]], hz: S_(t * 0.9) * 0.08 }) },
+  pnt: { n: 'ชี้ไปข้างหน้า', i: '👉', f: t => ({ L: [0.1, 0.7], R: [-1.55 + S_(t * 3) * 0.04, 0.05], ry: -0.2, hx: -0.05 }) },
+  flx: { n: 'โชว์กล้าม', i: '💪', f: t => ({ L: [-0.25, 1.45 + S_(t * 4) * 0.08], R: [-0.25, 1.45 + S_(t * 4 + 1) * 0.08], lg: [[0, 0.22], [0, 0.22]], y: S_(t * 4) * 0.015, hx: -0.1 }) },
+  hrt: { n: 'ทำมือหัวใจ', i: '💖', f: t => ({ L: [-2.95, -0.2], R: [-2.95, -0.2], hz: S_(t * 2) * 0.14, bz: S_(t * 2) * 0.05 }) },
+  thk: { n: 'ครุ่นคิด', i: '🤔', f: t => ({ L: [-0.7, -0.35], R: [-2.2, -0.5], hz: 0.22 + S_(t * 1.4) * 0.04, hx: 0.1 }) },
+  // ---- dances (cheeky) ----
+  dab: { n: 'แด๊บ', i: '🕺', dance: 1, f: t => { const s = Math.floor(t / 0.9) % 2 ? 1 : -1, k = Math.min(1, (t % 0.9) / 0.15);
+    return { L: s > 0 ? [-2.4 * k, 1.0 * k] : [-1.7 * k, -0.9 * k], R: s > 0 ? [-1.7 * k, -0.9 * k] : [-2.4 * k, 1.0 * k], hx: 0.45 * k, hz: s * 0.45 * k, bz: -s * 0.12 * k, lg: [[0, 0.15], [0, 0.15]] }; } },
+  fls: { n: 'ฟลอสส่ายสะโพก', i: '🤸', dance: 1, f: t => { const w = S_(t * 9), sw = S_(t * 4.5);
+    return { L: [w * 0.55, 0.15 + sw * 0.45], R: [-w * 0.55, 0.15 - sw * 0.45], bz: -sw * 0.18, ry: sw * 0.25, y: A_(S_(t * 9)) * 0.03 }; } },
+  chk: { n: 'ไก่ตีปีก', i: '🐔', dance: 1, f: t => { const fl = A_(S_(t * 11));
+    return { L: [-0.35, 0.25 + fl * 1.0], R: [-0.35, 0.25 + fl * 1.0], hx: 0.3 * A_(S_(t * 5.5)), y: A_(S_(t * 5.5)) * 0.06, bx: 0.15, lg: [[-0.4 * A_(S_(t * 5.5)), 0.3], [-0.4 * A_(S_(t * 5.5 + 1.6)), 0.3]] }; } },
+  hrs: { n: 'ควบม้า', i: '🐴', dance: 1, f: t => { const h = A_(S_(t * 6)), lr = S_(t * 6);
+    return { L: [-1.35 + h * 0.15, -0.55], R: [-1.6 - lr * 0.6, -0.3 + A_(lr) * 1.1], y: h * 0.16, lg: [[lr > 0 ? -0.6 * h : 0, 0.2], [lr < 0 ? -0.6 * h : 0, 0.2]], bz: lr * 0.06, hz: -lr * 0.1 }; } },
+  spn: { n: 'หมุนติ้ว', i: '🌀', dance: 1, f: t => ({ L: [-0.2, 1.4], R: [-0.2, 1.4], ry: (t * 7.5) % (Math.PI * 2), y: 0.05 + A_(S_(t * 3.75)) * 0.08, hz: S_(t * 3) * 0.15, lg: [[0, 0.05], [-0.5, 0.25]] }) },
+};
+
+const POSE_KEYS = Object.keys(POSES);
+const poseOk = k => typeof k === 'string' && !!POSES[k];
+function poseSet(k) {
+  if (state !== 'play' || pl.dead) return;
+  pl.pose = poseOk(k) && pl.pose !== k ? k : '';
+  if (pl.pose) { pl.mv = 0; floatText(pl.x, 2.3, pl.z, POSES[pl.pose].i + ' ' + POSES[pl.pose].n, 'info'); }
+  posePopPaint();
+}
+const PSP = { podium: false };
+function posePopPaint() {
+  const el = $('posePop'); if (!el || el.hidden) return;
+  const cur = PSP.podium ? pl.lbPose : pl.pose;
+  const tile = k => `<button class="pst${cur === k ? ' on' : ''}${POSES[k].dance ? ' d' : ''}" data-pose="${k}"><i>${POSES[k].i}</i><span>${POSES[k].n}</span></button>`;
+  el.innerHTML = `<div class="psh"><button class="pmode${PSP.podium ? '' : ' on'}" data-pm="0">ทำท่าตอนนี้</button><button class="pmode${PSP.podium ? ' on' : ''}" data-pm="1">ท่าบนแท่นอันดับ</button><button class="px" data-px="1" aria-label="ปิด">×</button></div>
+    <p class="psn">${PSP.podium ? `ท่าที่ตัวละครจะทำบนแท่นป้ายอันดับหอคอย (ติดอันดับ 1–3) · ตอนนี้: <b>${pl.lbPose ? POSES[pl.lbPose].n : 'ลอยตัวปกติ'}</b>` : 'ทำท่าค้างไว้จนกว่าจะเดินหรือโจมตี · คนอื่นในห้องเห็นด้วย · คีย์ K'}</p>
+    <div class="psg">${POSE_KEYS.filter(k => !POSES[k].dance).map(tile).join('')}</div><p class="psn">ท่าเต้น</p><div class="psg">${POSE_KEYS.filter(k => POSES[k].dance).map(tile).join('')}</div>`;
+}
+function posePopToggle(show) {
+  const el = $('posePop'); if (!el) return;
+  el.hidden = show === undefined ? !el.hidden : !show;
+  $('bPose').classList.toggle('on', !el.hidden); if (!el.hidden) posePopPaint();
+}
+$('posePop').addEventListener('pointerdown', ev => ev.stopPropagation());
+$('posePop').addEventListener('click', ev => {
+  ev.stopPropagation(); const b = ev.target.closest('button'); if (!b) return; audio();
+  if (b.dataset.px) { posePopToggle(false); return; }
+  if (b.dataset.pm) { PSP.podium = b.dataset.pm === '1'; posePopPaint(); return; }
+  const k = b.dataset.pose; if (!poseOk(k)) return;
+  if (PSP.podium) { pl.lbPose = pl.lbPose === k ? '' : k; saveGame(); lbPersist(true); floatText(pl.x, 2.3, pl.z, pl.lbPose ? `ท่าบนแท่น: ${POSES[k].n}` : 'ท่าบนแท่น: ปกติ', 'info'); posePopPaint(); }
+  else poseSet(k);
+});
+$('bPose').addEventListener('click', () => { audio(); if (state === 'play') posePopToggle(); });
+/* smooth the rig toward the pose (or back to neutral) */
+function poseRig(ch, st, dt, t, MT, PZ) {
+  const A = ch.arms, sL = Math.sign(A.L.g.position.x) || 1, sR = Math.sign(A.R.g.position.x) || -1;
+  const z = ch.pzs || (ch.pzs = { bx: 0, bz: 0, hx: 0, hz: 0, y: 0, ry: 0, lo: A.L.rz, ro: A.R.rz, l: [[0, 0], [0, 0]], on: 0 }), e = 1 - Math.exp(-dt * 14);
+  // the rig is ~1.75× the size the pose table was authored at, so hops and sits scale with it
+  const T = PZ || {}, tg = { bx: T.bx || 0, bz: T.bz || 0, hx: T.hx || 0, hz: T.hz || 0, y: MT ? 0 : (T.y || 0) * 1.75, lo: PZ ? sL * T.L[1] : A.L.rz, ro: PZ ? sR * T.R[1] : A.R.rz };
+  for (const k in tg) z[k] = lerp(z[k], tg[k], e);
+  const ry = T.ry || 0; z.ry = Math.abs(ry - z.ry) > 3 ? ry : lerp(z.ry, ry, e);
+  z.on = lerp(z.on, PZ && T.lg && !MT ? 1 : 0, e);
+  A.L.g.rotation.z = z.lo; A.R.g.rotation.z = z.ro;
+  if (!MT) {
+    ch.body.rotation.x += z.bx; ch.body.rotation.z = z.bz;
+    ch.legs.forEach((l, i) => {
+      const g = T.lg && T.lg[i] ? T.lg[i] : [0, 0]; z.l[i][0] = lerp(z.l[i][0], PZ && T.lg ? g[0] : 0, e); z.l[i][1] = lerp(z.l[i][1], PZ && T.lg ? g[1] : 0, e);
+      if (z.on > 0.01) { l.rotation.x = lerp(l.rotation.x, z.l[i][0], z.on); l.rotation.z = (Math.sign(l.position.x) || (i ? 1 : -1)) * z.l[i][1] * z.on; }
+    });
+  }
+  ch.head.rotation.x = z.hx; ch.head.rotation.z += z.hz;
+}
+
 /* ---------- PvP target lock: attacks and AUTO go after the locked player instead of monsters ---------- */
 let lockRing = null;
 function pvpLockGet() {
@@ -8362,7 +8488,7 @@ function applyRemote(p, g) {
   }
   applyWeaponLook(r.ch, wlDecode(g.wl, r.cls));
   r.g = g; r.tx = clamp(num(g.x), -60, 60); r.tz = clamp(num(g.z), -60, 60); r.tf = num(g.f);
-  r.st.mv = clamp(num(g.mv), 0, 1); r.st.dead = !!g.d; r.st.mt = typeof g.mt === 'string' && MOUNTS[g.mt] ? g.mt : null; { const A1 = auParse(g.au), A2 = auParse(g.wx); r.st.au = A1 && AURAS[A1.t].slot === 'aura' ? g.au : ''; r.st.wx = A2 && AURAS[A2.t].slot === 'weapon' ? g.wx : ''; }
+  r.st.mv = clamp(num(g.mv), 0, 1); r.st.dead = !!g.d; r.st.mt = typeof g.mt === 'string' && MOUNTS[g.mt] ? g.mt : null; r.st.pose = poseOk(g.po) ? g.po : ''; { const A1 = auParse(g.au), A2 = auParse(g.wx); r.st.au = A1 && AURAS[A1.t].slot === 'aura' ? g.au : ''; r.st.wx = A2 && AURAS[A2.t].slot === 'weapon' ? g.wx : ''; }
   const pt = typeof g.pt === 'string' && PETS[g.pt] ? g.pt : null;
   if (r.ptype !== pt) {
     if (r.pet) scene.remove(r.pet.g);
@@ -8482,10 +8608,12 @@ function onlineHTML() {
   const far = all.filter(([id, g]) => g && typeof g === 'object' && CLASSES[g.c] && !net.remotes.has(id));
   const row = (c, name, tag, a, b) => `<div class="prow" style="--c:${c}"><b>${esc(name)}</b><span class="tag">${tag}</span><small>${esc(a)}</small><small>${esc(b)}</small></div>`;
   const head = mp.mode === 'solo'
-    ? `<p class="note">ตอนนี้เล่นคนเดียวอยู่ กด "กลับเมนู" จากปุ่มพักเกม แล้วเลือก "สร้างห้อง" หรือกรอกรหัสห้องของเพื่อนเพื่อเล่นด้วยกัน</p>`
-    : `<div class="detail"><span class="note">${mp.mode === 'host' ? 'คุณเป็นเจ้าห้อง มอนสเตอร์และบอสของทุกคนทำงานบนเครื่องคุณ เปิดเกมค้างไว้บนหน้าจอระหว่างเล่นด้วยกัน' : 'เชื่อมต่อกับห้องของเพื่อนอยู่'}</span>
-        <b style="font-family:var(--f-display);font-size:30px;letter-spacing:.22em;color:var(--gold)">${esc(mp.code)}</b>
-        <div class="row2"><button class="mini gold" data-act="copylink">คัดลอกลิงก์ชวนเพื่อน</button><button class="mini" data-act="copycode">คัดลอกรหัส</button></div>
+    ? `<p class="note">ตอนนี้เล่นคนเดียวอยู่ กด "กลับเมนู" จากปุ่มพักเกม แล้วเลือกช่องที่มีเพื่อนออนไลน์อยู่ หรือช่องว่างเพื่อเป็นหัวห้องเอง</p>`
+    : `<div class="detail"><span class="note">${mp.mode === 'host' ? 'คุณเป็นหัวห้อง มอนสเตอร์และบอสของทุกคนทำงานบนเครื่องคุณ ถ้าคุณออก คนที่อยู่ในห้องนานที่สุดจะเป็นหัวห้องแทนอัตโนมัติ' : 'ถ้าหัวห้องหลุด คนที่อยู่ในห้องนานที่สุดจะเป็นหัวห้องแทน ทุกคนต่อกลับเข้ามาเอง ไม่ต้องทำอะไร'}</span>
+        <b style="font-family:var(--f-display);font-size:30px;letter-spacing:.12em;color:var(--gold)">${esc(chLabel(mp.code))}</b>
+        <span class="hostline">👑 หัวห้อง: <b>${esc(mp.mode === 'host' ? (net.myName || 'คุณ') + ' (คุณ)' : (mp.hostName || (mp.host && nameOfAny(mp.host.peer)) || '—'))}</b> · ออนไลน์ ${mpRoomCount()} / ${CH_MAX} คน</span>
+        ${mp.order && mp.mode === 'client' && mp.order[0] ? `<span class="note">ถ้าหัวห้องหลุด คนถัดไปคือ ${esc(mp.order[0] === selfId() ? 'คุณ' : nameOfAny(mp.order[0]))}</span>` : ''}
+        <div class="row2"><button class="mini gold" data-act="copylink">คัดลอกลิงก์ชวนเพื่อน</button>${isCh(mp.code) ? '' : '<button class="mini" data-act="copycode">คัดลอกรหัส</button>'}</div>
         <span class="note" id="copyNote"></span></div>`;
   return `<section class="sec"><h3>ห้องออนไลน์<span>${mp.mode === 'solo' ? 'เล่นคนเดียว' : mpRoomCount() + ' / 20 คน'}</span></h3>${head}
     ${row(PAL[pl.cls].ui, (net.myName || 'คุณ') + ' (คุณ)', net.pvp ? 'PvP' : '', `Lv ${pl.level} ${CLASSES[pl.cls].th} · CP ${S.cp}`, `ชนะ PvP ${pl.pvpKills || 0} ครั้ง`)}
@@ -8506,12 +8634,15 @@ function onlineHTML() {
    ===================================================================== */
 const KINDS = Object.keys(DEF);
 const PEER_PREFIX = 'emerald-legends-v1-';
-const mp = { mode: 'solo', peer: null, conns: new Map(), host: null, code: '', pendingCode: '', status: '', players: new Map(), enemySeq: 0, mirrors: new Map(), joining: false, party: new Map(), lootRR: new Map(), away: false, hostMap: -1, synced: false, roomP: {} };
+const mp = { mode: 'solo', peer: null, conns: new Map(), host: null, code: '', pendingCode: '', status: '', players: new Map(), enemySeq: 0, mirrors: new Map(), joining: false, party: new Map(), lootRR: new Map(), away: false, hostMap: -1, synced: false, roomP: {}, order: [], migr: null, hostName: '' };
+const CH_N = 6, CH_MAX = 20;
+const isCh = rid => /^ch[1-9]$/.test(rid || '');
+const chLabel = rid => isCh(rid) ? 'ช่อง ' + rid.slice(2) : 'ห้อง ' + rid;
 /* a client mirrors the host's monsters only while on the host's map; anywhere else it runs its own world */
 const isMirror = () => mp.mode === 'client' && !mp.away;
 const mpRoomCount = () => mp.mode === 'host' ? mp.players.size + 1 : mp.mode === 'client' ? Math.max(1, Object.keys(mp.roomP).length) : 1;
 try { net.myName = (localStorage.getItem('emerald-legends-name') || '').slice(0, 16); } catch (_) { /* storage blocked */ }
-{ const h = location.hash.match(/^#join-([A-Za-z0-9]{5})$/); if (h) mp.pendingCode = h[1].toUpperCase(); }
+{ const h = location.hash.match(/^#join-([A-Za-z0-9]{5})$/); if (h) mp.pendingCode = h[1].toUpperCase(); const c = location.hash.match(/^#ch-([1-9])$/); if (c) mp.pendingCh = 'ch' + c[1]; }
 const selfId = () => (mp.mode !== 'solo' && mp.peer && mp.peer.id) || 'me';
 const mpPlayerCount = () => mp.mode === 'solo' ? 1 : net.remotes.size + 1;
 function maxPlayerLevel() { let m = pl.level; for (const r of net.remotes.values()) m = Math.max(m, Math.round(num(r.g && r.g.l, 1))); return clamp(m, 1, MAXLV); }
@@ -8629,6 +8760,8 @@ function clientOnData(m) {
   if (!m || typeof m !== 'object') return;
   if (m.t === 's') {
     const mi = Math.round(num(m.m, -1));
+    if (Array.isArray(m.ho)) mp.order = m.ho.filter(x => typeof x === 'string').slice(0, CH_MAX);
+    if (typeof m.hn === 'string') mp.hostName = m.hn.slice(0, 16);
     if (typeof m.dm === 'string' && !dg.on) dgNetMode(m.dm);
     mp.hostMap = mi;
     if (state !== 'menu' && MAPS[mi]) {
@@ -8686,63 +8819,176 @@ function errText(err) {
   return 'เกิดข้อผิดพลาด (' + (t || 'ไม่ทราบสาเหตุ') + ')';
 }
 function peerReady() { if (typeof Peer === 'undefined') { setStatus('โหลดระบบออนไลน์ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วรีเฟรชหน้า'); return false; } return true; }
-function mpHost(tries = 0) {
-  if (!peerReady() || (mp.joining && tries === 0)) return;
-  mp.joining = true; setStatus('กำลังสร้างห้อง…');
-  const code = genCode(), peer = new Peer(PEER_PREFIX + code);
-  peer.on('call', c => vcIncoming(c));
-  peer.on('open', () => {
-    mp.joining = false; mp.peer = peer; mp.mode = 'host'; mp.code = code; mp.status = ''; net.myPeer = peer.id;
-    startGame(loadSave());
-    toast(`สร้างห้อง ${code} แล้ว`, 'แตะปุ่ม "ห้อง" มุมขวาเพื่อคัดลอกลิงก์ชวนเพื่อน');
-    updateNetChip();
-  });
+/* ---------- rooms: fixed channels (no code), private code rooms, and host hand-over ----------
+   A room is a fixed PeerJS id: PEER_PREFIX + 'ch3' for channel 3, or + a 5-letter code.
+   Whoever holds that id is the room head (host). When the head drops, the player who has
+   been in the room longest claims the id; everyone else keeps retrying until they reach them. */
+function hostWire(peer) {
   peer.on('connection', conn => {
+    const probe = conn.metadata && conn.metadata.probe;
     conn.on('open', () => {
+      if (probe) { try { conn.send({ t: 'info', n: Math.max(mpRoomCount(), mp.conns.size + 1), h: net.myName || '', max: CH_MAX }); } catch (_) { /* ignore */ } setTimeout(() => { try { conn.close(); } catch (_) { /* ignore */ } }, 500); return; }
       if (mp.mode !== 'host') { conn.close(); return; }
-      if (mp.conns.size >= 19) { try { conn.send({ t: 'full' }); } catch (_) { /* ignore */ } setTimeout(() => conn.close(), 400); return; }
+      if (mp.conns.size >= CH_MAX - 1) { try { conn.send({ t: 'full' }); } catch (_) { /* ignore */ } setTimeout(() => conn.close(), 400); return; }
       mp.conns.set(conn.peer, conn); updateNetChip();
     });
+    if (probe) return;
     conn.on('data', m => { if (mp.conns.get(conn.peer) === conn) hostOnData(conn, m); });
     const gone = () => {
       if (mp.conns.get(conn.peer) !== conn) return;
       mp.conns.delete(conn.peer); mp.players.delete(conn.peer); partyApply(conn.peer, 'leave', '');
-      const r = net.remotes.get(conn.peer); if (r) chatLog(null, `${remoteName(r)} ออกจากป่า`);
+      const r = net.remotes.get(conn.peer); if (r) chatLog(null, `${remoteName(r)} ออกจากห้อง`);
       removeRemote(conn.peer); updateNetChip();
     };
     conn.on('close', gone); conn.on('error', gone);
   });
+  peer.on('call', c => vcIncoming(c));
   peer.on('disconnected', () => { if (mp.peer === peer) { try { peer.reconnect(); } catch (_) { /* ignore */ } } });
+}
+function mpHost(tries = 0, rid = null, migrate = false) {
+  if (!peerReady() || (mp.joining && tries === 0 && !migrate && !rid)) return;
+  mp.joining = true; if (!migrate) setStatus(rid ? `กำลังเข้า${chLabel(rid)}…` : 'กำลังสร้างห้อง…');
+  const code = rid || genCode(), peer = new Peer(PEER_PREFIX + code);
+  hostWire(peer);
+  peer.on('open', () => {
+    const oldId = migrate ? mp.migr && mp.migr.me : null, oldHost = migrate ? mp.migr && mp.migr.old : null;
+    mp.joining = false; mp.peer = peer; mp.mode = 'host'; mp.code = code; mp.status = ''; net.myPeer = peer.id; mp.migr = null; mp.order = []; mp.hostName = '';
+    mp.conns = new Map(); mp.players = new Map(); mp.away = false;
+    if (migrate) {
+      // keep parties: my old id becomes the room id, the old head leaves
+      const ren = x => x === oldId ? peer.id : x, np = new Map();
+      for (const [k, v] of mp.party) { if (k === oldHost) continue; np.set(ren(k), ren(v)); }
+      for (const [k, v] of np) if (v === oldHost || !np.has(v)) { const mates = [...np].filter(([, l]) => l === v).map(([m]) => m); for (const m2 of mates) np.set(m2, mates[0]); }
+      mp.party = np;
+      dropShared(); arriveMap();
+      toast('คุณเป็นหัวห้องแล้ว', `หัวห้องคนก่อนหลุด · ${chLabel(code)} ยังอยู่ เพื่อน ๆ กำลังต่อกลับเข้ามา`);
+    } else {
+      startGame(loadSave());
+      toast(rid ? `เข้า${chLabel(code)}แล้ว` : `สร้างห้อง ${code} แล้ว`, rid ? 'ยังไม่มีใครอยู่ คุณเป็นหัวห้องของช่องนี้ ชวนเพื่อนเลือกช่องเดียวกันได้เลย' : 'แตะปุ่ม "ห้อง" มุมขวาเพื่อคัดลอกลิงก์ชวนเพื่อน');
+    }
+    updateNetChip(); if (state === 'panel' && ptab === 'online') renderPanel();
+  });
   peer.on('error', err => {
-    if (err && err.type === 'unavailable-id' && tries < 3) { try { peer.destroy(); } catch (_) { /* ignore */ } mpHost(tries + 1); return; }
-    if (mp.mode !== 'host') { mp.joining = false; setStatus('สร้างห้องไม่สำเร็จ: ' + errText(err)); try { peer.destroy(); } catch (_) { /* ignore */ } }
+    const t = err && err.type;
+    if (mp.mode === 'host' && mp.peer === peer) return;
+    try { peer.destroy(); } catch (_) { /* ignore */ }
+    if (t === 'unavailable-id') {
+      if (migrate) { migrLater(1.6, true); return; }          // the old head's id is still held, or someone else won: join them
+      if (rid) { mp.joining = false; mpJoin(rid); return; }   // somebody opened this channel a moment ago
+      if (tries < 3) { mpHost(tries + 1); return; }
+    }
+    mp.joining = false;
+    if (migrate) { migrLater(2, true); return; }
+    setStatus('สร้างห้องไม่สำเร็จ: ' + errText(err));
   });
 }
+function becomeClient(peer, conn, code, migrate) {
+  mp.joining = false; mp.peer = peer; mp.host = conn; mp.mode = 'client'; mp.code = code; mp.status = ''; net.myPeer = peer.id;
+  mp.away = false; mp.synced = false; mp.hostMap = -1; mp.roomP = {}; mp.migr = null; mp.hostName = '';
+  conn.on('data', m => { if (mp.host === conn) clientOnData(m); });
+  conn.on('close', () => { if (mp.host === conn) hostLost(); });
+  conn.on('error', () => { if (mp.host === conn) hostLost(); });
+  if (migrate) { dropShared(); toast('ต่อห้องสำเร็จ', `${chLabel(code)} · หัวห้องคนใหม่พร้อมแล้ว เล่นต่อได้เลย`); }
+  else { startGame(loadSave()); toast(`เข้า${chLabel(code)}แล้ว`, 'มอนสเตอร์และบอสในห้องนี้เป็นตัวเดียวกับของเพื่อน'); }
+  updateNetChip(); if (state === 'panel' && ptab === 'online') renderPanel();
+}
 function mpJoin(raw) {
-  const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
-  if (code.length !== 5) { setStatus('กรอกรหัสห้องให้ครบ 5 ตัว'); return; }
+  const ch = isCh(raw) ? raw : null;
+  const code = ch || String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+  if (!ch && code.length !== 5) { setStatus('กรอกรหัสห้องให้ครบ 5 ตัว'); return; }
   if (!peerReady() || mp.joining) return;
-  mp.joining = true; mp.pendingCode = code; setStatus(`กำลังเข้าห้อง ${code}…`);
+  mp.joining = true; if (!ch) mp.pendingCode = code; setStatus(`กำลังเข้า${chLabel(code)}…`);
   const peer = new Peer();
   peer.on('call', c => vcIncoming(c));
   const fail = t => { mp.joining = false; setStatus(t); try { peer.destroy(); } catch (_) { /* ignore */ } };
   const timer = setTimeout(() => { if (mp.mode !== 'client' && mp.joining) fail('เข้าห้องไม่สำเร็จเพราะรอนานเกินไป ลองใหม่อีกครั้ง'); }, 15000);
   peer.on('open', () => {
     const conn = peer.connect(PEER_PREFIX + code, { reliable: true, serialization: 'json' });
-    conn.on('open', () => {
-      clearTimeout(timer);
-      mp.joining = false; mp.peer = peer; mp.host = conn; mp.mode = 'client'; mp.code = code; mp.status = ''; net.myPeer = peer.id; mp.away = false; mp.synced = false; mp.hostMap = -1; mp.roomP = {};
-      startGame(loadSave());
-      toast(`เข้าห้อง ${code} แล้ว`, 'มอนสเตอร์และบอสในห้องนี้เป็นตัวเดียวกับของเพื่อน');
-      updateNetChip();
-    });
-    conn.on('data', m => { if (mp.host === conn) clientOnData(m); });
-    conn.on('close', () => { if (mp.host === conn) hostLost(); });
-    conn.on('error', () => { if (mp.host === conn) hostLost(); });
+    conn.on('open', () => { clearTimeout(timer); becomeClient(peer, conn, code, false); });
   });
   peer.on('disconnected', () => { if (mp.peer === peer) { try { peer.reconnect(); } catch (_) { /* ignore */ } } });
-  peer.on('error', err => { if (mp.mode !== 'client') { clearTimeout(timer); fail('เข้าห้องไม่สำเร็จ: ' + errText(err)); } });
+  peer.on('error', err => {
+    if (mp.mode === 'client' && mp.peer === peer) return;
+    clearTimeout(timer);
+    if (ch && err && err.type === 'peer-unavailable') { try { peer.destroy(); } catch (_) { /* ignore */ } mp.joining = false; mpHost(0, ch); return; }   // empty channel: open it
+    fail('เข้าห้องไม่สำเร็จ: ' + errText(err));
+  });
 }
+/* ---------- head hand-over ---------- */
+function migrStart(rid, oldHost, peer) {
+  const me = peer && peer.id, order = (mp.order || []).filter(id => id !== oldHost);
+  let idx = order.indexOf(me); if (idx < 0) idx = order.length;
+  mp.migr = { rid, old: oldHost, me, order, idx, t0: performance.now(), peer, tm: 0, joinNext: false };
+  const next = order[0];
+  toast('หัวห้องหลุด', idx === 0 ? 'คุณอยู่ในห้องนานที่สุด กำลังขึ้นเป็นหัวห้องแทน…' : `${next ? nameOfAny(next) : 'ผู้เล่นคนถัดไป'} กำลังขึ้นเป็นหัวห้อง รอสักครู่ ระหว่างนี้เล่นต่อได้`);
+  updateNetChip(); migrStep();
+}
+function migrLater(sec, claimFailed = false) {
+  const M = mp.migr; if (!M) return;
+  if (claimFailed) M.joinNext = true;   // the id is taken: maybe someone else is head now, try joining before claiming again
+  clearTimeout(M.tm); M.tm = setTimeout(migrStep, sec * 1000);
+}
+function migrStep() {
+  const M = mp.migr; if (!M || mp.mode !== 'solo' || state === 'menu') { if (mp.migr && state === 'menu') mp.migr = null; return; }
+  const el = (performance.now() - M.t0) / 1000;
+  if (el > 75) { try { if (M.peer) M.peer.destroy(); } catch (_) { /* ignore */ } mp.migr = null; mp.code = ''; mp.party.clear(); toast('ต่อห้องไม่สำเร็จ', 'เล่นต่อคนเดียวได้ ความคืบหน้ายังอยู่ครบ · กลับเมนูแล้วเลือกช่องใหม่ได้'); updateNetChip(); return; }
+  // my turn to claim the head: the longest-staying player at once, the next one after ~4 s, and so on
+  if (!M.joinNext && el >= M.idx * 4) {
+    if (M.peer) { try { M.peer.destroy(); } catch (_) { /* ignore */ } M.peer = null; }
+    mpHost(0, M.rid, true); return;
+  }
+  M.joinNext = false;
+  const tryJoin = () => {
+    let done = false;
+    const conn = M.peer.connect(PEER_PREFIX + M.rid, { reliable: true, serialization: 'json' });
+    const end = sec => { if (done) return; done = true; clearTimeout(to); M.fail = null; try { conn.close(); } catch (_) { /* ignore */ } migrLater(sec); };
+    const to = setTimeout(() => end(0.8), 5000);
+    M.fail = () => end(1.5);
+    conn.on('open', () => { if (done || mp.migr !== M) return; done = true; clearTimeout(to); M.fail = null; const p = M.peer; M.peer = null; becomeClient(p, conn, M.rid, true); });
+    conn.on('error', () => end(1.5));
+  };
+  if (M.peer && !M.peer.destroyed && M.peer.open) { tryJoin(); return; }
+  if (M.peer) { try { M.peer.destroy(); } catch (_) { /* ignore */ } }
+  const p = new Peer(); M.peer = p;
+  p.on('call', c => vcIncoming(c));
+  p.on('open', () => { if (mp.migr === M && M.peer === p) tryJoin(); });
+  p.on('error', err => { if (mp.migr !== M || M.peer !== p) return; if (err && err.type === 'peer-unavailable') { if (M.fail) M.fail(); else migrLater(1.5); } else { try { p.destroy(); } catch (_) { /* ignore */ } M.peer = null; migrLater(2); } });
+}
+/* ---------- lobby: peek at every channel without joining ---------- */
+const LOBBY = { peer: null, ch: {}, t: 0, busy: false };
+function lobbyProbe() {
+  if (typeof Peer === 'undefined' || state !== 'menu' || LOBBY.busy) return;
+  LOBBY.busy = true; LOBBY.t = performance.now();
+  const pending = new Set();
+  const finish = () => { LOBBY.busy = false; lobbyPaint(); };
+  const run = () => {
+    for (let i = 1; i <= CH_N; i++) {
+      const rid = 'ch' + i; pending.add(rid);
+      let conn; try { conn = LOBBY.peer.connect(PEER_PREFIX + rid, { reliable: true, serialization: 'json', metadata: { probe: 1 } }); } catch (_) { pending.delete(rid); continue; }
+      conn.on('data', m => { if (m && m.t === 'info') { LOBBY.ch[rid] = { n: clamp(Math.round(num(m.n)), 0, 99), h: typeof m.h === 'string' ? m.h.slice(0, 16) : '', at: Date.now() }; pending.delete(rid); lobbyPaint(); if (!pending.size) finish(); } });
+    }
+    setTimeout(() => { for (const rid of pending) LOBBY.ch[rid] = { n: 0, h: '', at: Date.now() }; pending.clear(); finish(); }, 4500);
+  };
+  if (LOBBY.peer && LOBBY.peer.open && !LOBBY.peer.destroyed) { run(); return; }
+  try { if (LOBBY.peer) LOBBY.peer.destroy(); } catch (_) { /* ignore */ }
+  const p = new Peer(); LOBBY.peer = p;
+  p.on('open', run);
+  p.on('error', err => {
+    if (err && err.type === 'peer-unavailable') { const m = String(err.message || '').match(/ch([1-9])\b/); if (m) { const rid = 'ch' + m[1]; LOBBY.ch[rid] = { n: 0, h: '', at: Date.now() }; } lobbyPaint(); return; }
+    LOBBY.busy = false; lobbyPaint();
+  });
+}
+function lobbyHTML() {
+  let total = 0;
+  const cells = Array.from({ length: CH_N }, (_, k) => {
+    const rid = 'ch' + (k + 1), c = LOBBY.ch[rid]; if (c) total += c.n;
+    const full = c && c.n >= CH_MAX, txt = !c ? 'กำลังดู…' : c.n ? `${c.n}/${CH_MAX} คน` : 'ว่าง';
+    return `<button class="chbtn${c && c.n ? ' on' : ''}${full ? ' full' : ''}${mp.pendingCh === rid ? ' pick' : ''}" data-act="ch" data-ch="${rid}" ${full ? 'disabled' : ''}><b>ช่อง ${k + 1}</b><span>${txt}</span><small>${c && c.n ? `หัวห้อง: ${esc(c.h || 'ไม่ระบุชื่อ')}` : c ? 'เข้าแล้วเป็นหัวห้อง' : ''}</small></button>`;
+  }).join('');
+  return `<div class="chgrid">${cells}</div><p class="note chsum">ออนไลน์ทุกช่องรวม ${total} คน · <button class="mini" data-act="chref">รีเฟรช</button></p>`;
+}
+function lobbyPaint() { const el = $('chList'); if (el) el.innerHTML = lobbyHTML(); }
+setInterval(() => { if (state === 'menu' && $('chList') && !document.hidden && performance.now() - LOBBY.t > 9000) lobbyProbe(); }, 1500);
 function dropShared() {
   for (const e of [...enemies]) { scene.remove(e.g); if (e.bar) e.bar.remove(); e.alive = false; }
   enemies.length = 0; mp.mirrors.clear();
@@ -8883,26 +9129,29 @@ function partyHTML() {
 }
 function hostLost() {
   if (mp.mode !== 'client') return;
-  const p = mp.peer;
-  mp.host = null; mp.peer = null; mp.mode = 'solo'; mp.code = ''; mp.away = false; mp.synced = false; mp.roomP = {};
+  const p = mp.peer, rid = mp.code, old = mp.host && mp.host.peer;
+  mp.host = null; mp.peer = null; mp.mode = 'solo'; mp.away = false; mp.synced = false; mp.roomP = {};
+  vcLeave(); if (dg.on) { exitDungeon(); }
+  dropShared(); arriveMap();
+  if (rid && state !== 'menu') { migrStart(rid, old, p); return; }   // keep my peer (and id) to reconnect
   try { if (p) p.destroy(); } catch (_) { /* ignore */ }
-  mp.party.clear(); vcLeave(); if (dg.on) { exitDungeon(); }
-  dropShared();
+  mp.code = ''; mp.party.clear();
   toast('เจ้าห้องออกจากเกมแล้ว', 'เล่นต่อคนเดียวได้ ความคืบหน้ายังอยู่ครบ');
   updateNetChip();
 }
 function mpLeave() {
+  if (mp.migr) { clearTimeout(mp.migr.tm); try { if (mp.migr.peer) mp.migr.peer.destroy(); } catch (_) { /* ignore */ } mp.migr = null; mp.code = ''; mp.party.clear(); updateNetChip(); }
   if (mp.mode === 'solo' && !mp.peer) return;
   vcLeave();
   const wasClient = mp.mode === 'client';
   try { if (mp.host) mp.host.close(); } catch (_) { /* ignore */ }
   for (const c of mp.conns.values()) { try { c.close(); } catch (_) { /* ignore */ } }
   try { if (mp.peer) mp.peer.destroy(); } catch (_) { /* ignore */ }
-  mp.conns.clear(); mp.players.clear(); mp.party.clear(); mp.host = null; mp.peer = null; mp.mode = 'solo'; mp.code = ''; mp.away = false; mp.synced = false; mp.roomP = {};
+  mp.conns.clear(); mp.players.clear(); mp.party.clear(); mp.host = null; mp.peer = null; mp.mode = 'solo'; mp.code = ''; mp.order = []; mp.hostName = ''; mp.away = false; mp.synced = false; mp.roomP = {};
   if (wasClient) dropShared(); else for (const id of [...net.remotes.keys()]) removeRemote(id);
   updateNetChip();
 }
-function inviteLink() { return location.href.split('#')[0] + '#join-' + mp.code; }
+function inviteLink() { return location.href.split('#')[0] + (isCh(mp.code) ? '#ch-' + mp.code.slice(2) : '#join-' + mp.code); }
 function copyText(text) {
   const note = $('copyNote');
   const show = t => { if (note) note.textContent = t; };
@@ -9076,7 +9325,7 @@ const FB_CLASSES = ['hunter', 'knight', 'mage', 'assassin', 'cleric'];
 function fbMyDoc() {
   const nm = (net.myName || '').trim().slice(0, 16) || `${CLASSES[pl.cls] ? CLASSES[pl.cls].th : 'ผู้เล่น'}นิรนาม`;
   return { nm, c: FB_CLASSES.includes(pl.cls) ? pl.cls : 'knight', l: clamp(Math.round(pl.level || 1), 1, 200), tb: clamp(Math.round(pl.dgRec.f || 0), 0, DG_MAX),
-    td: Math.min(1e15, Math.max(0, Math.round(pl.dgRec.d || 0))), cs: `${pl.cos && COSTUMES[pl.cos] ? pl.cos : ''}${pl.mountOn && MOUNTS[pl.mountOn] ? '|' + pl.mountOn : ''}`.slice(0, 24), wl: Math.round(num(wlCode(lookOf(pl.eq && pl.eq.weapon)))),
+    td: Math.min(1e15, Math.max(0, Math.round(pl.dgRec.d || 0))), cs: `${pl.cos && COSTUMES[pl.cos] ? pl.cos : ''}${pl.mountOn && MOUNTS[pl.mountOn] || pl.lbPose ? '|' + (pl.mountOn && MOUNTS[pl.mountOn] ? pl.mountOn : '') : ''}${pl.lbPose ? '|' + pl.lbPose : ''}`.slice(0, 24), wl: Math.round(num(wlCode(lookOf(pl.eq && pl.eq.weapon)))),
     au: auKeyOf(pl.auraOn) || '', wx: auKeyOf(pl.wfxOn) || '' };
 }
 const fbSidOk = sid => typeof sid === 'string' && /^s[0-9]{1,4}$/.test(sid);
