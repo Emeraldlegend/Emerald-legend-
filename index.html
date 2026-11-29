@@ -4355,6 +4355,34 @@ function spawnDrop(kind, x, z, amount = 0, item = null) {
   const a = Math.random() * TAU, s = rnd(1.5, 3);
   drops.push({ g, kind, x, z, vx: Math.cos(a) * s, vz: Math.sin(a) * s, t: 0, amount, item });
 }
+/* every drop in this world came from this player's own kills (each player rolls their own loot),
+   so the player and their pet can only ever pick up their own things */
+function collectDrop(i) {
+  const d = drops[i]; if (!d) return;
+  if (d.kind === 'coin') { const gv = Math.max(1, Math.round(d.amount * (S.goldMul || 1))); pl.gold += gv; floatText(pl.x, 1.4, pl.z, `+${gv}`, 'gold'); }
+  else if (d.kind === 'item') addItem(d.item);
+  else if (Math.random() < 0.4) { pl.mpots++; floatText(pl.x, 1.5, pl.z, '+ยามานา', 'exp'); }
+  else { pl.potions++; floatText(pl.x, 1.5, pl.z, '+ยาฟื้นพลัง', 'heal'); }
+  SFX.pickup(); scene.remove(d.g); drops.splice(i, 1);
+}
+/* the pet fetches loot: nearest drop within reach of the player, one at a time */
+function petLootGoal() {
+  const P = myPet; if (!P || pl.dead || state !== 'play') { if (P) P.loot = null; return null; }
+  if (P.loot && !drops.includes(P.loot)) P.loot = null;
+  if (P.loot && Math.hypot(P.loot.x - pl.x, P.loot.z - pl.z) > 18) P.loot = null;
+  if (!P.loot) {
+    let best = null, bd = 16;
+    for (const d of drops) { if (d.t < 0.5) continue; const dp = Math.hypot(d.x - pl.x, d.z - pl.z); if (dp < 1.2 || dp > 16) continue; const dd = Math.hypot(d.x - P.x, d.z - P.z); if (dd < bd) { bd = dd; best = d; } }
+    P.loot = best;
+  }
+  if (!P.loot) return null;
+  if (Math.hypot(P.loot.x - P.x, P.loot.z - P.z) < 0.7) {
+    const i = drops.indexOf(P.loot); P.loot = null;
+    if (i >= 0) { burst(P.x, P.y + 0.3, P.z, hdr(2.6, 2.2, 0.8), 6, 1.5, 0.4); collectDrop(i); }
+    return null;
+  }
+  return P.loot;
+}
 function updateDrops(dt) {
   for (let i = drops.length - 1; i >= 0; i--) {
     const d = drops[i]; d.t += dt;
@@ -4362,13 +4390,7 @@ function updateDrops(dt) {
     const dx = pl.x - d.x, dz = pl.z - d.z, dist = Math.hypot(dx, dz);
     if (d.t > 0.4 && dist < (autoOn ? 7 : 2.8) && !pl.dead) { d.x += dx / dist * 10 * dt; d.z += dz / dist * 10 * dt; }
     d.g.position.set(d.x, 0.35 + Math.sin(d.t * 4) * 0.08, d.z); d.g.rotation.y += dt * 3;
-    if (d.t > 0.4 && dist < 0.6 && !pl.dead) {
-      if (d.kind === 'coin') { const gv = Math.max(1, Math.round(d.amount * (S.goldMul || 1))); pl.gold += gv; floatText(pl.x, 1.4, pl.z, `+${gv}`, 'gold'); }
-      else if (d.kind === 'item') addItem(d.item);
-      else if (Math.random() < 0.4) { pl.mpots++; floatText(pl.x, 1.5, pl.z, '+ยามานา', 'exp'); }
-      else { pl.potions++; floatText(pl.x, 1.5, pl.z, '+ยาฟื้นพลัง', 'heal'); }
-      SFX.pickup(); scene.remove(d.g); drops.splice(i, 1); continue;
-    }
+    if (d.t > 0.4 && dist < 0.6 && !pl.dead) { collectDrop(i); continue; }
     if (d.t > (d.kind === 'item' ? 120 : 40)) { scene.remove(d.g); drops.splice(i, 1); }
   }
 }
@@ -6838,11 +6860,12 @@ function buildPet(type) {
   g.traverse(m => { if (m.isMesh) m.castShadow = true; });
   return pet;
 }
-function updatePet(pet, ox, oz, of, dt, t) {
+function updatePet(pet, ox, oz, of, dt, t, goal = null) {
   pet.t += dt;
-  const tx = ox - Math.sin(of) * 0.8 + Math.cos(of) * 0.7, tz = oz - Math.cos(of) * 0.8 - Math.sin(of) * 0.7;
+  const tx = goal ? goal.x : ox - Math.sin(of) * 0.8 + Math.cos(of) * 0.7, tz = goal ? goal.z : oz - Math.cos(of) * 0.8 - Math.sin(of) * 0.7;
   const dx = tx - pet.x, dz = tz - pet.z, d = Math.hypot(dx, dz);
-  if (d > 12) { pet.x = tx; pet.z = tz; } else { const k = 1 - Math.exp(-dt * 4); pet.x += dx * k; pet.z += dz * k; }
+  if (goal) { const step = Math.min(d, dt * 9); if (d > 0.001) { pet.x += dx / d * step; pet.z += dz / d * step; } }   // dash to the loot
+  else if (d > 12) { pet.x = tx; pet.z = tz; } else { const k = 1 - Math.exp(-dt * 4); pet.x += dx * k; pet.z += dz * k; }
   const moving = d > 0.12;
   pet.face = lerpAngle(pet.face, moving ? Math.atan2(dx, dz) : of, 1 - Math.exp(-dt * (moving ? 8 : 3)));
   pet.y = pet.fly ? 1.15 + Math.sin(pet.t * 2.4) * 0.12 : Math.abs(Math.sin(pet.t * (moving ? 9 : 2.5))) * (moving ? 0.12 : 0.03);
@@ -7538,7 +7561,7 @@ function gachaHTML() {
       <div class="gbtns"><button class="btn" data-act="draw" data-n="1" ${have < 1 ? 'disabled' : ''}>สุ่ม 1 ครั้ง · 1 ${cn}</button><button class="btn primary" data-act="draw" data-n="10" ${have < 10 ? 'disabled' : ''}>สุ่ม 10 ครั้ง · 10 ${cn}</button></div>
     </div>
     ${gres.length ? `<div class="gres">${gres.map(card).join('')}</div>` : gtab === 'cos' || gtab === 'dgw' ? `<p class="note">ตั๋วอาวุธและตั๋วคอสตูมได้จากหอคอยอเวจี (แท็บแผนที่) เท่านั้น: ทุกชั้นบอส (10, 20, 30 …) ผ่านครั้งแรกได้ตั๋วอาวุธ 2 + ตั๋วคอสตูม 1 ผ่านซ้ำได้ตั๋วอาวุธ 1 และชั้นรางวัลใหญ่ 20 · 50 · 70 · 80 · 100 ให้ตั๋วเพิ่มอีก</p>` : `<p class="note">ตั๋วสุ่มได้จากการปราบบอสประจำแมพที่ลานบอสทางทิศเหนือ ได้ 3 ใบที่ป่ามรกต และเพิ่มขึ้นแมพละ 1 ใบจนถึง 8 ใบที่ทะเลทรายฟาโรห์ ทุกคนที่ช่วยตีได้คนละชุด บอสฟื้นทุก 3 นาที</p>`}</section>
-  ${gtab === 'pet' ? `<section class="sec"><h3>สัตว์เลี้ยงของฉัน<span>${pl.pets.length} / ${pets.length}</span></h3><div class="pets">${pets.map(t => {
+  ${gtab === 'pet' ? `<section class="sec"><h3>สัตว์เลี้ยงของฉัน<span>${pl.pets.length} / ${pets.length}</span></h3><p class="note">สัตว์เลี้ยงที่พาออกมาจะวิ่งไปเก็บทอง ยา และไอเท็มที่ดรอปจากมอนที่คุณฆ่าให้อัตโนมัติ (ในระยะ 16 เมตร · ของของผู้เล่นคนอื่นเก็บไม่ได้)</p><div class="pets">${pets.map(t => {
       const own = pl.pets.find(p => p.type === t), P = PETS[t];
       return `<div class="petrow r${P.r}"><span class="pi">${svgIcon(PET_ICON)}</span><div><b>${P.name} ${own ? '★'.repeat(own.star) : ''}</b><small>${RAR.name[P.r]} · ${petBonusText(t, own ? own.star : 1)}</small></div>${own ? `<button class="mini${pl.petOn === t ? '' : ' gold'}" data-act="pet" data-type="${t}">${pl.petOn === t ? 'ให้พัก' : 'ติดตาม'}</button>` : '<span class="note">ยังไม่มี</span>'}</div>`;
     }).join('')}</div></section>` : ''}
@@ -8226,7 +8249,7 @@ function frame() {
   updateCamera(dt);
   updateFloaters(frozen ? 0 : dt);
   netTick(dt); updateRemotes(dt, t); updateGhosts(dt);
-  if (myPet) updatePet(myPet, pl.x, pl.z, pl.facing, frozen ? 0 : dt, t);
+  if (myPet) updatePet(myPet, pl.x, pl.z, pl.facing, frozen ? 0 : dt, t, frozen ? null : petLootGoal());
   invRender(dt, t);
   composer.render();
 }
