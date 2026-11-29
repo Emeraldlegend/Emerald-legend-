@@ -4953,21 +4953,115 @@ function ghostMat(k, c, em) {
   const m = new THREE.MeshStandardMaterial({ color: c, emissive: em, emissiveIntensity: 1.1, roughness: 0.4, transparent: true, opacity: 0.82 });
   m.userData.shared = true; return GM[k] = m;
 }
-function spawnAlly(kind, x, z, life, dmg) {
-  let built;
-  if (kind === 'wolf') built = makeQuad({ mat: ghostMat('wolf', 0x2a1840, 0x6a2bd0), ears: 'point', headR: 0.24, legL: 0.34, len: 1.1, tail: 0.5, tailR: 0.06, glow: hdr(2.6, 0.6, 2.8) });
-  else if (kind === 'bear') built = makeQuad({ mat: ghostMat('bear', 0x1a6a40, 0x30ff9a), ears: 'round', headR: 0.3, legL: 0.3, tail: 0.12, tailR: 0.07, glow: hdr(0.6, 2.8, 1.4) });
-  else {
-    const src = model.root.clone(); src.position.set(0, 0, 0); src.rotation.set(0, 0, 0); src.visible = true;
-    const gm = ghostMat('clone', 0x1a0c2a, 0x8a3aff); src.traverse(o => { if (o.isMesh) o.material = gm; else if (o.isPoints || o.isSprite || o.isLine) o.visible = false; });
-    built = { g: new THREE.Group() }; built.g.add(src);
+/* summon looks: spirit wolf (violet flame mane, crystal spine, flame tail, moon mark, fangs), spirit bear (jade rune
+   antlers and shoulder runes, glowing claws), shadow clone (violet afterimage). Each stands on a turning rune seal. */
+const ALLY_KINDS = ['wolf', 'bear', 'clone'];
+const AGM = {};
+function allyGlow(k, c, op = 0.85) {
+  if (AGM[k]) return AGM[k];
+  const m = new THREE.MeshBasicMaterial({ color: hdr(...c), transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  m.userData.shared = true; return AGM[k] = m;
+}
+function allySeal(key, c, r) {
+  const g = new THREE.Group(); g.position.y = 0.035;
+  const ring = new THREE.Mesh(ringGeo, allyGlow(key + 'r', c, 0.75)); ring.rotation.x = -Math.PI / 2; ring.scale.setScalar(r); g.add(ring);
+  const ring2 = new THREE.Mesh(ringGeo, allyGlow(key + 'r2', c, 0.45)); ring2.rotation.x = -Math.PI / 2; ring2.scale.setScalar(r * 0.62); g.add(ring2);
+  const fill = new THREE.Mesh(discGeo, allyGlow(key + 'f', c, 0.12)); fill.rotation.x = -Math.PI / 2; fill.scale.setScalar(r); g.add(fill);
+  const tick = new THREE.BoxGeometry(0.05, 0.01, 0.16);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, t = new THREE.Mesh(tick, allyGlow(key + 'r', c, 0.75)); t.position.set(Math.sin(a) * r * 0.8, 0, Math.cos(a) * r * 0.8); t.rotation.y = a; g.add(t); }
+  return g;
+}
+function allyVisual(kind, src) {
+  let built, seal;
+  if (kind === 'wolf') {
+    const fl = allyGlow('wfl', [1.9, 0.5, 2.8], 0.8);
+    built = makeQuad({ mat: ghostMat('wolf', 0x2a1840, 0x6a2bd0), ears: 'point', headR: 0.24, legL: 0.34, len: 1.1, tail: 0.6, tailR: 0.075, tailMat: fl, tailAng: 0.8,
+      mane: fl, spikes: allyGlow('wsp', [1.2, 0.4, 2.6], 0.9), glow: hdr(2.8, 0.9, 2.8), pawMat: allyGlow('wpw', [1.4, 0.5, 2.6], 0.75) });
+    const hr = 0.24, H = built.head;
+    const moon = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 6, 16, Math.PI * 1.2), allyGlow('wmn', [2.8, 2.4, 2.8], 0.95)); moon.position.set(0, hr * 0.5, hr * 0.86); moon.rotation.z = 0.9; H.add(moon);
+    [-1, 1].forEach(s => { const f = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.07, 6), allyGlow('wfg', [2.8, 2.6, 2.8], 0.95)); f.position.set(s * 0.04, -hr * 0.52, hr * 1.12); f.rotation.x = Math.PI; H.add(f); });
+    seal = allySeal('ws', [1.6, 0.5, 2.8], 0.75);
+  } else if (kind === 'bear') {
+    built = makeQuad({ mat: ghostMat('bear', 0x1a6a40, 0x30ff9a), ears: 'round', headR: 0.3, legL: 0.3, tail: 0.12, tailR: 0.07, glow: hdr(1.0, 2.8, 1.8),
+      horns: allyGlow('bhn', [1.6, 2.8, 1.2], 0.9), spikes: allyGlow('bsp', [0.5, 2.6, 1.4], 0.85), pawMat: allyGlow('bpw', [0.6, 2.8, 1.4], 0.8) });
+    const by = 0.3 + 0.22;
+    [-1, 1].forEach(s => {
+      const rn = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.014, 6, 20), allyGlow('brn', [0.8, 2.8, 1.6], 0.9)); rn.position.set(s * 0.29, by + 0.04, 0.22); rn.rotation.y = Math.PI / 2; built.body.add(rn);
+      const dot = new THREE.Mesh(new THREE.OctahedronGeometry(0.035), allyGlow('brn', [0.8, 2.8, 1.6], 0.9)); dot.position.set(s * 0.3, by + 0.04, 0.22); built.body.add(dot);
+    });
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.05), allyGlow('bgm', [2.2, 2.8, 1.6], 0.95)); gem.scale.y = 1.5; gem.position.set(0, 0.3 * 0.55, 0.3 * 0.86); built.head.add(gem);
+    seal = allySeal('bs', [0.6, 2.8, 1.4], 0.7);
+  } else {
+    const g0 = src.clone(); g0.position.set(0, 0, 0); g0.rotation.set(0, 0, 0); g0.visible = true;
+    const gm = ghostMat('clone', 0x1a0c2a, 0x8a3aff);
+    g0.traverse(o => { if (o.isMesh) o.material = gm; else if (o.isPoints || o.isSprite || o.isLine) o.visible = false; });
+    built = { g: new THREE.Group() }; built.g.add(g0);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.02, 6, 32), allyGlow('cbd', [2.0, 0.6, 2.8], 0.9)); band.position.y = (1.85 + 0.14) * 0.55;   // body rig is scaled 0.55 band.rotation.x = Math.PI / 2;
+    const ribbon = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.4), allyGlow('cbd', [2.0, 0.6, 2.8], 0.9)); ribbon.position.set(0.06, (1.85 - 0.1) * 0.55, -0.38); ribbon.rotation.set(0.5, 0, 0.2);
+    built.g.add(band, ribbon); built.ribbon = ribbon;
+    seal = allySeal('cs', [1.6, 0.4, 2.8], 0.9);
   }
   const sc = kind === 'bear' ? 2.3 : kind === 'wolf' ? 1.25 : 1;
-  built.g.scale.setScalar(sc); built.g.position.set(x, 0, z); scene.add(built.g);
-  allies.push({ kind, g: built.g, parts: built, x, z, y: 0, t: Math.random() * 3, life, life0: life, dmg, sc, atkCd: 0.3,
+  built.g.add(seal); built.g.scale.setScalar(sc);
+  return { g: built.g, parts: built, sc, seal };
+}
+function allyTick(a, dt, moving) {
+  if (a.seal) a.seal.rotation.y += dt * 1.6;
+  if (a.kind === 'clone') { a.y = Math.abs(Math.sin(a.t * 9)) * 0.08 * (moving ? 1 : 0.3); if (a.parts.ribbon) a.parts.ribbon.rotation.x = 0.5 + Math.sin(a.t * 8) * 0.25 + (moving ? 0.5 : 0); }
+  else animMonster(a, 'walk', moving);
+}
+const allyLife = a => Math.max(0.05, Math.min(1, a.life / 0.4, (a.life0 - a.life) / 0.25 + 0.2));
+function allyNet() {
+  if (!allies.length) return null;
+  return allies.slice(0, 6).map(a => [ALLY_KINDS.indexOf(a.kind), r2(a.x), r2(a.z), r2(a.g.rotation.y), r2(allyLife(a))]);
+}
+function eagleNet() {
+  if (!EG.seq || !EG.fly) return null;
+  const p = EG.fly.g.position, q = EG.fly.g.quaternion, L = EG.seq.legs[EG.seq.i];
+  return [r2(p.x), r2(p.y), r2(p.z), r2(q.x), r2(q.y), r2(q.z), r2(q.w), L && L.k === 'dive' ? 1 : 0];
+}
+// other players' summons and their eagle out on a swoop, drawn from what they send each tick
+function remoteSummons(r, dt) {
+  const L = Array.isArray(r.g.al) ? r.g.al.slice(0, 6) : [];
+  if (!r.al) r.al = [];
+  const n = Math.max(L.length, r.al.length);
+  for (let i = 0; i < n; i++) {
+    const d = Array.isArray(L[i]) ? L[i] : null, k = d ? ALLY_KINDS[num(d[0], -1)] : null;
+    let b = r.al[i];
+    if (b && b.kind !== k) { burst(b.x, 0.8, b.z, hdr(1.2, 0.6, 2.4), 14, 3); scene.remove(b.g); b = r.al[i] = null; }
+    if (!k) continue;
+    const tx = clamp(num(d[1]), -90, 90), tz = clamp(num(d[2]), -90, 90);
+    if (!b) {
+      if (k === 'clone' && !r.ch) continue;
+      const v = allyVisual(k, k === 'clone' ? r.ch.root : null);
+      b = r.al[i] = { kind: k, g: v.g, parts: v.parts, sc: v.sc, seal: v.seal, x: tx, z: tz, y: 0, t: Math.random() * 3 };
+      scene.add(b.g); const c = k === 'bear' ? hdr(0.6, 2.8, 1.4) : hdr(1.6, 0.5, 2.8); ringFx(tx, tz, c, 0.3, 2 * b.sc, 0.5); burst(tx, 0.8, tz, c, 20, 4);
+    }
+    const f = 1 - Math.exp(-dt * 10), mv = Math.hypot(tx - b.x, tz - b.z) > 0.08;
+    b.x = lerp(b.x, tx, f); b.z = lerp(b.z, tz, f); b.t += dt;
+    b.g.rotation.y = lerpAngle(b.g.rotation.y, num(d[3]), 1 - Math.exp(-dt * 12));
+    allyTick(b, dt, mv);
+    b.g.position.set(b.x, b.y, b.z); b.g.scale.setScalar(b.sc * clamp(num(d[4], 1), 0.05, 1));
+  }
+  for (let i = L.length; i < r.al.length; i++) if (r.al[i]) { burst(r.al[i].x, 0.8, r.al[i].z, hdr(1.2, 0.6, 2.4), 18, 3); scene.remove(r.al[i].g); }
+  r.al.length = L.length;
+  const ef = Array.isArray(r.g.ef) && r.g.ef.length >= 8 ? r.g.ef : null;
+  if (!ef) { if (r.eFly && r.eFly.on) { scene.remove(r.eFly.g); r.eFly.on = false; } return; }
+  const E = r.eFly || (r.eFly = makeEagle()), tp = new V3(clamp(num(ef[0]), -90, 90), clamp(num(ef[1]), 0, 40), clamp(num(ef[2]), -90, 90));
+  if (!E.on) { E.on = true; scene.add(E.g); E.g.position.copy(tp); const ws = new V3(1, 1, 1); if (r.ch && r.ch.head) { r.ch.root.updateMatrixWorld(true); r.ch.head.getWorldScale(ws); } E.g.scale.setScalar(ws.x * EAGLE_PERCH.s); }
+  E.g.position.lerp(tp, 1 - Math.exp(-dt * 14));
+  const q = new THREE.Quaternion(num(ef[3]), num(ef[4]), num(ef[5]), num(ef[6], 1));
+  if (q.lengthSq() > 0.01) { q.normalize(); E.g.quaternion.slerp(q, 1 - Math.exp(-dt * 12)); }
+  E.t += dt; if (num(ef[7])) eaglePose(E, 'dive'); else eaglePose(E, 'out', Math.sin(E.t * 26) * 0.75);
+  if (Math.random() < 0.6) burst(E.g.position.x, E.g.position.y, E.g.position.z, hdr(2.8, 1.4, 0.4), 1, 0.6, 0.35, -0.5);
+}
+function remoteSummonsClear(r) { if (r.al) for (const b of r.al) if (b) scene.remove(b.g); r.al = []; if (r.eFly) { scene.remove(r.eFly.g); r.eFly.on = false; } }
+function spawnAlly(kind, x, z, life, dmg) {
+  const v = allyVisual(kind, model.root); v.g.position.set(x, 0, z); scene.add(v.g);
+  allies.push({ kind, g: v.g, parts: v.parts, seal: v.seal, x, z, y: 0, t: Math.random() * 3, life, life0: life, dmg, sc: v.sc, atkCd: 0.3,
     rate: kind === 'bear' ? 1.2 : kind === 'clone' ? 0.45 : 0.75, range: kind === 'bear' ? 2.2 : 1.2, speed: kind === 'bear' ? 5 : 8 });
   const c = kind === 'bear' ? hdr(0.6, 2.8, 1.4) : hdr(1.6, 0.5, 2.8);
-  ringFx(x, z, c, 0.3, 2 * sc, 0.5); burst(x, 0.8, z, c, 24, 4);
+  ringFx(x, z, c, 0.3, 2 * v.sc, 0.5); burst(x, 0.8, z, c, 24, 4);
 }
 /* with no monster around, summons go for a player you may fight (1:1 duel or PvP) */
 function allyPvpTarget(a) {
@@ -5005,15 +5099,165 @@ function updateAllies(dt) {
     }
     const moving = !!(mx || mz);
     if (moving) { a.x += mx * a.speed * dt; a.z += mz * a.speed * dt; collide(a, 0.4); }
-    if (a.kind === 'clone') a.y = Math.abs(Math.sin(a.t * 9)) * 0.08 * (moving ? 1 : 0.3);
-    else animMonster(a, 'walk', moving);
+    allyTick(a, dt, moving);
     a.g.position.set(a.x, a.y, a.z);
-    const f = Math.min(1, a.life / 0.4, (a.life0 - a.life) / 0.25 + 0.2);
-    a.g.scale.setScalar(a.sc * Math.max(0.05, f));
+    a.g.scale.setScalar(a.sc * allyLife(a));
     if (Math.random() < 0.15) burst(a.x, 0.6, a.z, a.kind === 'bear' ? hdr(0.6, 2.8, 1.4) : hdr(1.4, 0.4, 2.6), 1, 0.6, 0.5, -0.5);
   }
 }
-function clearAllies() { for (const a of allies) scene.remove(a.g); allies.length = 0; }
+function clearAllies() { for (const a of allies) scene.remove(a.g); allies.length = 0; eagleReset(); }
+/* ---------- golden eagle companion: perches on the head of a Beastmaster hunter (path 2) and really flies out on the swoop skill ---------- */
+const EGM = {};
+function eagleMats() {
+  if (EGM.body) return EGM;
+  const S = (c, o = {}) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: o.r ?? 0.75, metalness: 0.02, emissive: o.em ?? 0x000000, side: o.ds ? THREE.DoubleSide : THREE.FrontSide }); m.userData.shared = true; return m; };
+  EGM.body = S(0x6b3e1c); EGM.chest = S(0x8a5527); EGM.wing = S(0x4a2810, { ds: 1 }); EGM.tip = S(0x24140a, { ds: 1 });
+  EGM.white = S(0xf3efe4, { r: 0.6 }); EGM.yellow = S(0xf2b11c, { r: 0.45, em: 0x2a1600 }); EGM.eye = S(0x120806, { r: 0.2 });
+  EGM.talon = S(0x1c1410, { r: 0.4 });
+  return EGM;
+}
+function eagleWingMesh(M) {
+  const sh = new THREE.Shape();
+  const P = [[0, 0.07], [0.22, 0.095], [0.46, 0.07], [0.62, 0.0], [0.6, -0.045], [0.54, -0.03], [0.52, -0.08], [0.46, -0.055], [0.42, -0.105], [0.35, -0.07], [0.3, -0.12], [0.22, -0.085], [0.14, -0.12], [0.06, -0.09], [0, -0.1]];
+  sh.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length; i++) sh.lineTo(P[i][0], P[i][1]); sh.closePath();
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.018, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 1 });
+  const m = new THREE.Mesh(geo, M.wing); m.rotation.x = Math.PI / 2; m.castShadow = true;
+  const tg = new THREE.Group(); tg.add(m);
+  // dark primary tips
+  const tsh = new THREE.Shape(); tsh.moveTo(0.4, 0.06); tsh.lineTo(0.62, 0.0); tsh.lineTo(0.6, -0.045); tsh.lineTo(0.54, -0.03); tsh.lineTo(0.52, -0.08); tsh.lineTo(0.46, -0.055); tsh.lineTo(0.42, -0.105); tsh.lineTo(0.38, -0.08); tsh.closePath();
+  const t = new THREE.Mesh(new THREE.ExtrudeGeometry(tsh, { depth: 0.022, bevelEnabled: false }), M.tip); t.rotation.x = Math.PI / 2; t.position.y = 0.002; tg.add(t);
+  return tg;
+}
+function makeEagle() {
+  const M = eagleMats(), g = new THREE.Group(), B = new THREE.Group(); B.position.y = 0.2; g.add(B);
+  const mk = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, par = B) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; par.add(m); return m; };
+  const sph = new THREE.SphereGeometry(1, 20, 14);
+  mk(sph, M.body, 0, 0, 0, 0.13, 0.13, 0.22);
+  mk(sph, M.chest, 0, -0.035, 0.08, 0.1, 0.1, 0.13);
+  const Hd = new THREE.Group(); Hd.position.set(0, 0.07, 0.17); B.add(Hd);
+  mk(sph, M.white, 0, 0.02, 0.02, 0.1, 0.095, 0.11, Hd);
+  mk(sph, M.white, 0, -0.04, -0.03, 0.085, 0.07, 0.08, Hd);   // neck ruff
+  const beak = mk(new THREE.ConeGeometry(0.034, 0.11, 10), M.yellow, 0, 0.0, 0.135, 1, 1, 1, Hd); beak.rotation.x = Math.PI / 2 + 0.45;
+  mk(sph, M.yellow, 0, 0.012, 0.1, 0.034, 0.03, 0.04, Hd);    // cere
+  [-1, 1].forEach(s => { mk(sph, M.eye, s * 0.055, 0.04, 0.07, 0.017, 0.019, 0.012, Hd); mk(sph, M.white, s * 0.05, 0.066, 0.068, 0.03, 0.01, 0.025, Hd); });
+  const tail = new THREE.Group(); tail.position.set(0, -0.02, -0.2); B.add(tail);
+  const tsh = new THREE.Shape(); tsh.moveTo(-0.04, 0); tsh.lineTo(0.04, 0); tsh.lineTo(0.09, -0.17); tsh.lineTo(0.03, -0.19); tsh.lineTo(0, -0.17); tsh.lineTo(-0.03, -0.19); tsh.lineTo(-0.09, -0.17); tsh.closePath();
+  const tm = new THREE.Mesh(new THREE.ExtrudeGeometry(tsh, { depth: 0.015, bevelEnabled: false }), M.white); tm.rotation.x = Math.PI / 2; tm.castShadow = true; tail.add(tm);
+  const wings = [-1, 1].map(s => {
+    const pv = new THREE.Group(); pv.position.set(s * 0.09, 0.05, 0.03); B.add(pv);
+    const w = eagleWingMesh(M); if (s < 0) w.scale.x = -1; pv.add(w); return pv;
+  });
+  const legs = [-1, 1].map(s => {
+    const L = new THREE.Group(); L.position.set(s * 0.05, 0.1, 0.02); g.add(L);
+    mk(new THREE.CylinderGeometry(0.02, 0.016, 0.1, 8), M.yellow, 0, -0.05, 0, 1, 1, 1, L);
+    [-0.5, 0, 0.5].forEach(a => { const c = mk(new THREE.ConeGeometry(0.009, 0.05, 6), M.talon, Math.sin(a) * 0.02, -0.1, Math.cos(a) * 0.02, 1, 1, 1, L); c.rotation.x = Math.PI / 2 + 0.6; c.rotation.y = a; });
+    return L;
+  });
+  return { g, B, Hd, wings, tail, legs, t: Math.random() * 10 };
+}
+// wing poses: fold = tucked along the body, out = spread with a flap angle, dive = swept back
+function eaglePose(E, mode, flap = 0) {
+  E.wings.forEach((w, i) => {
+    const s = i ? 1 : -1;
+    if (mode === 'fold') { w.rotation.set(0.1, s * 1.42, -s * 0.28); }
+    else if (mode === 'dive') { w.rotation.set(0, s * 0.85, s * 0.18); }
+    else { w.rotation.set(0, s * 0.12, s * flap); }
+  });
+  const fly = mode !== 'fold';
+  E.legs.forEach(L => { L.rotation.x = fly ? -1.1 : 0; });
+  E.B.rotation.x = fly ? 0 : -0.5;
+}
+function eagleIdle(E, dt) {
+  E.t += dt;
+  eaglePose(E, 'fold');
+  const look = Math.sin(E.t * 0.7) * 0.6 + (Math.sin(E.t * 2.9) > 0.92 ? 0.5 : 0);
+  E.Hd.rotation.y = look; E.Hd.rotation.x = Math.sin(E.t * 1.3) * 0.08;
+  E.tail.rotation.x = 0.25 + Math.sin(E.t * 1.9) * 0.05;
+  if (Math.sin(E.t * 0.45) > 0.985) eaglePose(E, 'out', 0.6 + Math.sin(E.t * 30) * 0.5);   // a short stretch now and then
+}
+const EG = { perch: null, fly: null, seq: null };
+const eagleOn = () => state !== 'menu' && pl.cls === 'hunter' && pl.path === 1 && !!model;
+// the eagle glides in a slow circle above the head (head-local space), flapping now and then
+const EAGLE_PERCH = { y: 1.45, r: 0.38, w: 0.9, s: 1.35 };
+function eagleHoverLocal(t, v = new V3()) { const a = t * EAGLE_PERCH.w; return v.set(Math.sin(a) * EAGLE_PERCH.r, EAGLE_PERCH.y + Math.sin(t * 2.3) * 0.07, Math.cos(a) * EAGLE_PERCH.r); }
+function eaglePerchOn(E, head) {
+  if (E.g.parent !== head) { if (E.g.parent) E.g.parent.remove(E.g); if (head) head.add(E.g); }
+  eagleHoverLocal(E.t, E.g.position); E.g.scale.setScalar(EAGLE_PERCH.s);
+  const a = E.t * EAGLE_PERCH.w; E.g.rotation.set(0, Math.atan2(Math.cos(a), -Math.sin(a)), -0.3);   // nose along the circle, banked inward
+}
+function eagleHover(E, dt) {
+  E.t += dt;
+  const beat = Math.sin(E.t * 0.8) > 0.2;                       // flap for a while, then glide
+  eaglePose(E, 'out', beat ? 0.2 + Math.sin(E.t * 11) * 0.55 : 0.12 + Math.sin(E.t * 2) * 0.04);
+  E.Hd.rotation.set(0.1, Math.sin(E.t * 0.6) * 0.35 - 0.25, 0);
+  E.tail.rotation.x = Math.sin(E.t * 1.7) * 0.08;
+}
+function eagleHomeWorld() {
+  const v = EG.perch ? eagleHoverLocal(EG.perch.t + 0.5) : new V3(0, EAGLE_PERCH.y, 0);
+  if (model && model.head) { model.root.updateMatrixWorld(true); model.head.localToWorld(v); } else v.set(pl.x, 3, pl.z);
+  return v;
+}
+function eagleWorldScale() {
+  const v = new V3(1, 1, 1);
+  if (model && model.head) { model.root.updateMatrixWorld(true); model.head.getWorldScale(v); }
+  return v.x * EAGLE_PERCH.s;
+}
+// targets: [{ e, x, z }] · onHit(x, z) fires when the eagle strikes each point
+function eagleSwoop(targets, onHit, col) {
+  if (!eagleOn()) { targets.forEach((t, k) => schedule(0.3 + k * 0.25, () => onHit(t.e && t.e.alive ? t.e.x : t.x, t.e && t.e.alive ? t.e.z : t.z))); return; }
+  if (EG.seq) eagleLand();
+  const F = EG.fly || (EG.fly = makeEagle());
+  const from = eagleHomeWorld(); F.g.position.copy(from); F.g.scale.setScalar(eagleWorldScale()); F.g.rotation.set(0, pl.facing, 0); scene.add(F.g);
+  const legs = [{ k: 'up', d: 0.28, to: () => new V3(from.x - Math.sin(pl.facing) * 0.8, from.y + 2.6, from.z - Math.cos(pl.facing) * 0.8) }];
+  for (const t of targets) {
+    const at = () => t.e && t.e.alive ? new V3(t.e.x, 0.55, t.e.z) : new V3(t.x, 0.55, t.z);
+    legs.push({ k: 'dive', d: 0.34, to: at, hit: t });
+    legs.push({ k: 'rise', d: 0.24, to: p => new V3(p.x * 0.85 + pl.x * 0.15, 2.8, p.z * 0.85 + pl.z * 0.15), rel: 1 });
+  }
+  legs.push({ k: 'home', d: 0.5, to: eagleHomeWorld });
+  EG.seq = { legs, i: 0, t: 0, from: from.clone(), prev: from.clone(), col: col || hdr(2.8, 1.4, 0.4), onHit, relTo: null };
+  if (EG.perch && EG.perch.g.parent) EG.perch.g.parent.remove(EG.perch.g);
+  SFX.dash && SFX.dash();
+}
+function eagleLand() {
+  const S = EG.seq; if (!S) return;
+  for (let i = S.i; i < S.legs.length; i++) { const L = S.legs[i]; if (L.hit && !L.done) { const p = L.to(); L.done = true; S.onHit(p.x, p.z); } }
+  EG.seq = null; if (EG.fly) scene.remove(EG.fly.g);
+}
+const _eq = new V3(), _ec = new V3();
+function updateEagle(dt) {
+  const want = eagleOn();
+  if (!want) { if (EG.seq) eagleLand(); if (EG.perch && EG.perch.g.parent) EG.perch.g.parent.remove(EG.perch.g); return; }
+  if (!EG.perch) EG.perch = makeEagle();
+  if (!EG.seq) { eagleHover(EG.perch, dt); eaglePerchOn(EG.perch, model.head); return; }
+  const S = EG.seq, F = EG.fly; let L = S.legs[S.i];
+  S.t += dt;
+  if (!L.end) L.end = L.rel ? L.to(S.from) : null;
+  const to = L.end || L.to(), k = Math.min(1, S.t / L.d), e = L.k === 'dive' ? k * k : 1 - (1 - k) * (1 - k);
+  _ec.copy(S.from).lerp(to, 0.4); _ec.y = Math.max(S.from.y, to.y) + (L.k === 'dive' ? 0.6 : 0.9);
+  const u = 1 - e; _eq.set(0, 0, 0).addScaledVector(S.from, u * u).addScaledVector(_ec, 2 * u * e).addScaledVector(to, e * e);
+  F.g.position.copy(_eq);
+  if (_eq.distanceToSquared(S.prev) > 1e-6) { const look = _eq.clone().multiplyScalar(2).sub(S.prev); F.g.lookAt(look); }
+  S.prev.copy(_eq);
+  F.t += dt;
+  if (L.k === 'dive') eaglePose(F, 'dive'); else eaglePose(F, 'out', Math.sin(F.t * 26) * 0.75);
+  F.Hd.rotation.set(L.k === 'dive' ? 0.35 : 0, 0, 0);
+  if (Math.random() < 0.7) burst(_eq.x, _eq.y, _eq.z, S.col, 1, 0.6, 0.35, -0.5);
+  if (k >= 1) {
+    if (L.hit && !L.done) { L.done = true; S.onHit(to.x, to.z); }
+    S.from.copy(to); S.t = 0; S.i++;
+    if (S.i >= S.legs.length) { EG.seq = null; EG.perch.t += 0.5; scene.remove(F.g); eaglePerchOn(EG.perch, model.head); burst(to.x, to.y, to.z, S.col, 6, 1.2, 0.4); }
+  }
+}
+function eagleReset() { EG.seq = null; if (EG.fly) scene.remove(EG.fly.g); }
+// other players' eagles: perched on their head, hidden while it is out swooping
+function remoteEagle(r, dt) {
+  const want = r.cls === 'hunter' && r.g && num(r.g.pa) === 1 && !num(r.g.eg) && r.ch && r.ch.head;
+  if (!want) { if (r.eagle && r.eagle.g.parent) r.eagle.g.parent.remove(r.eagle.g); return; }
+  if (!r.eagle) r.eagle = makeEagle();
+  eagleHover(r.eagle, dt); eaglePerchOn(r.eagle, r.ch.head);
+}
+
 
 /* ---------- the ten paths ---------- */
 const PATHS = {
@@ -5042,7 +5286,7 @@ const PATHS = {
           } },
       ] },
     { th: 'ผู้ฝึกสัตว์ป่า', en: 'Beast Tamer', tag: 'ซัพพอร์ต · อัญเชิญ', stats: ['dex', 'vit', 'agi'],
-      blurb: 'นักล่าคู่หูสัตว์ป่า เรียกหมาป่าเงาและเหยี่ยวเพลิงมาช่วยสู้ วางกับดักตรึงศัตรู',
+      blurb: 'นักล่าคู่หูสัตว์ป่า เรียกหมาป่าเงา มีอินทรีทองเกาะหัวคอยโฉบศัตรู วางกับดักตรึงศัตรู',
       does: 'ให้สัตว์ช่วยแบกดาเมจ ตรึงศัตรูไว้กับที่แล้วยิงจากระยะปลอดภัย เล่นง่าย ตายยาก',
       why: 'DEX เพิ่มพลังโจมตีของคุณและสัตว์ที่เรียก · VIT ให้เลือดหนาเอาตัวรอด · AGI ยิงเร็วขึ้น',
       skills: [
@@ -5050,14 +5294,15 @@ const PATHS = {
           fn: P => { for (const s of [-1, 1]) spawnAlly('wolf', pl.x + s * 1.3, pl.z + rnd(-0.5, 0.5), 12, P * 0.85); SFX.skill(); } },
         { name: 'กับดักเถาวัลย์', desc: 'ตรึงศัตรูให้อยู่กับที่ 3 วิ และลดเกราะ (รับดาเมจ +25%) 6 วิ', mp: 22, cd: 9, icon: 'frost',
           fn: P => { const t = aimPoint(13), c = hdr(0.6, 2.6, 0.8); telegraph(t.x, t.z, 3, 0.3, c); schedule(0.3, () => { aoe(t.x, t.z, 3, P * 1.3, { root: 3, brk: 6 }); spikeRing(t.x, t.z, 3, vineMat, 14, 3); ringFx(t.x, t.z, c, 0.3, 3.2, 0.6); SFX.skill(); }); } },
-        { name: 'เหยี่ยวเพลิงโฉบ', desc: 'เหยี่ยวไฟโฉบลงใส่ศัตรู 3 ตัว ระเบิดรอบจุดตก', mp: 24, cd: 8, icon: 'meteor',
+        { name: 'อินทรีเพลิงโฉบ', desc: 'อินทรีทองบนหัวบินขึ้น โฉบลงใส่ศัตรู 3 ตัวทีละตัว ระเบิดรอบจุดที่โฉบ แล้วบินกลับมาเกาะหัว', mp: 24, cd: 8, icon: 'meteor',
           fn: P => {
-            const c = hdr(2.8, 1.4, 0.4), used = new Set(); SFX.skill();
-            for (let k = 0; k < 3; k++) schedule(k * 0.25, () => {
+            const c = hdr(2.8, 1.4, 0.4), used = new Set(), tg = []; SFX.skill();
+            for (let k = 0; k < 3; k++) {
               const e = nearestEnemy(14, pl.x, pl.z, used); if (e) used.add(e);
-              const x = e ? e.x : pl.x + Math.sin(pl.facing) * (4 + k * 2), z = e ? e.z : pl.z + Math.cos(pl.facing) * (4 + k * 2);
-              fallFx(x, z, c, 0.3, 0.3, () => { aoe(x, z, 2, P * 1.7, { knock: 4 }); ringFx(x, z, c, 0.2, 2.2, 0.4); burst(x, 0.6, z, c, 16, 4); SFX.hit(); });
-            });
+              const pv = !e && allyPvpTarget({ x: pl.x, z: pl.z });
+              tg.push(e ? { e, x: e.x, z: e.z } : pv ? { x: pv.x, z: pv.z } : { x: pl.x + Math.sin(pl.facing) * (4 + k * 2), z: pl.z + Math.cos(pl.facing) * (4 + k * 2) });
+            }
+            eagleSwoop(tg, (x, z) => { aoe(x, z, 2, P * 1.7, { knock: 4 }); ringFx(x, z, c, 0.2, 2.2, 0.4); burst(x, 0.6, z, c, 16, 4); SFX.hit(); shake(0.08); }, c);
           } },
         { name: 'ราชันแห่งพงไพร', desc: 'อันติเมท: อัญเชิญหมีวิญญาณยักษ์ทุบศัตรูจนมึนงง 14 วิ และฟื้นเลือด 25%', mp: 70, cd: 50, icon: 'smash', ult: true, ai: 'buff',
           fn: P => { const a = pl.facing; spawnAlly('bear', pl.x + Math.sin(a) * 2, pl.z + Math.cos(a) * 2, 14, P * 2.4); healSelf(0.25); pillarFx(pl.x, pl.z, hdr(0.6, 2.8, 1.4), 1.4, 8, 0.9); shake(0.4); SFX.boom(); } },
@@ -8345,7 +8590,7 @@ function update(dt) {
   pl.mv += ((ml > 0.1 ? ml : 0) - pl.mv) * Math.min(1, dt * 10);
   ['atkCd', 'dashCd', 'potCd', 'mpotCd', 'invuln', 'hurtT', 'aimHold', 'spin'].forEach(k => { pl[k] = Math.max(0, pl[k] - dt); });
   { const hs = 1 + bfv('haste'); for (let i = 0; i < 4; i++) pl.cd[i] = Math.max(0, pl.cd[i] - dt * hs); }
-  updateBuffs(dt); updateAllies(dt);
+  updateBuffs(dt); updateAllies(dt); updateEagle(dt);
   if (!pl.dead) {
     if (pl.dashT > 0) {
       pl.dashT -= dt; pl.x += pl.dashX * 36 * dt; pl.z += pl.dashZ * 36 * dt;
@@ -8583,7 +8828,7 @@ function myNetState() {
   return {
     c: pl.cls, nm: net.myName, l: pl.level, x: r2(pl.x), z: r2(pl.z), f: r2(pl.facing), mv: Math.round(pl.mv * 10) / 10,
     hp: Math.max(0, Math.round(pl.hp)), mh: S.maxHp, d: pl.dead ? 1 : 0, pvp: net.pvp ? 1 : 0, cp: S.cp, pk: pl.pvpKills || 0,
-    a: net.attacks, kb: net.kb, ch: net.chat, zn: MAP.name + (curZone ? ' · ' + curZone.name : ''), pt: pl.petOn, po: pl.pose || '', lp: pl.lbPose || '', dk: myDk(), dm: dgModeStr(), dv: DEV_ID + ':' + (pl.sid || ''), mt: isRiding() ? pl.mountOn : null, au: auKeyOf(pl.auraOn), wx: auKeyOf(pl.wfxOn), mo: pl.mountOn && MOUNTS[pl.mountOn] ? pl.mountOn : '', tb: pl.dgRec.f || 0, td: Math.round(pl.dgRec.d || 0), cs: cosLook(pl.cos), mp: pl.map, wl: wlCode(lookOf(pl.eq && pl.eq.weapon)), vc: vc.on ? (vc.mic ? 2 : 1) : 0, gd: pl.guild ? pl.guild.id : '', gn: pl.guild ? pl.guild.name : '',
+    a: net.attacks, kb: net.kb, ch: net.chat, zn: MAP.name + (curZone ? ' · ' + curZone.name : ''), pt: pl.petOn, po: pl.pose || '', lp: pl.lbPose || '', dk: myDk(), dm: dgModeStr(), pa: pl.path, eg: EG.seq ? 1 : 0, al: allyNet(), ef: eagleNet(), dv: DEV_ID + ':' + (pl.sid || ''), mt: isRiding() ? pl.mountOn : null, au: auKeyOf(pl.auraOn), wx: auKeyOf(pl.wfxOn), mo: pl.mountOn && MOUNTS[pl.mountOn] ? pl.mountOn : '', tb: pl.dgRec.f || 0, td: Math.round(pl.dgRec.d || 0), cs: cosLook(pl.cos), mp: pl.map, wl: wlCode(lookOf(pl.eq && pl.eq.weapon)), vc: vc.on ? (vc.mic ? 2 : 1) : 0, gd: pl.guild ? pl.guild.id : '', gn: pl.guild ? pl.guild.name : '',
   };
 }
 function netTick(dt) {
@@ -8632,6 +8877,7 @@ function removeRemote(peer) {
   const r = net.remotes.get(peer); if (!r) return;
   if (r.ch) scene.remove(r.ch.root);
   if (r.pet) scene.remove(r.pet.g);
+  remoteSummonsClear(r);
   r.plate.el.remove(); net.remotes.delete(peer);
   if (net.lock === peer) pvpLockSet(null, false);
 }
@@ -8890,7 +9136,7 @@ function updateRemotes(dt, t) {
     r.x = far ? r.tx : lerp(r.x, r.tx, k); r.z = far ? r.tz : lerp(r.z, r.tz, k);
     r.st.facing = lerpAngle(r.st.facing, r.tf, 1 - Math.exp(-dt * 12));
     r.st.x = r.x; r.st.z = r.z;
-    animateChar(dt, t, r.ch, r.st);
+    animateChar(dt, t, r.ch, r.st); remoteEagle(r, dt); remoteSummons(r, dt);
     if (r.pet) updatePet(r.pet, r.x, r.z, r.st.facing, dt, t);
     r.chatT = Math.max(0, r.chatT - dt);
     const P = r.plate, [sx, sy, vis] = toScreen(r.x, 1.95 + Math.max(0, r.ch.body.position.y), r.z);
