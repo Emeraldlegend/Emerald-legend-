@@ -4969,8 +4969,23 @@ function spawnAlly(kind, x, z, life, dmg) {
   const c = kind === 'bear' ? hdr(0.6, 2.8, 1.4) : hdr(1.6, 0.5, 2.8);
   ringFx(x, z, c, 0.3, 2 * sc, 0.5); burst(x, 0.8, z, c, 24, 4);
 }
+/* with no monster around, summons go for a player you may fight (1:1 duel or PvP) */
+function allyPvpTarget(a) {
+  if (!net.remotes || !net.remotes.size) return null;
+  let best = null, bd = 14;
+  for (const r of net.remotes.values()) {
+    if (!r.g || !canPvp(r)) continue;
+    const d = Math.hypot(r.tx - a.x, r.tz - a.z); if (d < bd) { bd = d; best = r; }
+  }
+  return best ? { x: best.tx, z: best.tz, r: 0.45, pvp: best } : null;
+}
 function allyHit(a, e) {
   const c = a.kind === 'bear' ? hdr(0.6, 2.8, 1.4) : hdr(1.6, 0.5, 2.8);
+  if (e.pvp) {
+    if (a.kind === 'bear') { aoe(e.x, e.z, 3, a.dmg, { knock: 6, stun: 0.6 }); ringFx(e.x, e.z, c, 0.4, 3.2, 0.4); burst(e.x, 0.4, e.z, c, 18, 5); shake(0.12); SFX.boom(); }
+    else { netAttack({ k: 5, x: e.x, z: e.z, r: 1, d: a.dmg }); slashFx(a.x, a.z, a.g.rotation.y, 1.7, 1.8, c); SFX.hit(); }
+    return;
+  }
   if (a.kind === 'bear') { aoe(e.x, e.z, 3, a.dmg, { knock: 6, stun: 0.6 }); ringFx(e.x, e.z, c, 0.4, 3.2, 0.4); burst(e.x, 0.4, e.z, c, 18, 5); shake(0.12); SFX.boom(); }
   else { damageEnemy(e, a.dmg, false, 0, 0); slashFx(a.x, a.z, a.g.rotation.y, 1.7, 1.8, c); if (a.kind === 'wolf') SFX.hit(); }
 }
@@ -4978,7 +4993,7 @@ function updateAllies(dt) {
   for (let i = allies.length - 1; i >= 0; i--) {
     const a = allies[i]; a.t += dt; a.life -= dt; a.atkCd -= dt;
     if (a.life <= 0 || state === 'menu') { burst(a.x, 0.8, a.z, hdr(1.2, 0.6, 2.4), 18, 3); scene.remove(a.g); allies.splice(i, 1); continue; }
-    const e = nearestEnemy(14, a.x, a.z);
+    const e = nearestEnemy(14, a.x, a.z) || allyPvpTarget(a);
     let mx = 0, mz = 0;
     if (e) {
       const dx = e.x - a.x, dz = e.z - a.z, d = Math.hypot(dx, dz) || 0.01;
@@ -5059,8 +5074,8 @@ const PATHS = {
             const a = aimAngleNow(), c = hdr(2.8, 0.9, 0.2), hit = new Set(), ox = pl.x, oz = pl.z; slashFx(pl.x, pl.z, a, 2.8, 2.4, c); SFX.slash(); shake(0.15);
             for (let k = 1; k <= 6; k++) schedule(k * 0.06, () => { const px = ox + Math.sin(a) * k * 1.3, pz = oz + Math.cos(a) * k * 1.3; pillarFx(px, pz, c, 0.6 + k * 0.08, 2.6, 0.45); burst(px, 0.4, pz, c, 8, 3, 0.6, -1); aoe(px, pz, 1.5 + k * 0.1, P * 2.2, { knock: 5, skip: hit, dot: [P * 0.25, 3] }); });
           } },
-        { name: 'คำรามคลั่ง', desc: 'แลกเลือด 8% เพิ่ม ATK +50% และดูดเลือด 15% นาน 6 วิ', mp: 25, cd: 15, icon: 'whirl', ai: 'buff',
-          fn: () => { pl.hp = Math.max(1, pl.hp - S.maxHp * 0.08); buff('atk', 6, 0.5); buff('steal', 6, 0.15); const c = hdr(2.8, 0.4, 0.3); ringFx(pl.x, pl.z, c, 0.4, 4, 0.5); pillarFx(pl.x, pl.z, c, 1, 4, 0.6); burst(pl.x, 1, pl.z, c, 30, 5); floatText(pl.x, 2.3, pl.z, 'คลั่ง!', 'crit'); shake(0.3); SFX.boom(); } },
+        { name: 'คำรามคลั่ง', desc: 'แลกเลือด 8% เพิ่ม ATK +50% และดูดเลือด 3% นาน 6 วิ', mp: 25, cd: 15, icon: 'whirl', ai: 'buff',
+          fn: () => { pl.hp = Math.max(1, pl.hp - S.maxHp * 0.08); buff('atk', 6, 0.5); buff('steal', 6, 0.03); const c = hdr(2.8, 0.4, 0.3); ringFx(pl.x, pl.z, c, 0.4, 4, 0.5); pillarFx(pl.x, pl.z, c, 1, 4, 0.6); burst(pl.x, 1, pl.z, c, 30, 5); floatText(pl.x, 2.3, pl.z, 'คลั่ง!', 'crit'); shake(0.3); SFX.boom(); } },
         { name: 'หมุนดาบโลหิต', desc: 'หมุนตัวฟันรอบทิศ 6 ครั้ง', mp: 28, cd: 9, icon: 'whirl',
           fn: P => { pl.spin = 1.45; const c = hdr(2.8, 0.3, 0.3); SFX.skill(); for (let k = 0; k < 6; k++) schedule(k * 0.24, () => { aoe(pl.x, pl.z, 3.2, P * 0.9, { knock: 3 }); ringFx(pl.x, pl.z, c, 0.5, 3.4, 0.3); SFX.slash(); }); } },
         { name: 'ปีศาจสงคราม', desc: 'อันติเมท: กระโดดทุบพื้นจนศัตรูมึนงง แล้วคลั่ง 8 วิ (ตีเร็ว +50% ATK +30% ดูดเลือด 10%)', mp: 55, cd: 50, icon: 'smash', ult: true,
