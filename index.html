@@ -9378,6 +9378,9 @@ function duelAskShow() {
   el.innerHTML = `<b>⚔ ${esc(P.nm)} ท้าดวล 1:1</b><small>รับแล้วจะย้ายไปสนามประลองทันที · แพ้ไม่เสียอะไร</small><div><button class="btn primary" data-da="ok">รับคำท้า</button><button class="btn" data-da="no">ไม่รับ</button></div>`;
   el.hidden = false;
 }
+// the HUD layer sits under the joystick zone: lift the challenge popup to the top level so its buttons can be tapped
+document.body.appendChild($('duelAsk'));
+$('duelAsk').style.zIndex = '60';
 $('duelAsk').addEventListener('pointerdown', ev => ev.stopPropagation());
 $('duelAsk').addEventListener('click', ev => {
   ev.stopPropagation(); const b = ev.target.closest('button'); if (!b || !DUEL.pend) return; audio();
