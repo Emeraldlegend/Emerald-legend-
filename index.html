@@ -1203,7 +1203,7 @@ const runeTex = runeTexture();
 /* Special costumes: looks only, no stats. Each one recolours the whole outfit (pal), adds an aura,
    and builds extra pieces (acc: wings, horns, tail, visor, hood, wolf pelt, clock ring, glyphs…).
    cls limits a costume to one class; themed sets fit every class. */
-const COSTUMES = {
+const COSTUMES = new Proxy({
   cyber: { name: 'ชุดไซเบอร์นีออน', r: 3, theme: 1, desc: 'หมวกครอบหัววิชวลฟ้าเรืองแสง เส้นวงจรนีออนทั้งตัว ปีกเจ็ตพลังงาน',
     pal: { base: ['#0d1220', '#1e2c48', '#070a12'], trim: ['#151c2a', '#5af4ff', '#151c2a'], trimLine: '#070a12', line: '#36f0ff', glowLine: '#8af8ff', glowShadow: '#00d8ff',
       gemC: ['#e8ffff', '#36e8ff', '#002a3a'], gemE: ['#f4ffff', '#7af4ff', '#00607a'], gemGlow: '#36f0ff', setting: ['#9ab0d0', '#3a4a66'], cape: ['#141a2e', '#05070e'],
@@ -1264,8 +1264,60 @@ const COSTUMES = {
       weapon: ['#f0ece0', '#ffe08a', '#f0ece0'], weaponLine: '#a07418', gemHex: 0x40d8ff, gemEm: 0x60e0ff, iris: 0x1a5a8a, irisEm: 0x90eaff, metal: 0.6, rough: 0.3 },
     acc: ['wings'], featherCol: 0xffffff, featherEm: 0xa0e8ff, wingGold: true, accCol: [2.8, 2.4, 1.0],
     aura: { ring: [0.8, 2.4, 2.8], spark: [2.4, 2.6, 2.8], mode: 'fall', rate: 0.8, orbs: 0, halo: [2.8, 2.4, 1.0] } },
-};
+}, { get: (t, k) => (cosDerive(t, k), t[k]), has: (t, k) => (cosDerive(t, k), k in t) });
 for (const k in COSTUMES) COSTUMES[k].id = k;
+/* ---- costume recolour: a look key 'cyber~3-' = costume + main colour + second colour (AUC index base36, '-' = original).
+   Derived looks are registered lazily as hidden (non-enumerable) entries, so every COSTUMES[cs] check accepts them. ---- */
+const COS_NC = 11; // AUC colours 0..10 (rainbow excluded: costume materials are static)
+const cosColOk = i => i === -1 || (Number.isInteger(i) && i >= 0 && i < COS_NC);
+const cosCh = i => i === -1 ? '-' : i.toString(36);
+const cosUnch = c => c === '-' ? -1 : parseInt(c, 36);
+function cosBase(k) { return typeof k === 'string' ? k.split('~')[0] : k; }
+function cosColsOf(id) { const c = pl.cosCol && pl.cosCol[id]; return Array.isArray(c) && cosColOk(c[0]) && cosColOk(c[1]) ? c : [-1, -1]; }
+function cosLook(id) {
+  if (!id || !COSTUMES[id]) return null;
+  const [a, b] = cosColsOf(id);
+  return a === -1 && b === -1 ? id : `${id}~${cosCh(a)}${cosCh(b)}`;
+}
+const _cosC = { c: null, h: {}, t: {} };
+function cosTint(v, ci) {
+  if (ci === -1 || v == null) return v;
+  if (Array.isArray(v)) return v.length && typeof v[0] === 'number' ? cosHdr(v, ci) : v.map(x => cosTint(x, ci));
+  const C = _cosC.c || (_cosC.c = new THREE.Color()), H = _cosC.h, T = _cosC.t, tg = AUC[ci].c;
+  if (typeof v === 'string') C.setStyle(v); else if (typeof v === 'number') C.setHex(v); else return v;
+  C.getHSL(H); cosHue(H, ci, tg, T); C.setHSL(H.h, H.s, H.l);
+  return typeof v === 'string' ? '#' + C.getHexString() : C.getHex();
+}
+function cosHue(H, ci, tg, T) {
+  if (ci === 10) { H.s *= 0.08; H.l = Math.min(0.97, H.l * 1.08 + 0.02); return; }
+  const C2 = new THREE.Color(tg[0], tg[1], tg[2]); C2.getHSL(T); H.h = T.h; H.s = Math.max(H.s, H.l > 0.8 ? 0.5 : 0.32); if (H.l > 0.86) H.l = 0.82;
+}
+function cosHdr(v, ci) {
+  const m = Math.max(v[0], v[1], v[2], 1e-3), C = _cosC.c || (_cosC.c = new THREE.Color()), H = _cosC.h;
+  C.setRGB(v[0] / m, v[1] / m, v[2] / m); C.getHSL(H); cosHue(H, ci, AUC[ci].c, _cosC.t); C.setHSL(H.h, H.s, H.l);
+  return [C.r * m, C.g * m, C.b * m];
+}
+const COS_PA = ['base', 'cape', 'line', 'glowLine', 'glowShadow', 'gemC', 'gemE', 'gemGlow', 'gemHex', 'gemEm', 'iris', 'irisEm'];
+const COS_PB = ['trim', 'trimLine', 'setting', 'weapon', 'weaponLine'];
+function cosDerive(t, k) {
+  if (typeof k !== 'string' || k.length > 14 || k.indexOf('~') < 1 || Object.prototype.hasOwnProperty.call(t, k)) return;
+  const [id, cc] = k.split('~'); const B = Object.prototype.hasOwnProperty.call(t, id) ? t[id] : null;
+  if (!B || typeof cc !== 'string' || cc.length !== 2) return;
+  const a = cosUnch(cc[0]), b = cosUnch(cc[1]);
+  if (!cosColOk(a) || !cosColOk(b) || (a === -1 && b === -1) || cosCh(a) + cosCh(b) !== cc) return;
+  const pal = { ...B.pal };
+  COS_PA.forEach(p => { if (p in pal) pal[p] = cosTint(pal[p], a); });
+  COS_PB.forEach(p => { if (p in pal) pal[p] = cosTint(pal[p], b); });
+  const D = { ...B, pal, aura: { ...B.aura }, base: id, col: [a, b] };
+  if (B.accCol) D.accCol = cosTint(B.accCol, a);
+  if (B.accCol2) D.accCol2 = cosTint(B.accCol2, b === -1 ? a : b);
+  if (B.hoodCol != null) D.hoodCol = cosTint(B.hoodCol, a);
+  if (B.featherEm != null) D.featherEm = cosTint(B.featherEm, b === -1 ? a : b);
+  D.aura.ring = cosTint(B.aura.ring, a);
+  D.aura.spark = cosTint(B.aura.spark, b === -1 ? a : b);
+  if (B.aura.halo) D.aura.halo = cosTint(B.aura.halo, b === -1 ? a : b);
+  Object.defineProperty(t, k, { value: D, enumerable: false, configurable: true, writable: false });
+}
 const cosFits = (id, cls = pl.cls) => !!COSTUMES[id] && (!COSTUMES[id].cls || COSTUMES[id].cls === cls);
 const COS_ICON = 'M12 5a2 2 0 1 1 2 2c-1 .5-2 1-2 2v1M3 18l9-6 9 6zM18 4l.7 1.6 1.6.7-1.6.7L18 8.6l-.7-1.6-1.6-.7 1.6-.7z';
 
@@ -4041,7 +4093,7 @@ const SAVE_KEY = 'emerald-legends-v1';
 const saveData = () => ({
   v: 2, cls: pl.cls, level: pl.level, exp: pl.exp, gold: pl.gold, potions: pl.potions, mpots: pl.mpots, stage: Q.stage, prog: Q.prog, bossDefeated,
   attr: pl.attr, stp: pl.stp, sp: pl.sp, skl: pl.skl, path: pl.path, bag: pl.bag, eq: pl.eq, autoSell: pl.autoSell, bounty: pl.bounty, kills: pl.kills, itemId, pvpKills: pl.pvpKills || 0,
-  tickets: pl.tickets, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, runes: pl.runes, runeDust: pl.runeDust, lbPose: pl.lbPose || '', cards: pl.cards, stones: pl.stones || 0, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgRec: { f: pl.dgRec.f, d: Math.round(pl.dgRec.d) }, dgClaim: pl.dgClaim, duelW: pl.duelW || 0, duelL: pl.duelL || 0, dgBE: pl.dgBE || 0, dgBH: pl.dgBH || 0, dgBV: pl.dgBV || 0, dgClV: pl.dgClV || [], dgClE: pl.dgClE || [], dgClH: pl.dgClH || [], cosTix: pl.cosTix, wpnTix: pl.wpnTix, sid: pl.sid, mats: pl.mats, guild: pl.guild,
+  tickets: pl.tickets, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, cosCol: pl.cosCol, runes: pl.runes, runeDust: pl.runeDust, lbPose: pl.lbPose || '', cards: pl.cards, stones: pl.stones || 0, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgRec: { f: pl.dgRec.f, d: Math.round(pl.dgRec.d) }, dgClaim: pl.dgClaim, duelW: pl.duelW || 0, duelL: pl.duelL || 0, dgBE: pl.dgBE || 0, dgBH: pl.dgBH || 0, dgBV: pl.dgBV || 0, dgClV: pl.dgClV || [], dgClE: pl.dgClE || [], dgClH: pl.dgClH || [], cosTix: pl.cosTix, wpnTix: pl.wpnTix, sid: pl.sid, mats: pl.mats, guild: pl.guild,
 });
 
 /* ---------- items ---------- */
@@ -5436,9 +5488,9 @@ overlay.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return; audio();
   const a = b.dataset.act;
   if (a === 'pick' || a === 'del' || a === 'delno' || a === 'delyes' || a === 'mpath') { mp.pendingCode = ($('codeIn') && $('codeIn').value) || ''; net.myName = (($('nameIn') && $('nameIn').value) || '').slice(0, 16); }
-  if (a === 'pick') { const d = loadSave(b.dataset.sid); if (d) { roster.last = d.sid; writeRoster(); menuDel = null; menuCls = d.cls; pl.cos = COSTUMES[d.cos] ? d.cos : null; setClass(d.cls); ovPanel.innerHTML = menuHTML(); } return; }
+  if (a === 'pick') { const d = loadSave(b.dataset.sid); if (d) { roster.last = d.sid; writeRoster(); menuDel = null; menuCls = d.cls; pl.cosCol = (d => d && typeof d === 'object' ? d : {})(d.cosCol); pl.cos = COSTUMES[d.cos] ? d.cos : null; setClass(d.cls); ovPanel.innerHTML = menuHTML(); } return; }
   if (a === 'del' || a === 'delno') { menuDel = a === 'del' && roster.last ? roster.last : null; ovPanel.innerHTML = menuHTML(); return; }
-  if (a === 'delyes') { if (menuDel) deleteChar(menuDel); menuDel = null; const d = loadSave(); if (d) { menuCls = d.cls; pl.cos = COSTUMES[d.cos] ? d.cos : null; setClass(d.cls); } ovPanel.innerHTML = menuHTML(); return; }
+  if (a === 'delyes') { if (menuDel) deleteChar(menuDel); menuDel = null; const d = loadSave(); if (d) { menuCls = d.cls; pl.cosCol = (d => d && typeof d === 'object' ? d : {})(d.cosCol); pl.cos = COSTUMES[d.cos] ? d.cos : null; setClass(d.cls); } ovPanel.innerHTML = menuHTML(); return; }
   if (a === 'mpath') { const st = overlay.scrollTop; menuPath = +b.dataset.p === 1 ? 1 : 0; ovPanel.innerHTML = menuHTML(); overlay.scrollTop = st; return; }
   if (a === 'new') { if (roster.slots.length >= MAX_CHARS) return; pl.cos = null; net.myName = (($('nameIn') && $('nameIn').value) || net.myName || '').trim().slice(0, 16); startGame(null); mpAutoJoin(); }
   else if (a === 'continue') { net.myName = (($('nameIn') && $('nameIn').value) || net.myName || '').trim().slice(0, 16); startGame(loadSave()); mpAutoJoin(); }
@@ -5466,7 +5518,7 @@ function togglePause() {
 }
 function setClass(k) {
   if (model) scene.remove(model.root);
-  model = getChar(k, pl.cos); scene.add(model.root);
+  model = getChar(k, cosLook(pl.cos)); scene.add(model.root);
   pl.cls = k;
   document.documentElement.style.setProperty('--cls', PAL[k].ui);
   const ic = CLASSES[k].icons;
@@ -5498,7 +5550,9 @@ function startGame(save) {
   pl.sid = save && typeof save.sid === 'string' ? save.sid : newSid();
   dgEnd();
   { const gd = save && save.guild; pl.guild = gd && typeof gd.id === 'string' && typeof gd.name === 'string' && gd.id ? { id: gd.id.replace(/[^A-Za-z0-9]/g, '').slice(0, 12), name: gd.name.slice(0, 16) } : null; }
-  pl.cosOwned = Array.isArray(save?.cosOwned) ? save.cosOwned.filter(c => COSTUMES[c]) : [];
+  pl.cosOwned = Array.isArray(save?.cosOwned) ? save.cosOwned.filter(c => typeof c === 'string' && c.indexOf('~') < 0 && COSTUMES[c]) : [];
+  pl.cosCol = {};
+  if (save && save.cosCol && typeof save.cosCol === 'object') for (const t in save.cosCol) { const c = save.cosCol[t]; if (Object.prototype.hasOwnProperty.call(COSTUMES, t) && Array.isArray(c) && cosColOk(c[0]) && cosColOk(c[1])) pl.cosCol[t] = [c[0], c[1]]; }
   pl.cos = save && COSTUMES[save.cos] && pl.cosOwned.includes(save.cos) && cosFits(save.cos, k) ? save.cos : null;
   pl.dgBest = clamp(Math.round(num(save?.dgBest)), 0, DG_MAX); { const r = save && save.dgRec; pl.dgRec = r && typeof r === 'object' ? { f: clamp(Math.round(num(r.f)), 0, DG_MAX), d: clamp(num(r.d), 0, 1e15) } : { f: pl.dgBest, d: 0 }; pl.dgRun = null; }
   pl.dgClaim = Array.isArray(save?.dgClaim) ? [...new Set(save.dgClaim.map(Number).filter(f => DG_REWARD[f]))] : [];
@@ -5737,6 +5791,7 @@ function panelClick(e) {
   else if (a === 'gtab') { gtab = b.dataset.g; gres = []; }
   else if (a === 'draw') { const r = gachaDraw(gtab, +b.dataset.n); if (r) gres = r; }
   else if (a === 'cos') { wearCostume(b.dataset.c || null); SFX.pickup(); }
+  else if (a === 'coscol') { if (cosColAct(b)) SFX.pickup(); }
   else if (a === 'aura' || a === 'aucol') { auraAct(a, b); }
   else if (a === 'mount') { const t = b.dataset.type; if (MOUNTS[t] && pl.mounts.some(p => p.type === t)) { if (pl.mountOn === t) setRide(!pl.riding); else { pl.mountOn = t; setRide(true); } recalc(); SFX.pickup(); } }
   else if (a === 'pet') { const t = b.dataset.type; pl.petOn = pl.petOn === t ? null : t; setPet(pl.petOn); recalc(); SFX.pickup(); }
@@ -6821,7 +6876,7 @@ function lbRows(mode) {
   let glob = null; if (mode !== 'online') { try { glob = lbGlobal(); } catch (_) { glob = null; } }
   LB.mode = glob ? 'all' : 'online';
   const me = { id: 'me', me: true, name: net.myName || 'คุณ', cls: pl.cls, lv: pl.level, tb: pl.dgRec.f || 0, td: pl.dgRec.d || 0,
-    cs: pl.cos && COSTUMES[pl.cos] ? pl.cos : null, mo: pl.mountOn && MOUNTS[pl.mountOn] ? pl.mountOn : null, wl: wlCode(lookOf(pl.eq && pl.eq.weapon)), au: auKeyOf(pl.auraOn), wx: auKeyOf(pl.wfxOn), po: pl.lbPose || '' };
+    cs: cosLook(pl.cos), mo: pl.mountOn && MOUNTS[pl.mountOn] ? pl.mountOn : null, wl: wlCode(lookOf(pl.eq && pl.eq.weapon)), au: auKeyOf(pl.auraOn), wx: auKeyOf(pl.wfxOn), po: pl.lbPose || '' };
   const seen = new Set(), rows = [me];
   let others = []; if (glob) others = glob; else { try { others = lbSource() || []; } catch (_) { others = []; } }
   for (const o of others) {
@@ -7766,10 +7821,25 @@ function gachaHTML() {
     }).join('')}</div><p class="note">ค่าสถานะของสัตว์ขี่ที่เลือกใช้งานได้ตลอด แม้ลงจากหลังแล้ว ความเร็วเพิ่มเฉพาะตอนขี่ กดปุ่มสัตว์ขี่ข้างปุ่มสกิล (คีย์ N) เพื่อขึ้นหรือลง</p></section>` : ''}
   ${gtab === 'cos' ? `<section class="sec"><h3>คอสตูมพิเศษ<span>${Object.keys(COSTUMES).filter(c => cosFits(c) && pl.cosOwned.includes(c)).length} / ${Object.keys(COSTUMES).filter(c => cosFits(c)).length}</span></h3>${cosListHTML()}</section>` : ''}`;
 }
+function cosSwatches(id, si) {
+  const cur = cosColsOf(id)[si];
+  const list = AUC.slice(0, COS_NC).map((c, i) => `<button class="ausw${cur === i ? ' on' : ''}" style="background:rgb(${c.c.map(v => Math.round(v * 255)).join(',')})" data-act="coscol" data-c="${id}" data-s="${si}" data-v="${i}" aria-label="${c.n}" aria-pressed="${cur === i}"></button>`);
+  list.unshift(`<button class="ausw none${cur === -1 ? ' on' : ''}" data-act="coscol" data-c="${id}" data-s="${si}" data-v="-1" aria-label="สีเดิม" aria-pressed="${cur === -1}">↺</button>`);
+  return `<div class="auswrow">${list.join('')}</div>`;
+}
+function cosColName(id) { const [a, b] = cosColsOf(id); return a === -1 && b === -1 ? 'สีเดิม' : `${a === -1 ? 'หลักเดิม' : AUC[a].n}${b === -1 ? '' : ' + ' + AUC[b].n}`; }
+function cosColAct(b) {
+  const id = b.dataset.c, s = +b.dataset.s, v = +b.dataset.v;
+  if (!Object.prototype.hasOwnProperty.call(COSTUMES, id) || !pl.cosOwned.includes(id) || !(s === 0 || s === 1) || !cosColOk(v)) return false;
+  pl.cosCol = pl.cosCol || {}; const cur = cosColsOf(id).slice(); cur[s] = v;
+  if (cur[0] === -1 && cur[1] === -1) delete pl.cosCol[id]; else pl.cosCol[id] = cur;
+  if (pl.cos === id) setClass(pl.cls);
+  net.sendT = 0; saveGame(); return true;
+}
 function cosListHTML() {
-  const row = (id, C, own, on) => `<div class="petrow r${C.r}"><span class="pi">${svgIcon(COS_ICON)}</span><div><b>${C.name}</b><small>${C.r ? RAR.name[C.r] + ' · ' + (C.cls ? 'เฉพาะ' + CLASSES[C.cls].th : 'ทุกอาชีพ') + ' · ' : ''}${C.desc}</small></div>${own ? `<button class="mini${on ? '' : ' gold'}" data-act="cos" data-c="${id}" ${on ? 'disabled' : ''}>${on ? 'สวมอยู่' : 'สวม'}</button>` : '<span class="note">ยังไม่มี</span>'}</div>`;
+  const row = (id, C, own, on) => `<div class="petrow r${C.r}"><span class="pi">${svgIcon(COS_ICON)}</span><div><b>${C.name}</b><small>${C.r ? RAR.name[C.r] + ' · ' + (C.cls ? 'เฉพาะ' + CLASSES[C.cls].th : 'ทุกอาชีพ') + ' · ' : ''}${C.desc}</small>${id && own ? `<small>สี ${cosColName(id)}</small>` : ''}${id && own && on ? `<div class="aued"><span>สีหลัก (ตัวชุด ผ้าคลุม อัญมณี ออร่า)</span>${cosSwatches(id, 0)}<span>สีที่สอง (ขลิบ อาวุธ ประกาย)</span>${cosSwatches(id, 1)}</div>` : ''}</div>${own ? `<button class="mini${on ? '' : ' gold'}" data-act="cos" data-c="${id}" ${on ? 'disabled' : ''}>${on ? 'สวมอยู่' : 'สวม'}</button>` : '<span class="note">ยังไม่มี</span>'}</div>`;
   const ids = Object.keys(COSTUMES).filter(c => cosFits(c)).sort((a, b) => COSTUMES[b].r - COSTUMES[a].r || !!COSTUMES[b].cls - !!COSTUMES[a].cls);
-  return `<div class="pets">${row('', { r: 0, name: 'ชุดปกติของอาชีพ', desc: 'ไม่มีออร่า' }, true, !pl.cos)}${ids.map(id => row(id, COSTUMES[id], pl.cosOwned.includes(id), pl.cos === id)).join('')}</div>`;
+  return `<div class="pets">${row('', { r: 0, name: 'ชุดปกติของอาชีพ', desc: 'ไม่มีออร่า' }, true, !pl.cos)}${ids.map(id => row(id, COSTUMES[id], pl.cosOwned.includes(id), pl.cos === id)).join('')}</div><p class="note">กดสวมคอสตูมแล้วเลือกสีหลักและสีที่สองได้ 11 สี เปลี่ยนสีได้ฟรีตลอด ผู้เล่นคนอื่นจะเห็นสีที่คุณเลือก กด ↺ เพื่อกลับเป็นสีเดิม</p>`;
 }
 
 /* ---------- full-screen inventory with live 3D preview ---------- */
@@ -7803,10 +7873,11 @@ function invEnsure() {
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
 }
 function invSetChar() {
-  if (!inv.ch || inv.ch.key !== pl.cls || (inv.ch.cos || null) !== (pl.cos || null)) {
+  const lk = cosLook(pl.cos);
+  if (!inv.ch || inv.ch.key !== pl.cls || (inv.ch.cos || null) !== (lk || null)) {
     if (inv.ch) inv.scene.remove(inv.ch.root);
-    const ck = pl.cls + '|' + (pl.cos || '');
-    if (!inv.chars[ck]) { inv.chars[ck] = buildCharacter(pl.cls, pl.cos); inv.chars[ck].isPreview = true; }
+    const ck = pl.cls + '|' + (lk || '');
+    if (!inv.chars[ck]) { inv.chars[ck] = buildCharacter(pl.cls, lk); inv.chars[ck].isPreview = true; }
     inv.ch = inv.chars[ck];
     inv.scene.add(inv.ch.root);
     inv.st = { mv: 0, walk: 0, attackAnim: 0, alt: false, dead: false, deadT: 0, spin: 0, spinA: 0, hurtT: 0, facing: 0, x: 0, z: 0, cls: pl.cls };
@@ -7907,6 +7978,7 @@ $('inv').addEventListener('click', e => {
   else if (a === 'sell0') { let g = 0; pl.bag = pl.bag.filter(x => { if (x.r === 0) { g += sellPrice(x); return false; } return true; }); pl.gold += g; if (g) SFX.pickup(); inv.sel = null; }
   else if (a === 'best') { equipBest(); inv.sel = null; SFX.pickup(); }
   else if (a === 'cos') { wearCostume(b.dataset.c || null); invSetChar(); SFX.pickup(); }
+  else if (a === 'coscol') { if (cosColAct(b)) { invSetChar(); SFX.pickup(); } }
   invRenderUI();
   if (a !== 'itab' && a !== 'slot') grid.scrollTop = st;
 });
@@ -8340,7 +8412,7 @@ function portraitOf(key, build) {
   return url;
 }
 function heroPortrait() {
-  const wl = wlCode(lookOf(pl.eq && pl.eq.weapon)), cos = pl.cos && COSTUMES[pl.cos] ? pl.cos : null;
+  const wl = wlCode(lookOf(pl.eq && pl.eq.weapon)), cos = cosLook(pl.cos);
   return portraitOf(`hero|${pl.cls}|${cos || ''}|${wl}`, () => { const ch = buildCharacter(pl.cls, cos); applyWeaponLook(ch, wlDecode(wl, pl.cls)); return ch.root; });
 }
 const bossPortrait = kind => DEF[kind] ? portraitOf('boss|' + kind, () => DEF[kind].make().g) : '';
@@ -8484,7 +8556,7 @@ function myNetState() {
   return {
     c: pl.cls, nm: net.myName, l: pl.level, x: r2(pl.x), z: r2(pl.z), f: r2(pl.facing), mv: Math.round(pl.mv * 10) / 10,
     hp: Math.max(0, Math.round(pl.hp)), mh: S.maxHp, d: pl.dead ? 1 : 0, pvp: net.pvp ? 1 : 0, cp: S.cp, pk: pl.pvpKills || 0,
-    a: net.attacks, kb: net.kb, ch: net.chat, zn: MAP.name + (curZone ? ' · ' + curZone.name : ''), pt: pl.petOn, po: pl.pose || '', lp: pl.lbPose || '', dv: DEV_ID + ':' + (pl.sid || ''), mt: isRiding() ? pl.mountOn : null, au: auKeyOf(pl.auraOn), wx: auKeyOf(pl.wfxOn), mo: pl.mountOn && MOUNTS[pl.mountOn] ? pl.mountOn : '', tb: pl.dgRec.f || 0, td: Math.round(pl.dgRec.d || 0), cs: pl.cos, mp: pl.map, wl: wlCode(lookOf(pl.eq && pl.eq.weapon)), vc: vc.on ? (vc.mic ? 2 : 1) : 0, gd: pl.guild ? pl.guild.id : '', gn: pl.guild ? pl.guild.name : '',
+    a: net.attacks, kb: net.kb, ch: net.chat, zn: MAP.name + (curZone ? ' · ' + curZone.name : ''), pt: pl.petOn, po: pl.pose || '', lp: pl.lbPose || '', dv: DEV_ID + ':' + (pl.sid || ''), mt: isRiding() ? pl.mountOn : null, au: auKeyOf(pl.auraOn), wx: auKeyOf(pl.wfxOn), mo: pl.mountOn && MOUNTS[pl.mountOn] ? pl.mountOn : '', tb: pl.dgRec.f || 0, td: Math.round(pl.dgRec.d || 0), cs: cosLook(pl.cos), mp: pl.map, wl: wlCode(lookOf(pl.eq && pl.eq.weapon)), vc: vc.on ? (vc.mic ? 2 : 1) : 0, gd: pl.guild ? pl.guild.id : '', gn: pl.guild ? pl.guild.name : '',
   };
 }
 function netTick(dt) {
@@ -9682,7 +9754,7 @@ const FB_CLASSES = ['hunter', 'knight', 'mage', 'assassin', 'cleric'];
 function fbMyDoc() {
   const nm = (net.myName || '').trim().slice(0, 16) || `${CLASSES[pl.cls] ? CLASSES[pl.cls].th : 'ผู้เล่น'}นิรนาม`;
   return { nm, c: FB_CLASSES.includes(pl.cls) ? pl.cls : 'knight', l: clamp(Math.round(pl.level || 1), 1, 200), tb: clamp(Math.round(pl.dgRec.f || 0), 0, DG_MAX),
-    td: Math.min(1e15, Math.max(0, Math.round(pl.dgRec.d || 0))), cs: `${pl.cos && COSTUMES[pl.cos] ? pl.cos : ''}${pl.mountOn && MOUNTS[pl.mountOn] || pl.lbPose ? '|' + (pl.mountOn && MOUNTS[pl.mountOn] ? pl.mountOn : '') : ''}${pl.lbPose ? '|' + pl.lbPose : ''}`.slice(0, 24), wl: Math.round(num(wlCode(lookOf(pl.eq && pl.eq.weapon)))),
+    td: Math.min(1e15, Math.max(0, Math.round(pl.dgRec.d || 0))), cs: `${cosLook(pl.cos) || ''}${pl.mountOn && MOUNTS[pl.mountOn] || pl.lbPose ? '|' + (pl.mountOn && MOUNTS[pl.mountOn] ? pl.mountOn : '') : ''}${pl.lbPose ? '|' + pl.lbPose : ''}`.slice(0, 24), wl: Math.round(num(wlCode(lookOf(pl.eq && pl.eq.weapon)))),
     au: auKeyOf(pl.auraOn) || '', wx: auKeyOf(pl.wfxOn) || '' };
 }
 const fbSidOk = sid => typeof sid === 'string' && /^s[0-9]{1,4}$/.test(sid);
@@ -9725,7 +9797,7 @@ fbInit();
 /* boot */
 calcStats();
 loadMap(0);
-const sv0 = loadSave(); if (sv0) { menuCls = sv0.cls; pl.cls = sv0.cls; pl.cos = COSTUMES[sv0.cos] ? sv0.cos : null; }
+const sv0 = loadSave(); if (sv0) { menuCls = sv0.cls; pl.cls = sv0.cls; pl.cosCol = (d => d && typeof d === 'object' ? d : {})(sv0.cosCol); pl.cos = COSTUMES[sv0.cos] ? sv0.cos : null; }
 showMenu();
 joyHome();
 frame();
