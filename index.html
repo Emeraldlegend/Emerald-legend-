@@ -4447,19 +4447,28 @@ function bossLeash(e, dt) {
   return true;
 }
 /* rewards by rank: the top 10 entries (a party counts as one) that dealt at least 1% of the boss's HP */
-const BOSS_RANK_RW = [{ t: 3, st: 3, g: 2 }, { t: 2, st: 2, g: 1.6 }, { t: 2, st: 1, g: 1.3 }, { t: 1, st: 1, g: 1.1 }, { t: 1, st: 0, g: 1 }, { t: 1, st: 0, g: 0.85 }, { t: 0, st: 0, g: 0.7 }, { t: 0, st: 0, g: 0.6 }, { t: 0, st: 0, g: 0.5 }, { t: 0, st: 0, g: 0.4 }];
+const BOSS_RANK_RW = [{ t: 3, gr: 2, g: 2 }, { t: 2, gr: 1, g: 1.6 }, { t: 2, gr: 1, g: 1.3 }, { t: 1, gr: 1, g: 1.1 }, { t: 1, gr: 1, g: 1 }, { t: 1, st: 0, g: 0.85 }, { t: 0, st: 0, g: 0.7 }, { t: 0, st: 0, g: 0.6 }, { t: 0, st: 0, g: 0.5 }, { t: 0, st: 0, g: 0.4 }];
 function bossRankPayout(e) {
   const rows = bossRankRows(e).filter(r => r.d >= e.maxHp * 0.01).slice(0, 10), me = bossMe();
   rows.forEach((r, i) => { for (const id of r.ids) { if (id === me) bossRankReward(i + 1, rows.length, e.lvl); else bossRankNotify(id, i + 1, rows.length, e.lvl); } });
   // party members who never landed a hit still share their party's place
   if (typeof partyMembers === 'function') rows.forEach((r, i) => { if (!r.k.startsWith('p:')) return; for (const id of partyMembers(r.k.slice(2))) if (!r.ids.includes(id)) { if (id === me) bossRankReward(i + 1, rows.length, e.lvl); else bossRankNotify(id, i + 1, rows.length, e.lvl); } });
 }
+/* boss-ranking gear: rare and up, legendary and mythic are scarce */
+const BOSS_GEAR_W = [0, 62, 30, 6.5, 1.5];
+function bossGear() {
+  let x = Math.random() * BOSS_GEAR_W.reduce((a, b) => a + b, 0), r = 1;
+  for (let i = 1; i < 5; i++) { x -= BOSS_GEAR_W[i]; if (x < 0) { r = i; break; } }
+  const it = genItem(Math.min(MAXLV, pl.level), 0); it.r = r; it.v = +rnd(1, 1.15).toFixed(3); it.g = 1;
+  return it;
+}
 function bossRankReward(rank, n, lvl) {
   const R = BOSS_RANK_RW[rank - 1]; if (!R) return;
   const gold = Math.round((400 + lvl * 40) * R.g); pl.gold += gold;
   if (R.t) giveTickets(R.t, `อันดับ ${rank} ตีบอส`);
-  if (R.st) giveStones(R.st, `อันดับ ${rank} ตีบอส`);
-  toast(`อันดับ ${rank} จาก ${n} · ตีบอส`, `+${gold.toLocaleString()} ทอง${R.t ? ` · +${R.t} ตั๋วสุ่ม` : ''}${R.st ? ` · +${R.st} หินวิวัฒน์` : ''}`);
+  const gear = [];
+  for (let i = 0; i < (R.gr || 0); i++) { const it = bossGear(); addItem(it, true); gear.push(it); }
+  toast(`อันดับ ${rank} จาก ${n} · ตีบอส`, `+${gold.toLocaleString()} ทอง${R.t ? ` · +${R.t} ตั๋วสุ่ม` : ''}${gear.map(it => ` · ${itemName(it)} (${RAR.name[it.r]})`).join('')}`);
   SFX.quest(); saveGame();
 }
 /* live ranking under the boss bar */
@@ -6873,7 +6882,9 @@ function runeDgHTML() {
    → common 37.5% · rare 25% · epic 18.75% · legendary 12.5% · mythic 6.25% of the cards that drop */
 const CARD_DROP = 0.04, CARD_DROP_BOSS = 0.12, CARD_W = [3, 2, 1.5, 1, 0.5];
 const CARD_WT = CARD_W.reduce((a, b) => a + b, 0);
-const CARD_RATE = CARD_W.map(w => CARD_DROP * w / CARD_WT), CARD_RATE_BOSS = CARD_W.map(w => CARD_DROP_BOSS * w / CARD_WT);
+// per rarity, then cut: normal kills ½ overall and ⅓ for legendary/mythic; map bosses ½ for legendary/mythic only
+const CARD_CUT = [0.5, 0.5, 0.5, 1 / 3, 1 / 3], CARD_CUT_BOSS = [1, 1, 1, 0.5, 0.5];
+const CARD_RATE = CARD_W.map((w, i) => CARD_DROP * w / CARD_WT * CARD_CUT[i]), CARD_RATE_BOSS = CARD_W.map((w, i) => CARD_DROP_BOSS * w / CARD_WT * CARD_CUT_BOSS[i]);
 /* one card socket on every piece of gear (weapon + 7 wearables); the card lives on the item */
 const CARD_SLOTS = 8;
 const cardCost = (r, s) => s + 1 + r;              // ★s → ★s+1 : common 2,3,4,5 · rare 3,4,5,6 …
