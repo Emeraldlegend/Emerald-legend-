@@ -8277,7 +8277,7 @@ function netTick(dt) {
   const all = [];
   if (g) all.push([selfId(), g]);
   for (const [id, pg] of mp.players) all.push([id, pg]);
-  const lite = pg => ({ c: pg.c, nm: pg.nm, l: pg.l, mp: pg.mp, cp: pg.cp, vc: pg.vc, gd: pg.gd, gn: pg.gn, tb: pg.tb, td: pg.td, cs: pg.cs, mo: pg.mo, wl: pg.wl, au: pg.au, wx: pg.wx, hp: pg.hp, mh: pg.mh, d: pg.d, lp: pg.lp });
+  const lite = pg => ({ c: pg.c, nm: pg.nm, l: pg.l, mp: pg.mp, cp: pg.cp, vc: pg.vc, gd: pg.gd, gn: pg.gn, tb: pg.tb, td: pg.td, cs: pg.cs, mo: pg.mo, wl: pg.wl, au: pg.au, wx: pg.wx, hp: pg.hp, mh: pg.mh, d: pg.d, lp: pg.lp, dv: pg.dv });
   const ho = [...mp.conns.keys()], hn = net.myName || '', es = enemySnap(), py = Object.fromEntries(mp.party), df = dg.on ? dg.floor : 0, dm = dg.on ? (dg.mode === 'rune' ? 'r' + dg.tier : (dg.diff === 'hard' ? 'th' : 'te')) : '';
   for (const [cid, c] of mp.conns) {
     if (!c.open) continue;
@@ -8818,7 +8818,9 @@ function clientOnData(m) {
       else if (!mp.away && mi !== pl.map) { if (dg.on) exitDungeon('host'); else goAway(false, mi); }
       else if (mp.away && mi === pl.map && !dg.on) rejoinHost();
     }
-    const p = m.p && typeof m.p === 'object' ? m.p : {};
+    const p = m.p && typeof m.p === 'object' ? { ...m.p } : {};
+    // my own leftovers (an older connection of this same browser + character still held by a head on an old build): hide them
+    { const mine = DEV_ID + ':' + (pl.sid || ''); for (const id of Object.keys(p)) if (id !== selfId() && p[id] && p[id].dv === mine) delete p[id]; }
     const before = Object.keys(mp.roomP).length; mp.roomP = p;
     if (Object.keys(p).length !== before && state === 'panel' && ptab === 'online') renderPanel();
     for (const id of Object.keys(p)) {
