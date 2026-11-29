@@ -1334,9 +1334,12 @@ function taperTube(pts, r0, r1, mat, seg = 24, rad = 10) {
   g.computeVertexNormals();
   return mesh(g, mat);
 }
-const cosGlow = c => new THREE.MeshBasicMaterial({ color: hdr(...c) });
-const cosStd = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: o.rough ?? 0.45, metalness: o.metal ?? 0.3, emissive: o.em ?? 0x000000, emissiveIntensity: o.ei ?? 1, side: o.side ?? THREE.FrontSide, envMap: envTex, envMapIntensity: 0.6, transparent: !!o.op, opacity: o.op ?? 1 });
-const cosAdd = (c, op = 0.6) => new THREE.MeshBasicMaterial({ color: hdr(...c), transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+/* COS_TINT: while a recoloured costume builds its pieces, their fixed colours follow the chosen main colour (hair keeps its own: o.keep) */
+let COS_TINT = -1;
+const cosTc = (c, keep) => COS_TINT < 0 || keep ? c : cosTint(c, COS_TINT);
+const cosGlow = c => new THREE.MeshBasicMaterial({ color: hdr(...cosTc(c)) });
+const cosStd = (color, o = {}) => new THREE.MeshStandardMaterial({ color: cosTc(color, o.keep), roughness: o.rough ?? 0.45, metalness: o.metal ?? 0.3, emissive: cosTc(o.em ?? 0x000000, o.keep), emissiveIntensity: o.ei ?? 1, side: o.side ?? THREE.FrontSide, envMap: envTex, envMapIntensity: 0.6, transparent: !!o.op, opacity: o.op ?? 1 });
+const cosAdd = (c, op = 0.6) => new THREE.MeshBasicMaterial({ color: hdr(...cosTc(c)), transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
 
 function cosHair(head, mat, long = false) {
   [[-0.3, 0.5], [-0.15, 0.25], [0, 0], [0.15, -0.25], [0.3, -0.5]].forEach(([x, rz]) => {
@@ -1387,7 +1390,8 @@ function costumeAcc(ch, H, head, C, faceN, M) {
   if (A.includes('wings')) { ch.wings.forEach(w => { w.pv.visible = false; }); ch.wings.length = 0; }
   const gold = matGold;
   const glowA = cosGlow(C.accCol || [2.6, 2.2, 1]), glowB = cosGlow(C.accCol2 || C.accCol || [2.6, 2.2, 1]);
-  const hair = cosStd(C.hairCol || 0x7a4a24, { rough: 0.5, metal: 0.05 });
+  const hair = cosStd(C.hairCol || 0x7a4a24, { rough: 0.5, metal: 0.05, keep: 1 });
+  COS_TINT = C.col ? (C.col[0] >= 0 ? C.col[0] : C.col[1]) : -1;
 
   if (id === 'cyber') {
     const shell = cosStd(0x141c2e, { metal: 0.85, rough: 0.25 });
@@ -1414,6 +1418,7 @@ function costumeAcc(ch, H, head, C, faceN, M) {
   if (id === 'dragon') {
     const dark = cosStd(0x1a0c08, { metal: 0.7, rough: 0.35 }), lava = cosGlow([2.8, 0.6, 0.1]);
     head.add(lathe([[0, 0.76], [0.4, 0.68], [0.68, 0.4], [0.76, 0.08], [0.74, -0.15]], dark, { segs: 36, phiStart: 0.7, phiLength: TAU - 1.4, n: 16 }));
+    head.add(lathe([[0, 0.77], [0.41, 0.69], [0.69, 0.41], [0.77, 0.2], [0.765, 0.14]], dark, { segs: 40, n: 14 }));
     const band = torus(0.74, 0.05, gold); band.rotation.x = Math.PI / 2 - 0.12; band.position.y = 0.18; head.add(band);
     const gem = mesh(new THREE.OctahedronGeometry(0.11, 0), lava, false); gem.scale.y = 1.5; gem.position.set(0, 0.32, 0.72); head.add(gem);
     [-1, 1].forEach(s => {
@@ -1448,7 +1453,7 @@ function costumeAcc(ch, H, head, C, faceN, M) {
     } else cosFeatherWings(ch, H, { len: id === 'cosmos' ? 1.7 : 1.6, n: 8, feather: fm, tip: gold });
   }
   if (id === 'cosmos') {
-    cosHair(head, cosStd(0xf2e8ff, { rough: 0.5, metal: 0.05, em: 0x6a50c0, ei: 0.15 }), true);
+    cosHair(head, cosStd(0xf2e8ff, { keep: 1, rough: 0.5, metal: 0.05, em: 0x6a50c0, ei: 0.15 }), true);
     const crown = new THREE.Shape(); crown.moveTo(-0.5, 0); for (let i = 0; i <= 8; i++) { const x = -0.5 + i * 0.125; crown.lineTo(x, i % 2 ? 0.14 : (i === 4 ? 0.42 : 0.28)); } crown.lineTo(0.5, 0); crown.lineTo(-0.5, 0);
     const cr = extrude(crown, gold, 0.03, 0.01, 2); cr.position.set(0, 0.5, 0.42); cr.rotation.x = -0.35; head.add(cr);
     const star = mesh(new THREE.OctahedronGeometry(0.08, 0), glowB, false); star.position.set(0, 0.92, 0.3); head.add(star);
@@ -1467,7 +1472,7 @@ function costumeAcc(ch, H, head, C, faceN, M) {
   }
 
   if (id === 'ranger') {
-    cosHair(head, cosStd(0x7a4a24, { rough: 0.6, metal: 0.05 }));
+    cosHair(head, cosStd(0x7a4a24, { keep: 1, rough: 0.6, metal: 0.05 }));
     const hood = cosStd(0x1e7a3c, { rough: 0.75, metal: 0.05, side: THREE.DoubleSide });
     head.add(lathe([[0, 0.9], [0.45, 0.8], [0.78, 0.48], [0.9, 0.05], [0.88, -0.35], [0.8, -0.65]], hood, { segs: 40, phiStart: 0.95, phiLength: TAU - 1.9, n: 20 }));
     head.add(lathe([[0.79, -0.62], [0.83, -0.68], [0.8, -0.7]], gold, { segs: 40, phiStart: 0.95, phiLength: TAU - 1.9, n: 4 }));
@@ -1504,7 +1509,7 @@ function costumeAcc(ch, H, head, C, faceN, M) {
   }
 
   if (id === 'paladin') {
-    cosHair(head, cosStd(0xffe2a0, { rough: 0.5, metal: 0.05 }));
+    cosHair(head, cosStd(0xffe2a0, { keep: 1, rough: 0.5, metal: 0.05 }));
     const white = cosStd(0xf6f2e8, { metal: 0.6, rough: 0.25 });
     head.add(lathe([[0, 0.8], [0.42, 0.72], [0.72, 0.42], [0.8, 0.1], [0.78, -0.3]], white, { segs: 40, phiStart: 0.85, phiLength: TAU - 1.7, n: 18 }));
     const band = torus(0.79, 0.045, gold); band.rotation.x = Math.PI / 2; band.position.y = 0.2; head.add(band);
@@ -1521,7 +1526,7 @@ function costumeAcc(ch, H, head, C, faceN, M) {
   }
 
   if (id === 'archrobe') {
-    cosHair(head, cosStd(0xf0e0ff, { rough: 0.5, metal: 0.05 }), true);
+    cosHair(head, cosStd(0xf0e0ff, { keep: 1, rough: 0.5, metal: 0.05 }), true);
     const purple = cosStd(0x5a1a80, { rough: 0.65, metal: 0.05, side: THREE.DoubleSide }), crimson = cosStd(0x8a1a3a, { rough: 0.65, metal: 0.05, side: THREE.DoubleSide });
     const hat = new THREE.Group(); hat.position.y = 0.42; hat.rotation.x = -0.12; head.add(hat);
     hat.add(lathe([[0.35, 0.02], [0.9, -0.02], [1.15, 0.0], [1.2, 0.05], [0.9, 0.06], [0.35, 0.1]], purple, { segs: 48, n: 8 }));
@@ -1542,7 +1547,7 @@ function costumeAcc(ch, H, head, C, faceN, M) {
   }
 
   if (id === 'chrono') {
-    cosHair(head, cosStd(0xc8d8f0, { rough: 0.5, metal: 0.1 }));
+    cosHair(head, cosStd(0xc8d8f0, { keep: 1, rough: 0.5, metal: 0.1 }));
     const navy = cosStd(0x14205a, { rough: 0.6, metal: 0.1, side: THREE.DoubleSide }), silver = cosStd(0xd8e4f4, { metal: 0.9, rough: 0.2 });
     head.add(lathe([[0, 0.88], [0.45, 0.78], [0.78, 0.46], [0.88, 0.05], [0.86, -0.35], [0.78, -0.62]], navy, { segs: 40, phiStart: 0.95, phiLength: TAU - 1.9, n: 20 }));
     head.add(lathe([[0.77, -0.6], [0.81, -0.66], [0.78, -0.68]], silver, { segs: 40, phiStart: 0.95, phiLength: TAU - 1.9, n: 4 }));
@@ -1589,7 +1594,7 @@ function costumeAcc(ch, H, head, C, faceN, M) {
   }
 
   if (id === 'seraph') {
-    cosHair(head, cosStd(0xfff2d0, { rough: 0.5, metal: 0.05 }), true);
+    cosHair(head, cosStd(0xfff2d0, { keep: 1, rough: 0.5, metal: 0.05 }), true);
     const sun = new THREE.Shape(); for (let i = 0; i <= 24; i++) { const a = i / 24 * TAU + Math.PI / 2, r = i % 2 ? 0.14 : 0.3; i ? sun.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sun.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
     const cr = extrude(sun, gold, 0.03, 0.01, 2); cr.position.set(0, 0.68, 0.38); cr.rotation.x = -0.4; head.add(cr);
     const cg = mesh(new THREE.SphereGeometry(0.09, 14, 10), cosGlow([0.4, 2.2, 2.8]), false); cg.position.set(0, 0.69, 0.44); head.add(cg);
@@ -1933,7 +1938,7 @@ function buildCharacter(key, cos = null) {
     ch.wDef = [staff]; ch.wAnchor = { L: [H, staff.position.clone(), staff.rotation.clone()] };
   }
   ch.cos = cos;
-  if (cos) costumeAcc(ch, H, head, COSTUMES[cos], faceN, M);
+  if (cos) { try { costumeAcc(ch, H, head, COSTUMES[cos], faceN, M); } finally { COS_TINT = -1; } }
   if (cos) { ch.aura = makeAura(cos); root.add(ch.aura.g); }
   return ch;
 }
