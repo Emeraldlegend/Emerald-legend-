@@ -5246,8 +5246,8 @@ overlay.addEventListener('click', e => {
   if (a === 'del' || a === 'delno') { menuDel = a === 'del' && roster.last ? roster.last : null; ovPanel.innerHTML = menuHTML(); return; }
   if (a === 'delyes') { if (menuDel) deleteChar(menuDel); menuDel = null; const d = loadSave(); if (d) { menuCls = d.cls; pl.cos = COSTUMES[d.cos] ? d.cos : null; setClass(d.cls); } ovPanel.innerHTML = menuHTML(); return; }
   if (a === 'mpath') { const st = overlay.scrollTop; menuPath = +b.dataset.p === 1 ? 1 : 0; ovPanel.innerHTML = menuHTML(); overlay.scrollTop = st; return; }
-  if (a === 'new') { if (roster.slots.length >= MAX_CHARS) return; pl.cos = null; startGame(null); }
-  else if (a === 'continue') startGame(loadSave());
+  if (a === 'new') { if (roster.slots.length >= MAX_CHARS) return; pl.cos = null; net.myName = (($('nameIn') && $('nameIn').value) || net.myName || '').trim().slice(0, 16); startGame(null); mpAutoJoin(); }
+  else if (a === 'continue') { net.myName = (($('nameIn') && $('nameIn').value) || net.myName || '').trim().slice(0, 16); startGame(loadSave()); mpAutoJoin(); }
   else if (a === 'gfxopen') { ovPanel.innerHTML = gfxHTML(); overlay.scrollTop = 0; }
   else if (a === 'gfx') { const st = overlay.scrollTop; setGfx(b.dataset.k, b.dataset.v); ovPanel.innerHTML = gfxHTML(); overlay.scrollTop = st; }
   else if (a === 'gfxback') ovPanel.innerHTML = state === 'menu' ? menuHTML() : pauseHTML();
@@ -5484,6 +5484,8 @@ function panelClick(e) {
   const a = b.dataset.act, body = pcard.querySelector('.pbody'), st = body ? body.scrollTop : 0;
   if (a === 'close') { closePanel(); return; }
   if (a === 'copylink' || a === 'copycode') { copyText(a === 'copylink' ? inviteLink() : mp.code); return; }
+  if (a === 'chgo') { chSwitch(b.dataset.ch); return; }
+  if (a === 'chref') { LOBBY.t = 0; lobbyProbe(); return; }
   if (a === 'travel') { travelTo(+b.dataset.m); return; }
   if (a === 'dgo') { enterDungeon(+b.dataset.f, DGSEL); return; }
   if (a === 'dgdiff') { DGSEL = b.dataset.d === 'hard' ? 'hard' : 'easy'; try { localStorage.setItem('emerald-dg-diff', DGSEL); } catch (_) { /* ignore */ } renderPanel(); return; }
@@ -8636,6 +8638,8 @@ function onlineHTML() {
     ${row(PAL[pl.cls].ui, (net.myName || 'คุณ') + ' (คุณ)', net.pvp ? 'PvP' : '', `Lv ${pl.level} ${CLASSES[pl.cls].th} · CP ${S.cp}`, `ชนะ PvP ${pl.pvpKills || 0} ครั้ง`)}
     ${list.map(r => row(PAL[r.cls].ui, remoteName(r), r.g.pvp ? 'PvP' : '', `Lv ${Math.round(num(r.g.l, 1))} ${CLASSES[r.cls].th} · CP ${Math.round(num(r.g.cp))}`, `${typeof r.g.zn === 'string' ? r.g.zn.slice(0, 30) : ''} · ชนะ PvP ${Math.round(num(r.g.pk))} ครั้ง`)).join('')}
     ${far.map(([id, g]) => { const m = MAPS[Math.round(num(g.mp))], ok = m && !m.hidden && mapOpen(m); return `<div class="prow" style="--c:${PAL[g.c].ui}"><b>${esc(typeof g.nm === 'string' && g.nm.trim() ? g.nm.trim().slice(0, 16) : CLASSES[g.c].th)}</b><span class="tag">${m ? (m.hidden ? 'หอคอย' : 'แมพอื่น') : ''}</span><small>${esc(`Lv ${Math.round(num(g.l, 1))} ${CLASSES[g.c].th} · อยู่ที่${m ? m.name : '?'}`)}</small><small>${ok ? `<button class="mini gold" data-act="travel" data-m="${m.id}">ไปหา</button>` : m && m.hidden ? 'กำลังลุยหอคอย' : m ? 'ต้อง Lv ' + m.min : ''}</small></div>`; }).join('')}</section>
+  <section class="sec"><h3>ย้ายช่อง<span>ไม่ต้องกลับเมนู</span></h3><div id="chList2">${lobbyHTML(true)}</div>
+    <p class="note">แตะช่องที่อยากไป ตัวละครเล่นต่อได้ระหว่างย้าย ถ้าคุณเป็นหัวห้อง คนที่อยู่นานที่สุดจะเป็นหัวห้องแทน${dg.on ? ' · ตอนนี้อยู่ในดันเจี้ยน ต้องออกก่อนถึงจะย้ายได้' : ''}</p></section>
   ${partyHTML()}
   ${voiceHTML()}
   ${guildHTML()}
@@ -8880,7 +8884,7 @@ function mpHost(tries = 0, rid = null, migrate = false) {
       dropShared(); arriveMap();
       toast('คุณเป็นหัวห้องแล้ว', `หัวห้องคนก่อนหลุด · ${chLabel(code)} ยังอยู่ เพื่อน ๆ กำลังต่อกลับเข้ามา`);
     } else {
-      startGame(loadSave());
+      if (state === 'menu') startGame(loadSave());   // already playing (new character / continue): keep the world
       toast(rid ? `เข้า${chLabel(code)}แล้ว` : `สร้างห้อง ${code} แล้ว`, rid ? 'ยังไม่มีใครอยู่ คุณเป็นหัวห้องของช่องนี้ ชวนเพื่อนเลือกช่องเดียวกันได้เลย' : 'แตะปุ่ม "ห้อง" มุมขวาเพื่อคัดลอกลิงก์ชวนเพื่อน');
     }
     updateNetChip(); if (state === 'panel' && ptab === 'online') renderPanel();
@@ -8906,7 +8910,7 @@ function becomeClient(peer, conn, code, migrate) {
   conn.on('close', () => { if (mp.host === conn) hostLost(); });
   conn.on('error', () => { if (mp.host === conn) hostLost(); });
   if (migrate) { dropShared(); toast('ต่อห้องสำเร็จ', `${chLabel(code)} · หัวห้องคนใหม่พร้อมแล้ว เล่นต่อได้เลย`); }
-  else { startGame(loadSave()); toast(`เข้า${chLabel(code)}แล้ว`, 'มอนสเตอร์และบอสในห้องนี้เป็นตัวเดียวกับของเพื่อน'); }
+  else { if (state === 'menu') startGame(loadSave()); else dropShared(); toast(`เข้า${chLabel(code)}แล้ว`, 'มอนสเตอร์และบอสในห้องนี้เป็นตัวเดียวกับของเพื่อน'); }
   updateNetChip(); if (state === 'panel' && ptab === 'online') renderPanel();
 }
 function mpJoin(raw) {
@@ -8917,7 +8921,7 @@ function mpJoin(raw) {
   mp.joining = true; if (!ch) mp.pendingCode = code; setStatus(`กำลังเข้า${chLabel(code)}…`);
   const peer = new Peer();
   peer.on('call', c => vcIncoming(c));
-  const fail = t => { mp.joining = false; setStatus(t); try { peer.destroy(); } catch (_) { /* ignore */ } };
+  const fail = t => { mp.joining = false; setStatus(t); if (state !== 'menu') toast('เข้าห้องออนไลน์ไม่สำเร็จ', t + ' · เล่นคนเดียวต่อได้ หรือกลับเมนูแล้วเลือกช่องใหม่'); try { peer.destroy(); } catch (_) { /* ignore */ } };
   const timer = setTimeout(() => { if (mp.mode !== 'client' && mp.joining) fail('เข้าห้องไม่สำเร็จเพราะรอนานเกินไป ลองใหม่อีกครั้ง'); }, 15000);
   peer.on('open', () => {
     const conn = peer.connect(PEER_PREFIX + code, { reliable: true, serialization: 'json' });
@@ -8930,6 +8934,15 @@ function mpJoin(raw) {
     if (ch && err && err.type === 'peer-unavailable') { try { peer.destroy(); } catch (_) { /* ignore */ } mp.joining = false; mpHost(0, ch); return; }   // empty channel: open it
     fail('เข้าห้องไม่สำเร็จ: ' + errText(err));
   });
+}
+/* starting from the menu (new character or continue) drops straight into a channel:
+   the one picked last, else the busiest channel that still has room, else channel 1 */
+function mpAutoJoin() {
+  if (mp.mode !== 'solo' || mp.joining || mp.migr || typeof Peer === 'undefined') return;
+  let rid = isCh(mp.pendingCh) && !(LOBBY.ch[mp.pendingCh] && LOBBY.ch[mp.pendingCh].n >= CH_MAX) ? mp.pendingCh : '';
+  if (!rid) { const open = Object.entries(LOBBY.ch).filter(([, c]) => c.n > 0 && c.n < CH_MAX).sort((a, b) => b[1].n - a[1].n); rid = open.length ? open[0][0] : 'ch1'; }
+  mp.pendingCh = rid; toast(`กำลังเข้า${chLabel(rid)}…`, 'เข้าห้องออนไลน์ให้อัตโนมัติ ระหว่างนี้เล่นได้เลย');
+  mpJoin(rid);
 }
 /* ---------- head hand-over ---------- */
 function migrStart(rid, oldHost, peer) {
@@ -8974,7 +8987,7 @@ function migrStep() {
 /* ---------- lobby: peek at every channel without joining ---------- */
 const LOBBY = { peer: null, ch: {}, t: 0, busy: false };
 function lobbyProbe() {
-  if (typeof Peer === 'undefined' || state !== 'menu' || LOBBY.busy) return;
+  if (typeof Peer === 'undefined' || LOBBY.busy || !(state === 'menu' || $('chList2'))) return;
   LOBBY.busy = true; LOBBY.t = performance.now();
   const pending = new Set();
   const finish = () => { LOBBY.busy = false; lobbyPaint(); };
@@ -8995,17 +9008,29 @@ function lobbyProbe() {
     LOBBY.busy = false; lobbyPaint();
   });
 }
-function lobbyHTML() {
+function lobbyHTML(inGame = false) {
   let total = 0;
   const cells = Array.from({ length: CH_N }, (_, k) => {
     const rid = 'ch' + (k + 1), c = LOBBY.ch[rid]; if (c) total += c.n;
-    const full = c && c.n >= CH_MAX, txt = !c ? 'กำลังดู…' : c.n ? `${c.n}/${CH_MAX} คน` : 'ว่าง';
-    return `<button class="chbtn${c && c.n ? ' on' : ''}${full ? ' full' : ''}${mp.pendingCh === rid ? ' pick' : ''}" data-act="ch" data-ch="${rid}" ${full ? 'disabled' : ''}><b>ช่อง ${k + 1}</b><span>${txt}</span><small>${c && c.n ? `หัวห้อง: ${esc(c.h || 'ไม่ระบุชื่อ')}` : c ? 'เข้าแล้วเป็นหัวห้อง' : ''}</small></button>`;
+    const here = inGame && mp.mode !== 'solo' && mp.code === rid;
+    const full = c && c.n >= CH_MAX, txt = here ? 'คุณอยู่ที่นี่' : !c ? 'กำลังดู…' : c.n ? `${c.n}/${CH_MAX} คน` : 'ว่าง';
+    return `<button class="chbtn${c && c.n ? ' on' : ''}${full ? ' full' : ''}${(inGame ? here : mp.pendingCh === rid) ? ' pick' : ''}" data-act="${inGame ? 'chgo' : 'ch'}" data-ch="${rid}" ${full || here ? 'disabled' : ''}><b>ช่อง ${k + 1}</b><span>${txt}</span><small>${c && c.n ? `หัวห้อง: ${esc(c.h || 'ไม่ระบุชื่อ')}` : c ? 'เข้าแล้วเป็นหัวห้อง' : ''}</small></button>`;
   }).join('');
   return `<div class="chgrid">${cells}</div><p class="note chsum">ออนไลน์ทุกช่องรวม ${total} คน · <button class="mini" data-act="chref">รีเฟรช</button></p>`;
 }
-function lobbyPaint() { const el = $('chList'); if (el) el.innerHTML = lobbyHTML(); }
-setInterval(() => { if (state === 'menu' && $('chList') && !document.hidden && performance.now() - LOBBY.t > 9000) lobbyProbe(); }, 1500);
+function lobbyPaint() { const el = $('chList'); if (el) el.innerHTML = lobbyHTML(); const e2 = $('chList2'); if (e2) e2.innerHTML = lobbyHTML(true); }
+/* switch channel without leaving the game: leave this room, keep playing, join the other one */
+function chSwitch(rid) {
+  if (!isCh(rid) || mp.joining || mp.migr) return;
+  if (mp.mode !== 'solo' && mp.code === rid) return;
+  if (dg.on) { toast('ออกจากดันเจี้ยนก่อน', 'ย้ายช่องได้เมื่ออยู่ในแมพปกติหรือในเมือง'); return; }
+  const wasHost = mp.mode === 'host';
+  closePanel(); mpLeave(); arriveMap();
+  mp.pendingCh = rid; LOBBY.t = 0;
+  toast(`กำลังย้ายไป${chLabel(rid)}…`, wasHost ? 'คุณเป็นหัวห้องอยู่ คนที่อยู่นานที่สุดในห้องเดิมจะเป็นหัวห้องแทน' : 'ระหว่างนี้เล่นต่อได้เลย');
+  setTimeout(() => mpJoin(rid), 400);
+}
+setInterval(() => { if (((state === 'menu' && $('chList')) || $('chList2')) && !document.hidden && performance.now() - LOBBY.t > 9000) lobbyProbe(); }, 1500);
 function dropShared() {
   for (const e of [...enemies]) { scene.remove(e.g); if (e.bar) e.bar.remove(); e.alive = false; }
   enemies.length = 0; mp.mirrors.clear();
@@ -9161,7 +9186,7 @@ function mpLeave() {
   if (mp.mode === 'solo' && !mp.peer) return;
   vcLeave();
   const wasClient = mp.mode === 'client';
-  try { if (mp.host) mp.host.close(); } catch (_) { /* ignore */ }
+  { const h = mp.host; mp.host = null; try { if (h) h.close(); } catch (_) { /* ignore */ } }   // detach first so our own close is not read as the head dropping
   for (const c of mp.conns.values()) { try { c.close(); } catch (_) { /* ignore */ } }
   try { if (mp.peer) mp.peer.destroy(); } catch (_) { /* ignore */ }
   mp.conns.clear(); mp.players.clear(); mp.party.clear(); mp.host = null; mp.peer = null; mp.mode = 'solo'; mp.code = ''; mp.order = []; mp.hostName = ''; mp.away = false; mp.synced = false; mp.roomP = {};
