@@ -8942,8 +8942,8 @@ function onlineHTML() {
   return `<section class="sec"><h3>ห้องออนไลน์<span>${mp.mode === 'solo' ? 'เล่นคนเดียว' : mpRoomCount() + ' / 20 คน'}</span></h3>${head}
     ${row(PAL[pl.cls].ui, (net.myName || 'คุณ') + ' (คุณ)', net.pvp ? 'PvP' : '', `Lv ${pl.level} ${CLASSES[pl.cls].th} · CP ${S.cp}`, `ชนะ PvP ${pl.pvpKills || 0} ครั้ง`)}
     ${list.map(r => row(PAL[r.cls].ui, remoteName(r), r.g.pvp ? 'PvP' : '', `Lv ${Math.round(num(r.g.l, 1))} ${CLASSES[r.cls].th} · CP ${Math.round(num(r.g.cp))}`, `${typeof r.g.zn === 'string' ? r.g.zn.slice(0, 30) : ''} · ชนะ PvP ${Math.round(num(r.g.pk))} ครั้ง`).replace(/<\/div>$/, `<button class="mini duelb" data-act="duelreq" data-id="${esc(r.peer)}" ${DUEL.on || dg.on ? 'disabled' : ''}>⚔ ท้าดวล</button></div>`)).join('')}
-    ${far.map(([id, g]) => { const m = MAPS[Math.round(num(g.mp))], ok = m && !m.hidden && mapOpen(m); return `<div class="prow" style="--c:${PAL[g.c].ui}"><b>${esc(typeof g.nm === 'string' && g.nm.trim() ? g.nm.trim().slice(0, 16) : CLASSES[g.c].th)}</b><span class="tag">${m ? (m.hidden ? 'หอคอย' : 'แมพอื่น') : ''}</span><small>${esc(`Lv ${Math.round(num(g.l, 1))} ${CLASSES[g.c].th} · อยู่ที่${m ? m.name : '?'}`)}</small><small>${ok ? `<button class="mini gold" data-act="travel" data-m="${m.id}">ไปหา</button>` : m && m.hidden ? 'กำลังลุยหอคอย' : m ? 'ต้อง Lv ' + m.min : ''}</small></div>`; }).join('')}</section>
-  ${mp.mode !== 'solo' ? `<p class="note">⚔ ท้าดวล 1:1: กดปุ่มท้าดวลข้างชื่อผู้เล่นที่อยู่แมพเดียวกัน ถ้าอีกฝ่ายรับ ทั้งคู่จะย้ายไปสนามประลองทันที · ในสนามใช้ยาฟื้นพลังได้ทุก ${DUEL_POT_CD} วินาที (ลดคูลดาวน์ไม่มีผล) · สถิติดวล ชนะ ${pl.duelW || 0} แพ้ ${pl.duelL || 0}</p>` : ''}
+    ${far.map(([id, g]) => { const m = MAPS[Math.round(num(g.mp))], ok = m && !m.hidden && mapOpen(m); return `<div class="prow" style="--c:${PAL[g.c].ui}"><b>${esc(typeof g.nm === 'string' && g.nm.trim() ? g.nm.trim().slice(0, 16) : CLASSES[g.c].th)}</b><span class="tag">${m ? (m.hidden ? 'หอคอย' : 'แมพอื่น') : ''}</span><small>${esc(`Lv ${Math.round(num(g.l, 1))} ${CLASSES[g.c].th} · อยู่ที่${m ? m.name : '?'}`)}</small><small>${ok ? `<button class="mini gold" data-act="travel" data-m="${m.id}">ไปหา</button>` : m && m.hidden ? 'กำลังลุยหอคอย' : m ? 'ต้อง Lv ' + m.min : ''}</small>${m && !m.hidden ? `<button class="mini duelb" data-act="duelreq" data-id="${esc(id)}" ${DUEL.on || dg.on ? 'disabled' : ''}>⚔ ท้าดวล</button>` : ''}</div>`; }).join('')}</section>
+  ${mp.mode !== 'solo' ? `<p class="note">⚔ ท้าดวล 1:1: กดปุ่มท้าดวลข้างชื่อผู้เล่น (อยู่คนละแมพก็ได้ ยกเว้นคนที่ลุยหอคอยอยู่) ถ้าอีกฝ่ายรับ ทั้งคู่จะย้ายไปสนามประลองทันที · ในสนามใช้ยาฟื้นพลังได้ทุก ${DUEL_POT_CD} วินาที (ลดคูลดาวน์ไม่มีผล) · สถิติดวล ชนะ ${pl.duelW || 0} แพ้ ${pl.duelL || 0}</p>` : ''}
   <section class="sec"><h3>ย้ายช่อง<span>ไม่ต้องกลับเมนู</span></h3><div id="chList2">${lobbyHTML(true)}</div>
     <p class="note">แตะช่องที่อยากไป ตัวละครเล่นต่อได้ระหว่างย้าย ถ้าคุณเป็นหัวห้อง คนที่อยู่นานที่สุดจะเป็นหัวห้องแทน${dg.on ? ' · ตอนนี้อยู่ในดันเจี้ยน ต้องออกก่อนถึงจะย้ายได้' : ''}</p></section>
   ${partyHTML()}
@@ -9288,8 +9288,13 @@ function mpAutoJoin() {
 function duelRoute(from, m) {   // runs on the head
   const to = typeof m.to === 'string' ? m.to : '';
   const out = { t: 'duel', a: String(m.a || '').slice(0, 8), from, nm: typeof m.nm === 'string' ? m.nm.slice(0, 16) : '', side: m.side === -1 ? -1 : 1 };
-  if (to === selfId()) duelOnMsg(from, out); else mpSendTo(to, out);
+  if (to === selfId()) { duelOnMsg(from, out); if (out.a === 'req') duelAck(from, 'ack', to); return; }
+  const c = mp.conns.get(to);
+  if (c && c.open) { mpSendTo(to, out); if (out.a === 'req') duelAck(from, 'ack', to); }
+  else if (out.a === 'req') duelAck(from, 'gone', to);
 }
+// the head tells the challenger the request was delivered (or that the player is gone)
+function duelAck(to, a, about) { const msg = { t: 'duel', a, from: about, nm: '' }; if (to === selfId()) duelOnMsg(about, msg); else mpSendTo(to, msg); }
 duelSend = (to, m) => {
   const msg = { t: 'duel', to, nm: net.myName || '', ...m };
   if (mp.mode === 'host') duelRoute(selfId(), msg); else mpSend(msg);
@@ -9308,6 +9313,8 @@ function duelOnMsg(from, m) {
     if (DUEL.on || dg.on || state === 'menu') { duelSend(from, { a: 'busy' }); return; }
     DUEL.pend = { from, nm, t: performance.now() }; duelAskShow();
   } else if (m.a === 'no') { if (DUEL.asked && DUEL.asked.to === from) { DUEL.asked = null; toast('คำท้าถูกปฏิเสธ', `${nm} ไม่รับคำท้า`); } }
+  else if (m.a === 'ack') { if (DUEL.asked && DUEL.asked.to === from) DUEL.asked.ack = true; }
+  else if (m.a === 'gone') { if (DUEL.asked && DUEL.asked.to === from) { DUEL.asked = null; toast('ท้าดวลไม่ได้', 'ผู้เล่นคนนี้ออกจากห้องไปแล้ว'); } }
   else if (m.a === 'busy') { DUEL.asked = null; toast('ท้าดวลไม่ได้', `${nm} ไม่ว่างตอนนี้`); }
   else if (m.a === 'go') { if (DUEL.asked && DUEL.asked.to === from) { DUEL.asked = null; duelEnter(from, nm, -1); } }
   else if (m.a === 'lose') { if (DUEL.on && DUEL.vs === from) duelFinish(true); }
@@ -9330,7 +9337,8 @@ $('duelAsk').addEventListener('click', ev => {
 });
 setInterval(() => {
   if (DUEL.pend && performance.now() - DUEL.pend.t > 20000) { duelSend(DUEL.pend.from, { a: 'no' }); DUEL.pend = null; duelAskShow(); }
-  if (DUEL.asked && performance.now() - DUEL.asked.t > 25000) { DUEL.asked = null; toast('ไม่มีการตอบรับ', 'คำท้าดวลหมดเวลา'); }
+  if (DUEL.asked && !DUEL.asked.ack && performance.now() - DUEL.asked.t > 5000) { DUEL.asked = null; toast('คำท้าส่งไม่ถึง', 'หัวห้องอาจยังเปิดเกมเวอร์ชันเก่าอยู่ ให้หัวห้องรีเฟรชหน้าเกมแล้วลองใหม่'); }
+  if (DUEL.asked && performance.now() - DUEL.asked.t > 25000) { DUEL.asked = null; toast('ไม่มีการตอบรับ', 'อีกฝ่ายไม่ได้กดรับ หรืออาจยังเปิดเกมเวอร์ชันเก่า (ให้รีเฟรชหน้าเกม)'); }
   // the opponent vanished from the arena (left, dropped, closed the game): win by forfeit after 6 s
   if (DUEL.on && !DUEL.over && pl.time > DUEL.startAt) { if (net.remotes.has(DUEL.vs)) DUEL.seen = performance.now(); else if (performance.now() - (DUEL.seen || performance.now()) > 6000) duelFinish(true, 'หลุดออกจากสนาม'); }
 }, 1000);
