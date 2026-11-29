@@ -6326,7 +6326,11 @@ function runeDgHTML() {
    the star (cost grows with star and rarity) and unlock one more stat
    line per star. Six equipped cards add their stats.
    ===================================================================== */
-const CARD_RATE = [0.05, 0.04, 0.02, 0.015, 0.01], CARD_RATE_BOSS = [0.08, 0.06, 0.04, 0.03, 0.02];
+/* a kill first rolls whether ANY card drops (4% monster · 12% map boss), then the rarity by weight 3 : 2 : 1.5 : 1 : 0.5
+   → common 37.5% · rare 25% · epic 18.75% · legendary 12.5% · mythic 6.25% of the cards that drop */
+const CARD_DROP = 0.04, CARD_DROP_BOSS = 0.12, CARD_W = [3, 2, 1.5, 1, 0.5];
+const CARD_WT = CARD_W.reduce((a, b) => a + b, 0);
+const CARD_RATE = CARD_W.map(w => CARD_DROP * w / CARD_WT), CARD_RATE_BOSS = CARD_W.map(w => CARD_DROP_BOSS * w / CARD_WT);
 /* one card socket on every piece of gear (weapon + 7 wearables); the card lives on the item */
 const CARD_SLOTS = 8;
 const cardCost = (r, s) => s + 1 + r;              // ★s → ★s+1 : common 2,3,4,5 · rare 3,4,5,6 …
@@ -6396,8 +6400,8 @@ function cardDrop(e) {
 }
 /* guaranteed card (tower prize): rarity weighted like the drop rates (6:5:4:2:1), any monster in the game */
 function cardPrize() {
-  const tot = CARD_RATE.reduce((a, b) => a + b, 0); let x = Math.random() * tot, r = 0;
-  for (; r < 4; r++) { x -= CARD_RATE[r]; if (x < 0) break; }
+  let x = Math.random() * CARD_WT, r = 0;
+  for (; r < 4; r++) { x -= CARD_W[r]; if (x < 0) break; }
   const all = cardKinds(), kind = all[Math.floor(Math.random() * all.length)].kind;
   cardGive(kind, r, { x: pl.x, z: pl.z, y: 0.6 });
   return `${DEF[kind].name} (${RAR.name[r]})`;
@@ -6473,7 +6477,7 @@ function cardHTML() {
       <div class="cdrow">${[0, 1, 2, 3, 4].map(r => {
         const key = cardKey(k, r), c = pl.cards[key], hold = c ? cardHolder(key) : null, on = !!hold;
         let ft;
-        if (!c) ft = `<div class="cdft"><span>ยังไม่มี · ดรอป ${+(CARD_RATE[r] * 100).toFixed(1)}%</span></div>`;
+        if (!c) ft = `<div class="cdft"><span>ยังไม่มี · ดรอป ${+(CARD_RATE[r] * 100).toFixed(2)}% · บอส ${+(CARD_RATE_BOSS[r] * 100).toFixed(2)}%</span></div>`;
         else {
           const need = c.s < 5 ? cardCost(r, c.s) : 0;
           ft = `<div class="cdft">${c.s < 5 ? `<span class="cdbar"><i style="width:${Math.min(100, c.n / need * 100)}%"></i></span><span>${c.n}/${need} ใบ → ★${c.s + 1}</span>` : `<span class="max">MAX ★5</span><span>เหลือ ${c.n} ใบ</span>`}</div>
@@ -6498,7 +6502,7 @@ function cardHTML() {
     <div class="cdslots">${slots}</div><p class="note">อาวุธและของสวมใส่มีช่องการ์ดชิ้นละ 1 ช่อง การ์ดติดไปกับอุปกรณ์ชิ้นนั้น (ถอดเปลี่ยนได้ฟรี) · โบนัสรวม: ${sum}</p></section>
     ${detail}
     <section class="sec"><h3>สมุดสะสมการ์ด<span>มีแล้ว ${owned}/${total} ใบ</span></h3>
-    <p class="note">ตีมอนตัวไหนในแมพปกติก็มีโอกาสดรอปการ์ด แล้วสุ่มว่าได้การ์ดมอนตัวไหนในแมพนั้น · ในดันเจี้ยนไม่ดรอป แต่พิชิตหอคอยครบ 100 ชั้นได้การ์ดสุ่ม (อีซี่ 2 ใบ · ฮาร์ด 3 ใบ) · มอนปกติ: ธรรมดา 5% · หายาก 4% · มหากาพย์ 2% · ตำนาน 1.5% · มหาตำนาน 1% · บอสแมพ: 8% · 6% · 4% · 3% · 2% · จุดสีใต้ชื่อคือระดับที่มีแล้ว ตัวเลขคือดาว · แตะมอนเพื่อดู อัปดาว และใส่การ์ด</p>
+    <p class="note">ตีมอนตัวไหนในแมพปกติก็มีโอกาสดรอปการ์ด แล้วสุ่มว่าได้การ์ดมอนตัวไหนในแมพนั้น · ในดันเจี้ยนไม่ดรอป แต่พิชิตหอคอยครบ 100 ชั้นได้การ์ดสุ่ม (อีซี่ 2 ใบ · ฮาร์ด 3 ใบ) · ฆ่ามอน 1 ตัวมีโอกาสได้การ์ด 4% (ราว 1 ใบต่อ 25 ตัว) บอสแมพ 12% · การ์ดที่ได้สุ่มระดับ: ธรรมดา 37.5% · หายาก 25% · มหากาพย์ 18.75% · ตำนาน 12.5% · มหาตำนาน 6.25% · จุดสีใต้ชื่อคือระดับที่มีแล้ว ตัวเลขคือดาว · แตะมอนเพื่อดู อัปดาว และใส่การ์ด</p>
     ${filt}<div class="cdgrid">${tiles}</div></section>`;
 }
 function cardAct(a, b) {
