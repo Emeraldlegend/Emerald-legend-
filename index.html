@@ -4647,7 +4647,7 @@ function updateHUD() {
   });
   hud.d.style.setProperty('--cd', (pl.dashCd / S.dashCd).toFixed(3)); cdNum(hud.d, pl.dashCd); hud.p.style.setProperty('--cd', (pl.potCd / (MAP.duel ? DUEL_POT_CD : POT_CD)).toFixed(3)); cdNum(hud.p, pl.potCd);
   hud.p.classList.toggle('nomp', pl.potions <= 0);
-  hud.mana.style.setProperty('--cd', (pl.mpotCd / (MAP.duel ? DUEL_POT_CD : POT_CD)).toFixed(3)); cdNum(hud.mana, pl.mpotCd); hud.mana.classList.toggle('nomp', pl.mpots <= 0);
+  hud.mana.style.setProperty('--cd', (pl.mpotCd / (MAP.duel ? DUEL_POT_CD : MPOT_CD)).toFixed(3)); cdNum(hud.mana, pl.mpotCd); hud.mana.classList.toggle('nomp', pl.mpots <= 0);
   const showBoss = bossAlive && boss && (Math.hypot(pl.x - boss.x, pl.z - boss.z) < 28 || boss.hp < boss.maxHp);
   hud.boss.hidden = !showBoss;
   if (showBoss) hud.bossFill.style.transform = `scaleX(${Math.max(0, boss.hp / boss.maxHp)})`;
@@ -4694,7 +4694,8 @@ function drawMinimap() {
    ===================================================================== */
 /* ---------- 1:1 duels (online): state shared by the PvP code; the handshake lives in the online build ---------- */
 const DUEL_POT_CD = 15;   // seconds between potions in the arena, fixed
-const POT_CD = 15;        // seconds between potions everywhere (HP and MP potions each have their own timer)
+const POT_CD = 8;         // seconds between HP potions (outside the arena)
+const MPOT_CD = 15;       // seconds between MP potions
 const DUEL = { on: false, vs: '', vsName: '', ret: null, startAt: 0, over: false, pend: null, wins: 0, losses: 0 };
 let duelSend = (to, m) => {};
 const duelActive = r => DUEL.on && !DUEL.over && r && r.peer === DUEL.vs && MAP.duel;
@@ -5861,7 +5862,7 @@ function dash() {
 }
 function useMana(auto = false) {
   if (state !== 'play' || pl.dead || pl.mpotCd > 0 || pl.mpots <= 0 || pl.mp >= S.maxMp) { if (pl.mpots <= 0 && !auto) SFX.deny(); return; }
-  pl.mpots--; pl.mpotCd = MAP.duel ? DUEL_POT_CD : POT_CD;
+  pl.mpots--; pl.mpotCd = MAP.duel ? DUEL_POT_CD : MPOT_CD;
   const m = Math.round(S.maxMp * 0.5); pl.mp = Math.min(S.maxMp, pl.mp + m);
   floatText(pl.x, 1.8, pl.z, `+${m} MP`, 'exp'); burst(pl.x, 1, pl.z, hdr(0.4, 1.2, 2.8), 16, 2, 0.8, -1); SFX.heal();
 }
