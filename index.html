@@ -4391,7 +4391,8 @@ function eqStats() {
   return t;
 }
 function calcStats() {
-  const C = CLASSES[pl.cls], c = C.st, L = pl.level - 1, a = pl.attr, g = eqStats(), w = C.pw, pb = petBonus(), rb = runeBonus();
+  const sb = bfv('stat'), a0 = pl.attr, a = sb ? { ...a0, str: Math.round(a0.str * (1 + sb)), agi: Math.round(a0.agi * (1 + sb)), vit: Math.round(a0.vit * (1 + sb)) } : a0;   // berserker frenzy
+  const C = CLASSES[pl.cls], c = C.st, L = pl.level - 1, g = eqStats(), w = C.pw, pb = petBonus(), rb = runeBonus();
   const base = 12 + 4.5 * L + g.atk, gdef = Math.min(0.6, g.def);
   S = {
     maxHp: Math.round((100 + 22 * L + a.vit * 14 + a.str * 2 + g.hp) * c.hp * (1 + pb.hp) * (1 + rb.hp)),
@@ -5183,11 +5184,12 @@ const bubble = new THREE.Mesh(sphGeo, fxMat(hdr(2.6, 2.2, 0.9), 0.16)); bubble.s
 const buffRing = new THREE.Mesh(ringGeo, fxMat(hdr(2.6, 0.6, 0.4), 0.7)); buffRing.rotation.x = -Math.PI / 2; buffRing.scale.setScalar(1.1); buffRing.visible = false; scene.add(buffRing);
 function updateBuffs(dt) {
   for (const k in pl.bf) { pl.bf[k].t -= dt; if (pl.bf[k].t <= 0) delete pl.bf[k]; }
+  const stb = bfv('stat'); if (stb !== (pl.statB || 0)) { pl.statB = stb; recalc(); }
   const inv = bfv('invis') > 0;
   if (model) model.root.visible = !inv;
   if (inv && Math.random() < 0.5) burst(pl.x + rnd(-0.4, 0.4), rnd(0.3, 1.4), pl.z + rnd(-0.4, 0.4), hdr(0.6, 0.4, 1.0), 1, 0.4, 0.6, -0.5);
   bubble.visible = bfv('immune') > 0; bubble.position.set(pl.x, 0.9, pl.z);
-  const col = bfv('atk') || bfv('steal') ? [2.8, 0.5, 0.3] : bfv('def') ? [2.6, 2.2, 0.9] : bfv('haste') ? [0.6, 2.0, 2.8] : bfv('aspd') || bfv('eva') || bfv('spd') ? [0.8, 2.6, 1.2] : bfv('regen') ? [0.8, 2.8, 1.4] : null;
+  const col = bfv('atk') || bfv('steal') || bfv('stat') ? [2.8, 0.5, 0.3] : bfv('def') ? [2.6, 2.2, 0.9] : bfv('haste') ? [0.6, 2.0, 2.8] : bfv('aspd') || bfv('eva') || bfv('spd') ? [0.8, 2.6, 1.2] : bfv('regen') ? [0.8, 2.8, 1.4] : null;
   buffRing.visible = !!col && !inv;
   if (col) { buffRing.material.color.setRGB(...col); buffRing.position.set(pl.x, 0.05, pl.z); buffRing.rotation.z += dt * 2; buffRing.scale.setScalar(1.1 + Math.sin(pl.time * 6) * 0.08); }
   const rg = bfv('regen'); if (rg && !pl.dead) pl.hp = Math.min(S.maxHp, pl.hp + S.maxHp * rg * dt);
@@ -5654,24 +5656,24 @@ const PATHS = {
       ] },
   ],
   knight: [
-    { th: 'อัศวินคลั่ง', en: 'Berserker', tag: 'ดาเมจ · ดูดเลือด', stats: ['str', 'agi', 'vit'],
-      blurb: 'นักรบดาบใหญ่ ฟันแรง แลกเลือดตัวเองเพื่อเพิ่มพลังโจมตี ยิ่งคลั่งยิ่งดูดเลือด',
-      does: 'บุกเข้ากลางฝูงมอน หมุนดาบฟันรอบตัว และดูดเลือดคืนจากการตีระหว่างคลั่ง',
-      why: 'STR เพิ่ม ATK โดยตรง · AGI ตีเร็วขึ้นทำให้ดูดเลือดได้มากขึ้น · VIT กันตายตอนแลกเลือด',
+    { th: 'อัศวินคลั่ง', en: 'Berserker', tag: 'ดาเมจ · คลั่ง', stats: ['str', 'agi', 'vit'],
+      blurb: 'นักรบดาบใหญ่ ฟันแรง แลกเลือดตัวเองเพื่อเพิ่มพลังโจมตี และคลั่งจนพลังกายพุ่งขึ้นครึ่งหนึ่ง',
+      does: 'บุกเข้ากลางฝูงมอน หมุนดาบฟันรอบตัว แล้วคลั่งเพิ่ม STR AGI VIT ไว้ลุยต่อ',
+      why: 'STR เพิ่ม ATK โดยตรง · AGI ตีเร็วขึ้น · VIT กันตายตอนแลกเลือด (ยิ่งอัปมาก ตอนคลั่งยิ่งได้มาก)',
       skills: [
         { name: 'คลื่นดาบเพลิง', desc: 'ฟาดดาบปล่อยคลื่นไฟไปด้านหน้า เผาศัตรูต่อเนื่อง 3 วิ', mp: 20, cd: 6, icon: 'smash',
           fn: P => {
             const a = aimAngleNow(), c = hdr(2.8, 0.9, 0.2), hit = new Set(), ox = pl.x, oz = pl.z; slashFx(pl.x, pl.z, a, 2.8, 2.4, c); SFX.slash(); shake(0.15);
             for (let k = 1; k <= 6; k++) schedule(k * 0.06, () => { const px = ox + Math.sin(a) * k * 1.3, pz = oz + Math.cos(a) * k * 1.3; pillarFx(px, pz, c, 0.6 + k * 0.08, 2.6, 0.45); burst(px, 0.4, pz, c, 8, 3, 0.6, -1); aoe(px, pz, 1.5 + k * 0.1, P * 2.2, { knock: 5, skip: hit, dot: [P * 0.25, 3] }); });
           } },
-        { name: 'คำรามคลั่ง', desc: 'แลกเลือด 8% เพิ่ม ATK +50% และดูดเลือด 3% นาน 6 วิ', mp: 25, cd: 15, icon: 'whirl', ai: 'buff',
-          fn: () => { pl.hp = Math.max(1, pl.hp - S.maxHp * 0.08); buff('atk', 6, 0.5); buff('steal', 6, 0.03); const c = hdr(2.8, 0.4, 0.3); ringFx(pl.x, pl.z, c, 0.4, 4, 0.5); pillarFx(pl.x, pl.z, c, 1, 4, 0.6); burst(pl.x, 1, pl.z, c, 30, 5); floatText(pl.x, 2.3, pl.z, 'คลั่ง!', 'crit'); shake(0.3); SFX.boom(); } },
+        { name: 'คำรามคลั่ง', desc: 'แลกเลือด 8% เพิ่ม ATK +50% นาน 6 วิ', mp: 25, cd: 15, icon: 'whirl', ai: 'buff',
+          fn: () => { pl.hp = Math.max(1, pl.hp - S.maxHp * 0.08); buff('atk', 6, 0.5); const c = hdr(2.8, 0.4, 0.3); ringFx(pl.x, pl.z, c, 0.4, 4, 0.5); pillarFx(pl.x, pl.z, c, 1, 4, 0.6); burst(pl.x, 1, pl.z, c, 30, 5); floatText(pl.x, 2.3, pl.z, 'คลั่ง!', 'crit'); shake(0.3); SFX.boom(); } },
         { name: 'หมุนดาบโลหิต', desc: 'หมุนตัวฟันรอบทิศ 6 ครั้ง', mp: 28, cd: 9, icon: 'whirl',
           fn: P => { pl.spin = 1.45; const c = hdr(2.8, 0.3, 0.3); SFX.skill(); for (let k = 0; k < 6; k++) schedule(k * 0.24, () => { aoe(pl.x, pl.z, 3.2, P * 0.9, { knock: 3 }); ringFx(pl.x, pl.z, c, 0.5, 3.4, 0.3); SFX.slash(); }); } },
-        { name: 'ปีศาจสงคราม', desc: 'อันติเมท: กระโดดทุบพื้นจนศัตรูมึนงง แล้วคลั่ง 8 วิ (ตีเร็ว +50% ATK +30% ดูดเลือด 10%)', mp: 55, cd: 50, icon: 'smash', ult: true,
+        { name: 'ปีศาจสงคราม', desc: 'อันติเมท: กระโดดทุบพื้นจนศัตรูมึนงง แล้วคลั่ง 15 วิ (STR AGI VIT +50%)', mp: 55, cd: 50, icon: 'smash', ult: true,
           fn: P => {
             const t = aimPoint(10), c = hdr(2.8, 0.6, 0.2); pl.invuln = Math.max(pl.invuln, 1); telegraph(t.x, t.z, 5, 0.4, c); burst(pl.x, 0.6, pl.z, c, 24, 5); SFX.dash();
-            schedule(0.4, () => { pl.x = t.x; pl.z = t.z; collide(pl, 0.42); aoe(pl.x, pl.z, 5, P * 6, { knock: 12, stun: 1.2 }); ringFx(pl.x, pl.z, c, 0.5, 6, 0.7); pillarFx(pl.x, pl.z, c, 2, 8, 0.8); burst(pl.x, 0.5, pl.z, c, 70, 9, 1); shake(0.8); SFX.boom(); buff('aspd', 8, 0.5); buff('atk', 8, 0.3); buff('steal', 8, 0.1); });
+            schedule(0.4, () => { pl.x = t.x; pl.z = t.z; collide(pl, 0.42); aoe(pl.x, pl.z, 5, P * 6, { knock: 12, stun: 1.2 }); ringFx(pl.x, pl.z, c, 0.5, 6, 0.7); pillarFx(pl.x, pl.z, c, 2, 8, 0.8); burst(pl.x, 0.5, pl.z, c, 70, 9, 1); shake(0.8); SFX.boom(); buff('stat', 15, 0.5); recalc(); floatText(pl.x, 2.4, pl.z, 'STR AGI VIT +50%', 'crit'); });
           } },
       ] },
     { th: 'องครักษ์ศักดิ์สิทธิ์', en: 'Paladin', tag: 'แทงก์ · เอาตัวรอด', stats: ['vit', 'str', 'dex'],
