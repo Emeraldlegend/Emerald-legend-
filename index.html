@@ -4748,8 +4748,8 @@ function mobLeash(e, dt, chasing, dist) {
   return { chase: true };
 }
 
-/* ---------- map bosses: 3× tougher, stay within 5 m of their lair, and rank everyone who hits them ---------- */
-const BOSS_MUL = 3, BOSS_LEASH = 5, BOSS_ZONE = 12;
+/* ---------- map bosses: 3× tougher, stay within 10 m of their lair, and rank everyone who hits them ---------- */
+const BOSS_MUL = 3, BOSS_LEASH = 10, BOSS_ZONE = 20;   // lair radius doubled; the 'anyone fighting?' zone grows with it
 let bossMe = () => 'me';
 let bossGroupOf = id => id;                                    // online: a whole party counts as one entry
 let bossNameOf = id => (net.myName || CLASSES[pl.cls].th);
@@ -4765,7 +4765,7 @@ function bossRankRows(e) {
   }
   return [...G.values()].sort((a, b) => b.d - a.d);
 }
-/* the boss never leaves its 5 m lair; if nobody is fighting near it, it walks home untouchable and heals to full */
+/* the boss never leaves its 10 m lair; if nobody is fighting near it, it walks home untouchable and heals to full */
 function bossLeash(e, dt) {
   if (dg.on || e.homeX === undefined) return false;
   const hx = e.homeX - e.x, hz = e.homeZ - e.z, hd = Math.hypot(hx, hz);
