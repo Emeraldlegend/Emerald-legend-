@@ -628,6 +628,7 @@ button.rbox{font:inherit;color:inherit;text-align:left;cursor:pointer}
 #codeIn{text-transform:uppercase;letter-spacing:.2em}
 @media (max-width:420px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}.slots{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}.bar i{transition:none}}
+.tmtag{display:inline-block;font-style:normal;font-size:.72em;font-weight:700;margin-left:6px;padding:1px 7px;border-radius:8px;color:var(--tm);border:1px solid var(--tm);vertical-align:middle;line-height:1.5}
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
@@ -805,7 +806,7 @@ const GFX_PRESET = {
   bal: { res: 1, bloom: true, shadow: false, fx: 0.7, fps: 60 },
   high: { res: 2, bloom: true, shadow: true, fx: 1, fps: 60 },
 };
-const GFX = Object.assign({}, lowPower ? GFX_PRESET.bal : GFX_PRESET.high, { showFps: false, xmus: true, xsnow: true });
+const GFX = Object.assign({}, lowPower ? GFX_PRESET.bal : GFX_PRESET.high, { showFps: false, xmus: true, xsnow: true, autoHp: 0, autoMp: 0 });
 try { const g = JSON.parse(localStorage.getItem(GFX_KEY) || 'null'); if (g && typeof g === 'object') for (const k in GFX) if (typeof g[k] === typeof GFX[k]) GFX[k] = g[k]; } catch (_) { /* no storage */ }
 let fpsEl = null, fpsN = 0, fpsT = 0, lastFrame = 0;
 function applyGfx() {
@@ -2640,32 +2641,32 @@ const MAPS = [
     sky: 0x0a1714, fogN: 24, fogF: 60, hemi: [0x9fd8ff, 0x1e2a14, 0.85], key: [0xffe2b8, 1.6], rim: [0x50ffc0, 0.7], dirt: 0x3a3120,
     rune: [1.2, 0.5, 1.8], beam: [1.4, 0.4, 2.4], slam: [1.6, 0.5, 2.6], amb: [0.5, 2.0, 1.2], ambMode: 'rise', mm: ['rgba(18,44,30,.88)', 'rgba(40,10,50,.35)'],
     rage: 'มันเรียกสไลม์มาช่วย และทุบถี่ขึ้น', blurb: 'ทุ่งหญ้า ป่าลึก และแดนสนธยารอบศาลเจ้ามรกต',
-    bands: [band('ทุ่งหญ้ามรกต', 1, 6, 20, [['slime', 0.8], ['slimeA', 1]]), band('ป่าลึกเงาไม้', 6, 14, 37, [['slimeA', 0.4], ['wisp', 0.85], ['slime', 1]]), band('แดนสนธยา', 14, 20, 999, [['wisp', 0.3], ['wispR', 0.65], ['slimeD', 1]])] },
+    bands: [band('ทุ่งหญ้ามรกต', 1, 6, 20, [['slime', 0.55], ['sporeSprite', 0.75], ['slimeA', 1]]), band('ป่าลึกเงาไม้', 6, 14, 37, [['slimeA', 0.3], ['wisp', 0.6], ['acornSquirrel', 0.8], ['slime', 1]]), band('แดนสนธยา', 14, 20, 999, [['wisp', 0.25], ['wispR', 0.5], ['nectarBloom', 0.7], ['slimeD', 1]])] },
   { id: 1, name: 'ภูเขาลำธาร', min: 21, max: 40, theme: 'mountain', css: '#7fd0ff', boss: 'tigerKing', minion: 'tiger', arena: 'ลานหินพญาเสือ',
     sky: 0x5f86a6, fogN: 30, fogF: 82, hemi: [0xd8ecff, 0x34482a, 1.0], key: [0xfff2dc, 1.7], rim: [0x9fe0ff, 0.6], dirt: 0x5a4a32,
     rune: [0.6, 1.8, 2.6], beam: [0.6, 1.8, 2.8], slam: [0.8, 1.8, 2.8], amb: [2.6, 1.3, 1.8], ambMode: 'fall', mm: ['rgba(30,58,40,.88)', 'rgba(60,90,120,.35)'],
     rage: 'มันคำรามเรียกฝูงเสือ และตะปบถี่ขึ้น', blurb: 'ป่าสน ลำธารใส และหน้าผาที่ฝูงเสือเฝ้าอยู่',
-    bands: [band('ทุ่งดอกไม้ริมธาร', 21, 27, 20, [['worm', 0.55], ['butterfly', 1]]), band('ป่าสนลำธาร', 27, 34, 37, [['butterfly', 0.35], ['bear', 0.8], ['worm', 1]]), band('หน้าผาเสือคำราม', 34, 40, 999, [['bear', 0.45], ['tiger', 1]])] },
+    bands: [band('ทุ่งดอกไม้ริมธาร', 21, 27, 20, [['worm', 0.4], ['dartFrog', 0.6], ['butterfly', 1]]), band('ป่าสนลำธาร', 27, 34, 37, [['butterfly', 0.25], ['mysticMoth', 0.45], ['bear', 0.75], ['worm', 1]]), band('หน้าผาเสือคำราม', 34, 40, 999, [['bear', 0.35], ['galeOwl', 0.6], ['tiger', 1]])] },
   { id: 2, name: 'ทะเลทราย', min: 41, max: 60, theme: 'desert', css: '#ffb347', boss: 'scorpionQueen', minion: 'scorpion', arena: 'รังราชินีแมงป่อง',
     sky: 0xb7865a, fogN: 30, fogF: 80, hemi: [0xffe6c0, 0x7a5028, 0.9], key: [0xfff0d0, 1.55], rim: [0xffa850, 0.5], dirt: 0x8a6232,
     rune: [2.6, 1.4, 0.4], beam: [2.8, 1.2, 0.3], slam: [2.6, 1.6, 0.5], amb: [2.2, 1.7, 1.0], ambMode: 'drift', mm: ['rgba(80,58,28,.88)', 'rgba(120,64,20,.35)'],
     rage: 'มันเรียกลูกแมงป่องขึ้นจากทราย และต่อยถี่ขึ้น', blurb: 'เนินทรายทองคำ หุบผาแมงป่อง และซากเมืองของโกเลม',
-    bands: [band('เนินทรายทองคำ', 41, 47, 20, [['sandworm', 0.5], ['viper', 1]]), band('หุบผาแมงป่อง', 47, 54, 37, [['scorpion', 0.5], ['viper', 0.8], ['sandworm', 1]]), band('ซากเมืองโกเลม', 54, 60, 999, [['sandGolem', 0.45], ['scorpion', 1]])] },
+    bands: [band('เนินทรายทองคำ', 41, 47, 20, [['sandworm', 0.4], ['venomCobra', 0.6], ['viper', 1]]), band('หุบผาแมงป่อง', 47, 54, 37, [['scorpion', 0.35], ['urnWisp', 0.55], ['viper', 0.8], ['sandworm', 1]]), band('ซากเมืองโกเลม', 54, 60, 999, [['sandGolem', 0.35], ['cactusShooter', 0.6], ['scorpion', 1]])] },
   { id: 3, name: 'แดนลาวา', min: 61, max: 75, theme: 'lava', css: '#ff6a2a', boss: 'fireDragon', minion: 'imp', arena: 'ปล่องภูเขาไฟโลกันตร์',
     sky: 0x1c0906, fogN: 22, fogF: 62, hemi: [0xff9a6a, 0x1a0604, 0.6], key: [0xffb488, 1.3], rim: [0xff4a1a, 1.1], dirt: 0x140c0a,
     rune: [2.8, 0.8, 0.2], beam: [2.8, 0.7, 0.2], slam: [2.8, 1.0, 0.2], amb: [2.8, 1.0, 0.2], ambMode: 'ember', mm: ['rgba(36,14,10,.92)', 'rgba(130,34,10,.4)'],
     rage: 'มันพ่นไฟเรียกภูตเพลิง และกระแทกถี่ขึ้น', blurb: 'ทุ่งเถ้าถ่าน ธารลาวาเดือด และปากปล่องนรก',
-    bands: [band('ทุ่งเถ้าถ่าน', 61, 66, 20, [['imp', 0.5], ['lavaSlime', 1]]), band('ธารลาวาเดือด', 66, 71, 37, [['salamander', 0.5], ['imp', 0.8], ['lavaSlime', 1]]), band('ปากปล่องนรก', 71, 75, 999, [['hellhound', 0.55], ['salamander', 1]])] },
+    bands: [band('ทุ่งเถ้าถ่าน', 61, 66, 20, [['imp', 0.35], ['emberImp', 0.6], ['lavaSlime', 1]]), band('ธารลาวาเดือด', 66, 71, 37, [['salamander', 0.35], ['magmaBat', 0.55], ['imp', 0.75], ['lavaSlime', 1]]), band('ปากปล่องนรก', 71, 75, 999, [['hellhound', 0.45], ['volcanicTurret', 0.65], ['salamander', 1]])] },
   { id: 4, name: 'ดินแดนน้ำแข็ง', min: 76, max: 90, theme: 'ice', css: '#9fe4ff', boss: 'frostGiant', minion: 'frostWolf', arena: 'บัลลังก์น้ำแข็งนิรันดร์',
     sky: 0x142c44, fogN: 26, fogF: 72, hemi: [0xd8ecff, 0x40607e, 0.8], key: [0xe4f2ff, 1.15], rim: [0x6ad0ff, 0.9], dirt: 0x8aa0b4,
     rune: [0.6, 2.0, 2.8], beam: [0.6, 2.0, 2.8], slam: [0.6, 2.0, 2.8], amb: [1.8, 2.0, 2.4], ambMode: 'snow', mm: ['rgba(44,66,88,.9)', 'rgba(120,170,220,.3)'],
     rage: 'มันเป่าพายุหิมะเรียกฝูงหมาป่า และทุบถี่ขึ้น', blurb: 'ทุ่งหิมะ ทะเลสาบเยือกแข็ง และยอดเขาเยติ',
-    bands: [band('ทุ่งหิมะขาว', 76, 80, 20, [['wispS', 0.5], ['penguin', 1]]), band('ทะเลสาบเยือกแข็ง', 80, 85, 37, [['frostWolf', 0.55], ['wispS', 0.8], ['penguin', 1]]), band('ยอดเขาเยติ', 85, 90, 999, [['yeti', 0.45], ['frostWolf', 1]])] },
+    bands: [band('ทุ่งหิมะขาว', 76, 80, 20, [['wispS', 0.35], ['snowPenguin', 0.6], ['penguin', 1]]), band('ทะเลสาบเยือกแข็ง', 80, 85, 37, [['frostWolf', 0.4], ['frostWisp', 0.6], ['wispS', 0.8], ['penguin', 1]]), band('ยอดเขาเยติ', 85, 90, 999, [['yeti', 0.35], ['frostSeal', 0.6], ['frostWolf', 1]])] },
   { id: 5, name: 'ทะเลทรายฟาโรห์', min: 91, max: 100, theme: 'pharaoh', css: '#ffd24a', boss: 'pharaoh', minion: 'anubis', arena: 'มหาพีระมิดฟาโรห์',
     sky: 0x2a1640, fogN: 28, fogF: 76, hemi: [0xffc890, 0x4a2a50, 0.85], key: [0xffc878, 1.6], rim: [0x9a70ff, 0.9], dirt: 0x7a5426,
     rune: [2.8, 2.0, 0.5], beam: [2.8, 2.2, 0.6], slam: [2.8, 2.2, 0.6], amb: [2.8, 2.2, 0.6], ambMode: 'rise', mm: ['rgba(70,50,22,.9)', 'rgba(90,50,120,.35)'],
     rage: 'มันปลุกทหารอนูบิสจากสุสาน และร่ายคำสาปถี่ขึ้น', blurb: 'ทะเลทรายสุริยะ สุสานไร้นาม และหุบเขากษัตริย์',
-    bands: [band('ทะเลทรายสุริยะ', 91, 94, 20, [['scarab', 0.55], ['mummy', 1]]), band('สุสานไร้นาม', 94, 97, 37, [['mummy', 0.5], ['anubis', 0.8], ['scarab', 1]]), band('หุบเขากษัตริย์', 97, 100, 999, [['anubis', 0.6], ['mummy', 1]])] },
+    bands: [band('ทะเลทรายสุริยะ', 91, 94, 20, [['scarab', 0.4], ['sunScarab', 0.6], ['mummy', 1]]), band('สุสานไร้นาม', 94, 97, 37, [['mummy', 0.35], ['mummyAcolyte', 0.55], ['anubis', 0.8], ['scarab', 1]]), band('หุบเขากษัตริย์', 97, 100, 999, [['anubis', 0.45], ['anubisSentry', 0.65], ['mummy', 1]])] },
   { id: 6, name: 'หอคอยอเวจี', min: 20, max: 130, theme: 'dungeon', hidden: true, dungeon: true, css: '#b46aff', boss: 'golem', minion: 'slimeA', arena: 'ลานประลองอเวจี',
     sky: 0x07040c, fogN: 22, fogF: 60, hemi: [0xb09aff, 0x140a20, 0.75], key: [0xe0d4ff, 1.25], rim: [0xa050ff, 1.0], dirt: 0x1a1424,
     rune: [1.6, 0.5, 2.8], beam: [1.6, 0.5, 2.8], slam: [2.2, 0.5, 2.8], amb: [1.4, 0.5, 2.6], ambMode: 'rise', mm: ['rgba(22,14,36,.94)', 'rgba(90,40,140,.35)'],
@@ -3502,6 +3503,25 @@ const DEF = {
   scarab: { fam: 'bug', name: 'แมงสคารับทองคำ', hp: 60, dmg: 17, speed: 3.4, exp: 34, gold: [6, 11], r: 0.5, aggro: 14, barY: 1.0, scale: 1.3, move: 'walk', col: hdr(0.6, 2.6, 2.2), make: makeScarab },
   mummy: { fam: 'undead', name: 'มัมมี่', hp: 84, dmg: 18, speed: 2.3, exp: 38, gold: [7, 12], r: 0.55, aggro: 13, barY: 2.2, move: 'stomp', col: hdr(0.8, 2.8, 1.0), make: makeMummy },
   anubis: { fam: 'undead', name: 'ทหารอนูบิส', hp: 90, dmg: 22, speed: 3.0, exp: 44, gold: [8, 14], r: 0.6, aggro: 15, barY: 2.5, move: 'stomp', col: hdr(2.8, 2.2, 0.4), make: makeAnubis },
+  /* ranged monsters */
+  sporeSprite: { fam: 'wisp', name: 'ภูตสปอร์เห็ด', mag: true, hp: 30, dmg: 8, speed: 2.6, exp: 16, gold: [3, 6], r: 0.42, aggro: 12, barY: 1.55, scale: 1.25, move: 'float', col: hdr(1.0, 2.8, 1.0), make: makeSporeSprite },
+  acornSquirrel: { fam: 'beast', name: 'กระรอกยิงลูกโอ๊ค', hp: 32, dmg: 8, speed: 3.0, exp: 16, gold: [3, 6], r: 0.42, aggro: 12, barY: 1.05, scale: 1.35, move: 'walk', col: hdr(2.4, 1.4, 0.5), make: makeAcornSquirrel },
+  nectarBloom: { fam: 'slime', name: 'ดอกไม้พ่นน้ำหวาน', hp: 42, dmg: 9, speed: 0, exp: 18, gold: [3, 7], r: 0.45, aggro: 12, barY: 1.25, scale: 1.3, move: 'static', col: hdr(2.8, 1.8, 0.3), make: makeNectarBloom },
+  mysticMoth: { fam: 'fly', name: 'ผีเสื้อราตรีร่ายเวท', mag: true, hp: 40, dmg: 11, speed: 3.0, exp: 22, gold: [4, 8], r: 0.5, aggro: 13, barY: 1.0, scale: 1.4, move: 'fly', col: hdr(2.0, 0.9, 2.8), make: makeMysticMoth },
+  dartFrog: { fam: 'beast', name: 'กบเป่าลูกดอก', hp: 44, dmg: 12, speed: 0, exp: 24, gold: [4, 8], r: 0.55, aggro: 13, barY: 1.0, scale: 1.3, move: 'static', col: hdr(1.6, 2.8, 0.5), make: makeDartFrog },
+  galeOwl: { fam: 'fly', name: 'นกฮูกพายุขน', hp: 46, dmg: 11, speed: 3.2, exp: 24, gold: [4, 8], r: 0.5, aggro: 13, barY: 1.0, scale: 1.35, move: 'fly', col: hdr(1.4, 2.0, 2.8), make: makeGaleOwl },
+  cactusShooter: { fam: 'golem', name: 'กระบองเพชรยิงหนาม', hp: 64, dmg: 13, speed: 1.6, exp: 28, gold: [5, 9], r: 0.55, aggro: 12, barY: 1.6, scale: 1.25, move: 'stomp', col: hdr(1.0, 2.8, 0.8), make: makeCactusShooter },
+  venomCobra: { fam: 'beast', name: 'งูเห่าพ่นพิษ', hp: 56, dmg: 14, speed: 0, exp: 28, gold: [5, 9], r: 0.55, aggro: 13, barY: 1.45, scale: 1.3, move: 'static', col: hdr(0.8, 2.8, 0.5), make: makeVenomCobra },
+  urnWisp: { fam: 'wisp', name: 'วิญญาณโถโบราณ', mag: true, hp: 52, dmg: 14, speed: 2.4, exp: 27, gold: [5, 9], r: 0.5, aggro: 13, barY: 1.8, scale: 1.3, move: 'float', col: hdr(1.8, 0.8, 2.8), make: makeUrnWisp },
+  emberImp: { fam: 'wisp', name: 'ภูตไฟจอมซน', mag: true, hp: 50, dmg: 15, speed: 3.2, exp: 30, gold: [5, 9], r: 0.45, aggro: 14, barY: 1.7, scale: 1.3, move: 'float', col: hdr(2.8, 1.3, 0.3), make: makeEmberImp },
+  magmaBat: { fam: 'fly', name: 'ค้างคาวลาวา', hp: 52, dmg: 15, speed: 3.6, exp: 31, gold: [5, 10], r: 0.5, aggro: 14, barY: 1.05, scale: 1.35, move: 'fly', col: hdr(2.8, 0.9, 0.2), make: makeMagmaBat },
+  volcanicTurret: { fam: 'golem', name: 'ป้อมปืนหินภูเขาไฟ', hp: 80, dmg: 17, speed: 0, exp: 36, gold: [6, 11], r: 0.75, aggro: 14, barY: 1.75, scale: 1.25, move: 'static', col: hdr(2.8, 1.0, 0.2), make: makeVolcanicTurret },
+  snowPenguin: { fam: 'beast', name: 'เพนกวินปาบอลหิมะ', hp: 60, dmg: 15, speed: 2.4, exp: 31, gold: [5, 10], r: 0.5, aggro: 13, barY: 1.2, scale: 1.3, move: 'waddle', col: hdr(1.6, 2.2, 2.8), make: makeSnowPenguin },
+  frostWisp: { fam: 'wisp', name: 'ภูตเกล็ดหิมะ', mag: true, hp: 56, dmg: 15, speed: 3.0, exp: 31, gold: [5, 10], r: 0.48, aggro: 14, barY: 1.75, scale: 1.3, move: 'float', col: hdr(0.8, 2.4, 2.8), make: makeFrostWisp },
+  frostSeal: { fam: 'beast', name: 'แมวน้ำพ่นไอเย็น', hp: 70, dmg: 16, speed: 0, exp: 34, gold: [6, 11], r: 0.6, aggro: 13, barY: 1.1, scale: 1.35, move: 'static', col: hdr(1.2, 2.4, 2.8), make: makeFrostSeal },
+  mummyAcolyte: { fam: 'undead', name: 'นักบวชมัมมี่', mag: true, hp: 78, dmg: 18, speed: 2.0, exp: 38, gold: [7, 12], r: 0.55, aggro: 14, barY: 2.2, scale: 0.9, move: 'stomp', col: hdr(1.8, 0.5, 2.8), make: makeMummyAcolyte },
+  sunScarab: { fam: 'bug', name: 'แมงสคารับแสงสุริยะ', mag: true, hp: 62, dmg: 18, speed: 3.2, exp: 37, gold: [6, 11], r: 0.5, aggro: 14, barY: 1.0, scale: 1.35, move: 'fly', col: hdr(2.8, 2.2, 0.6), make: makeSunScarab },
+  anubisSentry: { fam: 'undead', name: 'รูปปั้นอนูบิสจิ๋ว', mag: true, hp: 90, dmg: 20, speed: 0, exp: 42, gold: [8, 14], r: 0.55, aggro: 14, barY: 2.0, move: 'static', col: hdr(0.5, 1.6, 2.8), make: makeAnubisSentry },
   /* bosses */
   tigerKing: { fam: 'boss', name: 'พญาเสือขาวภูผา', hp: 760, dmg: 24, speed: 2.3, exp: 340, gold: [200, 260], r: 1.6, aggro: 30, barY: 0, boss: true, move: 'walk', col: hdr(0.6, 2.2, 2.8), make: makeTigerKing },
   scorpionQueen: { fam: 'boss', name: 'ราชินีแมงป่องทอง', hp: 820, dmg: 25, speed: 2.0, exp: 380, gold: [240, 300], r: 1.8, aggro: 30, barY: 0, boss: true, move: 'walk', col: hdr(2.0, 0.6, 2.8), make: makeScorpionQueen },
@@ -3959,11 +3979,320 @@ function animMonster(e, mv, moving, setY = true) {
     (p.legs || []).forEach((l, i) => { l.rotation.x = Math.sin(ph + i * Math.PI) * 0.5 * f; });
     if (p.body) p.body.position.y = Math.abs(Math.sin(ph)) * 0.05 * f;
     if (setY) e.y = 0;
+  } else if (mv === 'static') {
+    if (p.body) { p.body.rotation.z = Math.sin(t * 1.6) * 0.04; p.body.scale.y = 1 + Math.sin(t * 2.2) * 0.025; }
+    if (p.spin) p.spin.rotation.z = t * 1.4;
+    if (p.neck) p.neck.rotation.z = Math.sin(t * 1.3) * 0.12;
+    if (p.tail) { p.tail.rotation.y = t * 0.8; p.tail.position.y = (p.tail.userData.by ?? (p.tail.userData.by = p.tail.position.y)) + Math.sin(t * 2) * 0.03; }
+    if (setY) e.y = 0;
   } else if (mv === 'waddle') {
     if (p.body) p.body.rotation.z = Math.sin(t * 8) * 0.18 * (moving ? 1 : 0.3);
     for (const w of p.wings || []) w.pv.rotation.z = w.s * Math.sin(t * 8) * 0.3;
     if (setY) e.y = 0;
   }
+}
+
+/* ---------- ranged monsters (3 per land): faceted low-poly look, cute faces, a glowing hint of what they shoot ---------- */
+const fmat = (k, c, o = {}) => mstd('f' + k, { color: c, roughness: o.r ?? 0.72, metalness: o.m ?? 0, flatShading: true, emissive: o.em ?? 0x000000, emissiveIntensity: o.ei ?? 1,
+  transparent: o.op !== undefined, opacity: o.op ?? 1, side: o.ds ? THREE.DoubleSide : THREE.FrontSide, depthWrite: o.op === undefined });
+const fsph = (r, w = 9, h = 7) => gget(`fs${r}|${w}|${h}`, () => new THREE.SphereGeometry(r, w, h));
+const fico = (r, d = 0) => gget(`fi${r}|${d}`, () => new THREE.IcosahedronGeometry(r, d));
+const fcone = (r, h, s = 6) => gget(`fc${r}|${h}|${s}`, () => new THREE.ConeGeometry(r, h, s));
+const fcyl = (a, b, h, s = 8) => gget(`fy${a}|${b}|${h}|${s}`, () => new THREE.CylinderGeometry(a, b, h, s));
+const fbox = (x, y, z) => gget(`fb${x}|${y}|${z}`, () => new THREE.BoxGeometry(x, y, z));
+const ftor = (r, t, a = TAU, s = 12) => gget(`ft${r}|${t}|${a}|${s}`, () => new THREE.TorusGeometry(r, t, 6, s, a));
+function at(par, geo, mat, x, y, z, o = {}) {
+  const m = mesh(geo, mat, o.sh !== false); m.position.set(x, y, z);
+  if (o.s !== undefined) { if (Array.isArray(o.s)) m.scale.set(o.s[0], o.s[1], o.s[2]); else m.scale.setScalar(o.s); }
+  if (o.r) m.rotation.set(o.r[0], o.r[1], o.r[2]);
+  par.add(m); return m;
+}
+const blush = (g, y, z, sep, s = 1) => { const m = mglow('blush', hdr(1.6, 0.55, 0.7)); [-1, 1].forEach(k => at(g, fsph(0.03 * s, 8, 6), m, k * sep, y, z, { s: [1.2, 0.6, 0.3], sh: false })); };
+const bigEyes = (g, y, z, sep, s = 1) => cuteEyes(g, y, z, sep, s);
+
+/* ป่ามรกต */
+function makeSporeSprite() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const stem = fmat('spst', 0xf2e6c8), cap = fmat('spcap', 0x2fa86a, { em: 0x0c5a30, ei: 0.8 });
+  at(body, fcyl(0.12, 0.15, 0.24, 8), stem, 0, 0.12, 0);
+  at(body, fsph(0.3, 10, 6), cap, 0, 0.27, 0, { s: [1, 0.62, 1] });
+  at(body, fcyl(0.3, 0.26, 0.04, 10), fmat('spgill', 0xcfe9c2), 0, 0.25, 0);
+  const dot = mglow('spdot', hdr(1.2, 2.8, 1.2));
+  [[0.14, 0.4, 0.14], [-0.16, 0.38, 0.1], [0.02, 0.45, -0.12], [-0.06, 0.43, 0.2], [0.2, 0.36, -0.08]].forEach(p => at(body, fsph(0.035, 7, 5), dot, p[0], p[1], p[2], { sh: false }));
+  bigEyes(body, 0.14, 0.13, 0.05, 1.1); blush(body, 0.1, 0.13, 0.085);
+  const tail = new THREE.Group(); body.add(tail);
+  for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; at(tail, fsph(0.025, 6, 4), dot, Math.cos(a) * 0.34, 0.05 + (i % 2) * 0.12, Math.sin(a) * 0.34, { sh: false }); }
+  return { g, body, tail };
+}
+function makeAcornSquirrel() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const fur = fmat('sqf', 0xc8743a), belly = fmat('sqb', 0xf4dcb0), dark = fmat('sqd', 0x6a3a1c);
+  at(body, fsph(0.2), fur, 0, 0.3, 0, { s: [0.95, 1.05, 1.1] });
+  at(body, fsph(0.13), belly, 0, 0.27, 0.1, { s: [0.9, 1.1, 0.6] });
+  const head = new THREE.Group(); head.position.set(0, 0.55, 0.1); body.add(head);
+  at(head, fsph(0.17, 10, 8), fur, 0, 0, 0);
+  at(head, fsph(0.08), belly, 0, -0.05, 0.12, { s: [1.1, 0.8, 0.8] });
+  at(head, fsph(0.025, 6, 4), matEye, 0, -0.02, 0.19, { sh: false });
+  [-1, 1].forEach(s => at(head, fcone(0.05, 0.12, 5), fur, s * 0.1, 0.16, -0.02, { r: [0, 0, -s * 0.3] }));
+  bigEyes(head, 0.03, 0.15, 0.065, 1.15);
+  const legs = [[-0.1, 0.12], [0.1, 0.12], [-0.1, -0.1], [0.1, -0.1]].map(([x, z]) => { const l = new THREE.Group(); l.position.set(x, 0.16, z); body.add(l); at(l, capg(0.04, 0.08), dark, 0, -0.08, 0); return l; });
+  const tail = new THREE.Group(); tail.position.set(0, 0.25, -0.18); body.add(tail);
+  [[0, 0, -0.06, 0.13], [0, 0.16, -0.16, 0.15], [0, 0.34, -0.16, 0.15], [0, 0.48, -0.06, 0.13], [0, 0.56, 0.06, 0.1]].forEach(([x, y, z, r]) => at(tail, fsph(r, 8, 6), fur, x, y, z));
+  // the wooden slingshot
+  const sl = new THREE.Group(); sl.position.set(0.16, 0.36, 0.2); sl.rotation.z = -0.3; body.add(sl);
+  const wood = fmat('sqw', 0x8a5a2a);
+  at(sl, fcyl(0.015, 0.015, 0.14, 5), wood, 0, 0, 0);
+  [-1, 1].forEach(s => at(sl, fcyl(0.012, 0.012, 0.1, 5), wood, s * 0.03, 0.1, 0, { r: [0, 0, -s * 0.4] }));
+  at(sl, fsph(0.04, 7, 5), fmat('sqac', 0xa86a2a), 0, 0.13, 0.03, { s: [0.9, 1.2, 0.9] });
+  return { g, body, legs, tail, legPhase: [0, Math.PI, Math.PI, 0] };
+}
+function makeNectarBloom() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const stem = fmat('nbs', 0x3c9a3a), leaf = fmat('nbl', 0x52b84a, { ds: true });
+  at(body, fcyl(0.04, 0.06, 0.6, 6), stem, 0, 0.3, 0);
+  [-1, 1].forEach(s => { const l = em('nbleaf', () => leafShape(0.34, 0.12), leaf, 0.02, 0.006); l.position.set(s * 0.04, 0.12, 0); l.rotation.set(0.3, 0, -s * 1.1); body.add(l); });
+  const head = new THREE.Group(); head.position.set(0, 0.68, 0.02); head.rotation.x = -0.25; body.add(head);
+  const spin = new THREE.Group(); head.add(spin);
+  const pet = fmat('nbp', 0xff7ab8, { ds: true, em: 0x5a1030, ei: 0.4 });
+  for (let i = 0; i < 8; i++) { const p = em('nbpet', () => leafShape(0.26, 0.11), pet, 0.02, 0.006); p.rotation.z = i / 8 * TAU; p.position.z = -0.02; spin.add(p); }
+  at(head, fcyl(0.15, 0.15, 0.06, 10), fmat('nbc', 0xffd23a, { em: 0x6a4a00, ei: 0.5 }), 0, 0, 0.01, { r: [Math.PI / 2, 0, 0] });
+  bigEyes(head, 0.03, 0.05, 0.055, 1.6); blush(head, -0.04, 0.05, 0.1, 1.2);
+  at(head, fsph(0.03, 6, 4), mglow('nbdrop', hdr(2.8, 1.8, 0.3)), 0, -0.09, 0.05, { sh: false, s: [1, 1.3, 1] });
+  return { g, body, spin };
+}
+
+/* ภูเขาลำธาร */
+function makeMysticMoth() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const fluff = fmat('mmf', 0xe9d6ee), wing = fmat('mmw', 0x7a4ad0, { op: 0.82, ds: true, em: 0x3a1a8a, ei: 0.7 }), moon = mglow('mmmoon', hdr(2.6, 1.9, 2.8));
+  at(body, fsph(0.22, 10, 8), fluff, 0, 0, 0, { s: [1, 1.15, 1] });
+  at(body, fsph(0.16, 9, 7), fluff, 0, -0.24, -0.02, { s: [0.9, 1, 0.9] });
+  bigEyes(body, 0.04, 0.2, 0.08, 1.7);
+  const crys = fmat('mmcr', 0x9a6ae8, { em: 0x4a2aa0, ei: 0.8 });
+  [-1, 1].forEach(s => at(body, fcone(0.045, 0.18, 4), crys, s * 0.08, 0.27, 0.02, { r: [0, 0, -s * 0.3] }));
+  const wings = [];
+  [[0.42, 0.26, 0.06, 1.05], [0.28, 0.2, -0.1, 2.0]].forEach(([len, wid, y, rz], j) => [-1, 1].forEach(s => {
+    const w = em('mmw' + j, () => leafShape(len, wid), wing, 0.015, 0.006);
+    const c = mesh(ftor(0.055 + j * -0.012, 0.016, Math.PI * 1.25, 10), moon, false); c.position.set(0, len * 0.6, 0.02); c.rotation.z = 0.8; w.add(c);
+    wings.push(wingPv(body, s, w, 0.1, y, -0.06, rz));
+  }));
+  return { g, body, wings };
+}
+function makeDartFrog() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const pad = fmat('dfpad', 0x4aa83a, { ds: true });
+  const lp = at(g, gget('dflp', () => new THREE.CylinderGeometry(0.55, 0.55, 0.04, 12, 1, false, 0.3, TAU - 0.6)), pad, 0, 0.02, 0);
+  lp.rotation.y = Math.PI;
+  const skin = fmat('dfs', 0x3eb24a), bel = fmat('dfb', 0xd8f0a8);
+  at(body, fsph(0.26, 10, 7), skin, 0, 0.24, 0, { s: [1.1, 0.85, 1.05] });
+  at(body, fsph(0.17, 9, 6), bel, 0, 0.2, 0.12, { s: [1, 0.9, 0.7] });
+  [-1, 1].forEach(s => { at(body, fsph(0.085, 8, 6), skin, s * 0.13, 0.44, 0.08); at(body, fsph(0.06, 8, 6), fmat('dfeye', 0xd8a840), s * 0.13, 0.46, 0.13); at(body, fbox(0.07, 0.012, 0.02), matEye, s * 0.13, 0.46, 0.185, { sh: false }); });
+  [-1, 1].forEach(s => { at(body, fsph(0.08, 7, 5), skin, s * 0.22, 0.1, -0.08, { s: [1, 0.7, 1.4] }); at(body, fsph(0.05, 7, 5), skin, s * 0.14, 0.12, 0.2, { s: [1, 0.8, 1.3] }); });
+  const tube = fmat('dftube', 0x9ac46a);
+  at(body, fcyl(0.024, 0.024, 0.38, 6), tube, 0.02, 0.3, 0.38, { r: [Math.PI / 2, 0, 0] });
+  [0.3, 0.42].forEach(z => at(body, fcyl(0.028, 0.028, 0.015, 6), fmat('dfnode', 0x6a8a3a), 0.02, 0.3, z, { r: [Math.PI / 2, 0, 0] }));
+  return { g, body };
+}
+function makeGaleOwl() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const fea = fmat('owf', 0xb89a78), face = fmat('owface', 0xeedcc0), wingM = fmat('oww', 0xa8896a, { ds: true });
+  at(body, fsph(0.28, 10, 8), fea, 0, 0, 0, { s: [1, 1.1, 0.95] });
+  at(body, fsph(0.2, 9, 7), face, 0, 0.05, 0.12, { s: [1.05, 0.85, 0.6] });
+  at(body, fsph(0.15, 8, 6), face, 0, -0.14, 0.12, { s: [1, 1, 0.55] });
+  bigEyes(body, 0.07, 0.24, 0.09, 1.9);
+  at(body, fcone(0.03, 0.06, 4), fmat('owbk', 0xe89a3a), 0, 0.0, 0.26, { r: [Math.PI / 2 + 0.4, 0, 0] });
+  [-1, 1].forEach(s => at(body, fcone(0.05, 0.14, 4), fea, s * 0.17, 0.28, 0, { r: [0, 0, -s * 0.35] }));
+  const wings = [-1, 1].map(s => wingPv(body, s, em('oww', () => leafShape(0.44, 0.18), wingM, 0.02, 0.008), 0.2, 0.04, -0.04, 1.3));
+  const tail = new THREE.Group(); body.add(tail);
+  const wind = fxMat(hdr(0.9, 1.6, 2.4), 0.5); wind.userData.shared = true;
+  [0.42, 0.5].forEach((r, i) => { const t = mesh(ftor(r, 0.012, Math.PI * 1.1, 16), wind, false); t.rotation.set(Math.PI / 2, 0, i * 2.4); t.position.y = -0.1 + i * 0.12; tail.add(t); });
+  [-1, 1].forEach(s => at(body, fcone(0.02, 0.05, 4), fmat('owtl', 0xe0b040), s * 0.06, -0.3, 0.06, { r: [Math.PI, 0, 0] }));
+  return { g, body, wings, tail };
+}
+
+/* ทะเลทราย */
+function makeCactusShooter() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const skin = fmat('cas', 0x4f9a3a), spine = mglow('caspn', hdr(1.0, 2.8, 0.8));
+  at(body, gget('cabody', () => new THREE.CapsuleGeometry(0.26, 0.5, 3, 8)), skin, 0, 0.62, 0);
+  const legs = [-1, 1].map(s => { const l = new THREE.Group(); l.position.set(s * 0.12, 0.26, 0); body.add(l); at(l, fcyl(0.08, 0.09, 0.24, 6), skin, 0, -0.12, 0); return l; });
+  const arms = [1, -1].map(s => {
+    const a = new THREE.Group(); a.position.set(s * 0.26, 0.66, 0); body.add(a);
+    at(a, fcyl(0.08, 0.08, 0.2, 6), skin, s * 0.1, 0, 0, { r: [0, 0, Math.PI / 2] });
+    at(a, gget('caarm', () => new THREE.CapsuleGeometry(0.08, 0.16, 2, 6)), skin, s * 0.2, 0.12, 0);
+    return a;
+  });
+  [-1, 1].forEach(s => at(body, fsph(0.05, 7, 5), matEye, s * 0.09, 0.82, 0.24, { s: [0.8, 1.2, 0.4], sh: false }));
+  at(body, fsph(0.045, 7, 5), matEye, 0, 0.68, 0.25, { s: [0.9, 1.1, 0.4], sh: false });
+  const R = mulberry32(17);
+  for (let i = 0; i < 16; i++) { const a = R() * TAU, y = 0.38 + R() * 0.62; const c = at(body, fcone(0.014, 0.09, 4), spine, Math.sin(a) * 0.27, y, Math.cos(a) * 0.27, { sh: false }); c.lookAt(Math.sin(a) * 2, y, Math.cos(a) * 2); c.rotateX(Math.PI / 2); }
+  return { g, body, legs, armL: arms[0], armR: arms[1], armRest: 0 };
+}
+function makeVenomCobra() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const skin = fmat('vcs', 0xd8a85a), belly = fmat('vcb', 0xf0d49a);
+  at(body, ftor(0.3, 0.12, TAU, 12), skin, 0, 0.12, 0, { r: [Math.PI / 2, 0, 0] });
+  at(body, ftor(0.2, 0.1, TAU, 10), skin, 0, 0.3, 0.02, { r: [Math.PI / 2, 0, 0] });
+  at(body, fcone(0.08, 0.3, 6), skin, 0.36, 0.1, -0.2, { r: [0, 0, -1.3] });
+  const neck = new THREE.Group(); neck.position.set(0, 0.34, 0.06); body.add(neck);
+  [[0, 0.06, 0, 0.1], [0, 0.18, 0.03, 0.095], [0, 0.3, 0.05, 0.09], [0, 0.42, 0.05, 0.09]].forEach(([x, y, z, r]) => at(neck, fsph(r, 8, 6), skin, x, y, z));
+  at(neck, fsph(0.08, 8, 6), belly, 0, 0.3, 0.1, { s: [0.8, 1.4, 0.4] });
+  at(neck, fsph(0.22, 9, 6), skin, 0, 0.44, -0.02, { s: [1.2, 1.05, 0.28] });
+  const head = new THREE.Group(); head.position.set(0, 0.56, 0.08); neck.add(head);
+  at(head, fsph(0.11, 9, 7), skin, 0, 0, 0, { s: [1, 0.8, 1.25] });
+  [-1, 1].forEach(s => at(head, fsph(0.022, 6, 4), matEye, s * 0.06, 0.03, 0.08, { sh: false, s: [1, 0.7, 0.6] }));
+  at(head, fsph(0.06, 8, 6), mglow('vcorb', hdr(0.8, 2.8, 0.6)), 0, -0.04, 0.16, { sh: false });
+  return { g, body, neck };
+}
+function makeUrnWisp() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const clay = fmat('uwc', 0xc8946a), dark = fmat('uwd', 0x3a2418);
+  at(body, gget('uwurn', () => new THREE.LatheGeometry(spline([[0, 0], [0.16, 0.02], [0.26, 0.2], [0.27, 0.36], [0.18, 0.56], [0.13, 0.62], [0.16, 0.68], [0.15, 0.7]], 10), 9)), clay, 0, 0, 0);
+  at(body, fcyl(0.12, 0.12, 0.02, 9), dark, 0, 0.69, 0);
+  [[0.18, 0.3, 0.2, 0.6], [-0.2, 0.42, 0.16, -0.5], [0.05, 0.18, 0.26, 0.2]].forEach(([x, y, z, r]) => { const c = at(body, fbox(0.012, 0.16, 0.012), dark, x, y, z, { sh: false }); c.rotation.z = r; c.lookAt(x * 3, y, z * 3); c.rotateZ(r); });
+  at(body, fsph(0.1, 8, 6), dark, 0.2, 0.34, 0.12, { s: [0.5, 1, 1] });
+  const tail = new THREE.Group(); tail.position.set(0.24, 0.36, 0.14); body.add(tail);
+  const gh = fmat('uwgh', 0xc89aff, { op: 0.8, em: 0x7a3ad0, ei: 1.1 });
+  at(tail, fsph(0.13, 10, 8), gh, 0.06, 0, 0.04, { sh: false });
+  at(tail, fcone(0.08, 0.22, 7), gh, 0.18, -0.05, -0.02, { sh: false, r: [0, 0, -1.9] });
+  bigEyes(tail, 0.02, 0.16, 0.045, 0.95); blush(tail, -0.02, 0.15, 0.075, 0.8);
+  return { g, body, tail };
+}
+
+/* แดนลาวา */
+function makeEmberImp() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const fire = fmat('eif', 0xffa040, { em: 0xff6a10, ei: 1.3 }), tip = mglow('eitip', hdr(2.8, 1.7, 0.4)), horn = fmat('eih', 0x3a2a26);
+  at(body, fico(0.24, 1), fire, 0, 0, 0, { s: [1, 1.15, 0.95] });
+  [[0, 0.3, 0, 0.09, 0.26], [0.1, 0.26, 0.02, 0.07, 0.18], [-0.1, 0.25, 0.03, 0.07, 0.17]].forEach(([x, y, z, r, h]) => at(body, fcone(r, h, 5), tip, x, y, z, { sh: false }));
+  at(body, fcone(0.12, 0.3, 5), tip, 0, -0.32, -0.02, { sh: false, r: [Math.PI, 0, 0.2] });
+  [-1, 1].forEach(s => at(body, fcone(0.04, 0.13, 4), horn, s * 0.13, 0.22, 0.04, { r: [0, 0, -s * 0.5] }));
+  bigEyes(body, 0.04, 0.22, 0.07, 1.3); blush(body, -0.02, 0.21, 0.12);
+  const tail = new THREE.Group(); body.add(tail);
+  [-1, 1].forEach(s => { at(tail, fico(0.07, 0), tip, s * 0.3, -0.02, 0.04, { sh: false }); at(tail, fcone(0.05, 0.12, 5), tip, s * 0.3, 0.07, 0.04, { sh: false }); });
+  return { g, body, tail };
+}
+function makeMagmaBat() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const rock = fmat('mbr', 0x6a4a40), memb = fmat('mbm', 0x3a2622, { ds: true }), lava = mglow('mblava', hdr(2.8, 1.2, 0.2));
+  at(body, fsph(0.2, 9, 7), rock, 0, 0, 0, { s: [1, 1.05, 0.95] });
+  [-1, 1].forEach(s => at(body, fcone(0.07, 0.24, 4), rock, s * 0.1, 0.24, 0, { r: [0, 0, -s * 0.25] }));
+  at(body, fsph(0.045, 7, 5), fmat('mbnose', 0x9a6a5a), 0, -0.02, 0.19, { s: [1.2, 0.8, 0.6] });
+  glowEyes(body, 0.06, 0.17, 0.07, hdr(2.8, 0.5, 0.3), 1.2);
+  [-1, 1].forEach(s => at(body, fcone(0.012, 0.04, 4), matWhite, s * 0.03, -0.08, 0.17, { r: [Math.PI, 0, 0], sh: false }));
+  const wings = [-1, 1].map(s => {
+    const w = em('mbw', () => leafShape(0.5, 0.26), memb, 0.015, 0.006);
+    [[0, 0.15, 0.5], [0.05, 0.28, -0.3], [-0.05, 0.32, 0.6], [0.03, 0.4, -0.2]].forEach(([x, y, r]) => { const c = mesh(fbox(0.012, 0.13, 0.03), lava, false); c.position.set(x, y, 0.012); c.rotation.z = r; w.add(c); });
+    return wingPv(body, s, w, 0.14, 0.04, -0.02, 1.25);
+  });
+  [-1, 1].forEach(s => at(body, fcyl(0.012, 0.012, 0.1, 4), rock, s * 0.06, -0.24, 0.02));
+  at(body, fico(0.08, 0), fmat('mbrock', 0x2a1a16, { em: 0xff4a00, ei: 0.6 }), 0, -0.34, 0.02);
+  return { g, body, wings };
+}
+function makeVolcanicTurret() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const rock = fmat('vtr', 0x4a3a36), rock2 = fmat('vtr2', 0x5e4a44), lava = mglow('vtlava', hdr(2.8, 1.3, 0.25));
+  [[0, 0.3, 0, 0.42, [1.1, 0.9, 1]], [0.3, 0.16, 0.12, 0.22, [1, 0.8, 1]], [-0.32, 0.14, 0.08, 0.2, [1, 0.8, 1]], [0.1, 0.12, 0.34, 0.18, [1, 0.7, 1]]].forEach(([x, y, z, r, s], i) => at(body, fico(r, 0), i ? rock2 : rock, x, y, z, { s }));
+  at(body, gget('vtcrater', () => new THREE.CylinderGeometry(0.3, 0.42, 0.42, 9, 1, true)), fmat('vtcr', 0x3a2c28, { ds: true }), 0, 0.82, 0);
+  at(body, fcyl(0.27, 0.27, 0.02, 9), lava, 0, 0.98, 0, { sh: false });
+  at(body, ftor(0.3, 0.035, TAU, 9), rock2, 0, 1.02, 0, { r: [Math.PI / 2, 0, 0] });
+  glowEyes(body, 0.42, 0.4, 0.13, hdr(2.8, 1.2, 0.3), 1.5);
+  at(body, fbox(0.18, 0.025, 0.02), lava, 0, 0.28, 0.42, { sh: false });
+  [[0.2, 0.6, 0.3, 0.5], [-0.22, 0.55, 0.28, -0.4], [0.32, 0.3, 0.26, 0.2]].forEach(([x, y, z, r]) => at(body, fbox(0.02, 0.18, 0.02), lava, x, y, z, { sh: false, r: [0, 0, r] }));
+  const tail = new THREE.Group(); tail.position.y = 1.15; body.add(tail);
+  const smoke = fmat('vtsm', 0x8a8480, { op: 0.6 });
+  [[0.05, 0.1, 0.1], [0.12, 0.32, 0.08], [0.04, 0.5, 0.065]].forEach(([x, y, r]) => at(tail, fico(r, 0), smoke, x, y, 0, { sh: false }));
+  return { g, body, tail };
+}
+
+/* ดินแดนน้ำแข็ง */
+function makeSnowPenguin() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const back = fmat('spb', 0x6a7488), white = fmat('spw', 0xf2f4f8), scarf = fmat('sps', 0xc83a34);
+  at(body, fsph(0.3, 10, 8), back, 0, 0.34, -0.02, { s: [1, 1.1, 0.95] });
+  at(body, fsph(0.24, 10, 8), white, 0, 0.3, 0.08, { s: [1, 1.1, 0.8] });
+  at(body, fsph(0.1, 8, 6), white, 0, 0.56, 0.18, { s: [1.5, 0.9, 0.6] });
+  bigEyes(body, 0.55, 0.26, 0.07, 1.3);
+  at(body, fcone(0.03, 0.07, 4), fmat('spbk', 0x4a4a52), 0, 0.5, 0.29, { r: [Math.PI / 2, 0, 0] });
+  at(body, ftor(0.22, 0.05, TAU, 12), scarf, 0, 0.44, 0.0, { r: [Math.PI / 2 - 0.1, 0, 0] });
+  at(body, fbox(0.08, 0.2, 0.03), scarf, 0.1, 0.32, 0.22, { r: [0.1, 0, 0.1] });
+  [-1, 1].forEach(s => at(body, fsph(0.07, 7, 5), fmat('spft', 0x3a3e4a), s * 0.1, 0.03, 0.08, { s: [1, 0.5, 1.4] }));
+  const wings = [-1, 1].map(s => wingPv(body, s, em('spfl', () => leafShape(0.28, 0.08), back, 0.04, 0.01), 0.27, 0.42, 0, 2.6));
+  const ball = at(body, fico(0.1, 1), fmat('spball', 0xffffff, { em: 0x3a4a5a, ei: 0.3 }), -0.36, 0.3, 0.12);
+  return { g, body, wings, ball };
+}
+function makeFrostWisp() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const ice = fmat('fwice', 0x7ae6ff, { op: 0.85, em: 0x2a9ac8, ei: 0.9, r: 0.2 });
+  at(body, fico(0.2, 0), ice, 0, 0, 0, { s: [1, 1.1, 0.9] });
+  bigEyes(body, 0.02, 0.17, 0.065, 1.3);
+  const tail = new THREE.Group(); body.add(tail);
+  const shard = gget('fwshard', () => { const geo = new THREE.CylinderGeometry(0, 0.07, 0.34, 6); geo.translate(0, 0.17, 0); return geo; });
+  [[0, 0.95, 0], [0.7, 0.7, 0.1], [-0.7, 0.7, -0.1], [1.0, -0.1, 0], [-1.0, -0.15, 0.1], [0.5, -0.85, 0.2], [-0.45, -0.85, -0.2], [0.2, 0.6, -0.8]].forEach(([x, y, z], i) => {
+    const m = mesh(shard, ice, false); const d = new V3(x, y, z).normalize(); m.position.copy(d).multiplyScalar(0.14);
+    m.quaternion.setFromUnitVectors(new V3(0, 1, 0), d); m.scale.setScalar(i < 3 ? 1.2 : 0.85); tail.add(m);
+  });
+  return { g, body, tail };
+}
+function makeFrostSeal() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const fur = fmat('fsf', 0xf4f6fa), dark = fmat('fsd', 0x2a2c34);
+  at(body, fsph(0.3, 10, 8), fur, 0, 0.24, -0.1, { s: [0.95, 0.75, 1.4] });
+  const head = new THREE.Group(); head.position.set(0, 0.36, 0.3); body.add(head);
+  at(head, fsph(0.22, 10, 8), fur, 0, 0, 0);
+  at(head, fsph(0.08, 8, 6), fmat('fsm', 0xffffff), 0, -0.05, 0.17, { s: [1.3, 0.8, 0.8] });
+  [-1, 1].forEach(s => at(head, fsph(0.03, 7, 5), matEye, s * 0.08, 0.04, 0.19, { sh: false }));
+  at(head, fsph(0.022, 6, 4), dark, 0, -0.02, 0.24, { sh: false, s: [1.3, 0.9, 0.8] });
+  [-1, 1].forEach(s => [0, 1].forEach(j => at(head, fsph(0.008, 5, 4), dark, s * (0.04 + j * 0.025), -0.05 - j * 0.01, 0.22, { sh: false })));
+  [-1, 1].forEach(s => at(body, fsph(0.1, 7, 5), fur, s * 0.24, 0.08, 0.14, { s: [0.5, 0.25, 1.1], r: [0, s * 0.5, 0] }));
+  [-1, 1].forEach(s => at(body, fsph(0.1, 7, 5), fur, s * 0.1, 0.1, -0.58, { s: [0.9, 0.25, 1.2], r: [0, s * 0.6, 0] }));
+  return { g, body, neck: head };
+}
+
+/* ทะเลทรายฟาโรห์ */
+function makeMummyAcolyte() {
+  const hu = makeMummy(); hu.armRest = -0.2;
+  const staff = new THREE.Group(); staff.position.set(0, -0.36, 0.06); hu.armR.add(staff);
+  at(staff, fcyl(0.022, 0.022, 1.1, 6), fmat('maw', 0x5a3a1c), 0, 0.15, 0);
+  const sc = new THREE.Group(); sc.position.y = 0.76; staff.add(sc);
+  at(sc, fsph(0.08, 8, 6), fmat('magold', 0xf2c040, { m: 0.8, r: 0.3, em: 0x5a3a00, ei: 0.4 }), 0, 0, 0, { s: [1, 0.7, 1.3] });
+  [-1, 1].forEach(s => at(sc, fcyl(0.008, 0.008, 0.12, 4), fmat('magold', 0xf2c040), s * 0.07, -0.02, 0.02, { r: [0, 0, Math.PI / 2] }));
+  const halo = fxMat(hdr(1.8, 0.6, 2.8), 0.7); halo.userData.shared = true;
+  at(sc, ftor(0.17, 0.012, TAU, 20), halo, 0, 0, 0, { sh: false });
+  at(sc, fsph(0.15, 10, 8), fmat('maaura', 0xa060ff, { op: 0.25, em: 0x7a2ae0, ei: 1 }), 0, 0, 0, { sh: false });
+  hu.tail = sc;
+  return hu;
+}
+function makeSunScarab() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const gold = fmat('ssg', 0xe8b030, { m: 0.85, r: 0.3, em: 0x4a3000, ei: 0.4 }), wingM = fmat('ssw', 0xffe08a, { op: 0.55, ds: true, em: 0xffb020, ei: 1.1 });
+  [-1, 1].forEach(s => at(body, fsph(0.2, 9, 7), gold, s * 0.1, 0.02, -0.06, { s: [0.65, 0.7, 1.2], r: [0, 0, -s * 0.5] }));
+  at(body, fsph(0.15, 9, 7), gold, 0, 0, 0.16, { s: [1.1, 0.8, 0.8] });
+  const head = new THREE.Group(); head.position.set(0, -0.02, 0.28); body.add(head);
+  at(head, fsph(0.1, 8, 6), fmat('ssh', 0xb8861c, { m: 0.7, r: 0.35 }), 0, 0, 0, { s: [1.2, 0.8, 0.9] });
+  [-1, 1].forEach(s => at(head, fsph(0.04, 8, 6), fmat('sseye', 0x1a3a9a, { em: 0x2a5aff, ei: 0.8, r: 0.2 }), s * 0.07, 0.02, 0.06));
+  [-1, 1].forEach(s => [0, 1, 2].forEach(i => at(body, fcyl(0.012, 0.008, 0.2, 4), gold, s * 0.16, -0.12, 0.12 - i * 0.12, { r: [0.4 - i * 0.4, 0, -s * 0.8] })));
+  const wings = [-1, 1].map(s => wingPv(body, s, em('ssw', () => leafShape(0.62, 0.17), wingM, 0.01, 0.004), 0.12, 0.08, -0.02, 1.35));
+  return { g, body, wings };
+}
+function makeAnubisSentry() {
+  const black = fmat('asb', 0x1e1c22, { r: 0.45 }), gold = fmat('asg', 0xe0b040, { m: 0.85, r: 0.3 }), linen = fmat('asl', 0xf0ece0);
+  const hu = makeHumanoid({ mat: black, kilt: linen, armMat: black, handMat: gold, scale: 0.85 });
+  const H = hu.head;
+  at(H, fbox(0.14, 0.12, 0.22), black, 0, -0.06, 0.24, { r: [0.15, 0, 0] });
+  at(H, fsph(0.03, 6, 4), black, 0, -0.08, 0.36);
+  [-1, 1].forEach(s => { const ear = at(H, fcone(0.07, 0.34, 4), black, s * 0.12, 0.34, -0.02, { r: [0, 0, -s * 0.12] }); at(ear, fcone(0.04, 0.22, 4), gold, 0, -0.02, 0.025); });
+  [-1, 1].forEach(s => at(H, fbox(0.1, 0.36, 0.2), gold, s * 0.24, -0.16, -0.04, { r: [0, 0, s * 0.08] }));
+  glowEyes(H, 0.06, 0.25, 0.09, hdr(0.4, 2.4, 2.8), 1.1);
+  at(hu.body, ftor(0.3, 0.06, TAU, 12), gold, 0, 1.3, 0, { r: [Math.PI / 2, 0, 0], s: [1, 1, 0.6] });
+  [hu.armL, hu.armR].forEach(a => at(a, fcyl(0.085, 0.085, 0.06, 8), gold, 0, -0.18, 0));
+  hu.armR.rotation.x = -1.1;
+  const orb = new THREE.Group(); orb.position.set(0, -0.44, 0.06); hu.armR.add(orb);
+  at(orb, fsph(0.11, 12, 10), mglow('asorb', hdr(0.5, 1.6, 2.8)), 0, 0, 0, { sh: false });
+  const ring = fxMat(hdr(0.4, 1.4, 2.8), 0.6); ring.userData.shared = true;
+  at(orb, ftor(0.16, 0.012, TAU, 18), ring, 0, 0, 0, { sh: false, r: [0.5, 0.3, 0] });
+  hu.tail = orb;
+  return hu;
 }
 
 const enemies = [];
@@ -4044,7 +4373,7 @@ function spawnBoss() {
 const pl = {
   cls: 'hunter', x: 0, z: 3, facing: 0, moveAngle: 0, aimAngle: 0, aimHold: 0, mv: 0, walk: 0,
   level: 1, exp: 0, gold: 0, potions: 3, mpots: 3, mpotCd: 0, hp: 100, mp: 60,
-  atkCd: 0, qCd: 0, eCd: 0, dashCd: 0, potCd: 0, invuln: 0, hurtT: 0, dashT: 0, dashX: 0, dashZ: 0,
+  atkCd: 0, qCd: 0, eCd: 0, dashCd: 0, potCd: 0, slowT: 0, invuln: 0, hurtT: 0, dashT: 0, dashX: 0, dashZ: 0,
   attackAnim: 0, alt: false, spin: 0, spinA: 0, dead: false, deadT: 0, kills: 0, time: 0,
   attr: { str: 0, vit: 0, agi: 0, int: 0, dex: 0, luk: 0 }, stp: 0, sp: 0, skl: [1, 1, 1, 1], path: 0, cd: [0, 0, 0, 0], bf: {}, bag: [], eq: { weapon: null, armor: null, acc: null },
   autoSell: 0, bounty: null, newItem: false, tickets: 0, pity: {}, pets: [], petOn: null, mounts: [], mountOn: null, riding: false, auras: [], auraOn: null, wfxOn: null, auraCol: {}, cards: {}, stones: 0, runes: [], runeDust: 0, cos: null, cosOwned: [], map: 0, dgBest: 0, dgRec: { f: 0, d: 0 }, dgRun: null, dgClaim: [], cosTix: 0, wpnTix: 0, sid: null, mats: {}, guild: null,
@@ -4242,10 +4571,15 @@ const hud = {
   q: $('bQ'), e: $('bE'), r: $('bR'), x: $('bX'), d: $('bDash'), p: $('bPot'), a: $('bAtk'), boss: $('boss'), bossFill: $('bossFill'),
 };
 let hurtFlash = 0;
+/* tower mode tags for the leaderboard: e easy · h hard · v very hard */
+const TMODE = { e: { n: 'อีซี่', c: '#5fd38a' }, h: { n: 'ฮาร์ด', c: '#ff6b7f' }, v: { n: 'เวรี่ฮาร์ด', c: '#c070ff' } };
+const towerModeKey = () => dg.diff === 'vhard' ? 'v' : dg.diff === 'hard' ? 'h' : 'e';
+const tmOk = m => typeof m === 'string' && Object.prototype.hasOwnProperty.call(TMODE, m) ? m : '';
+const tmTag = m => tmOk(m) ? `<i class="tmtag" style="--tm:${TMODE[m].c}">${TMODE[m].n}</i>` : '';
 function towerCommit() {
   const r = pl.dgRun; if (!r || r.d <= 0) return false;
   const R = pl.dgRec || { f: 0, d: 0 }, f = Math.max(r.f, 1);
-  if (r.d > R.d || (r.d === R.d && f > R.f)) { pl.dgRec = { f, d: Math.round(r.d) }; saveGame(); lbPersist(); return true; }
+  if (r.d > R.d || (r.d === R.d && f > R.f)) { pl.dgRec = { f, d: Math.round(r.d), m: tmOk(r.m) }; saveGame(); lbPersist(); return true; }
   return false;
 }
 /* ---------- party bar (left, under the status panel): name, class, HP and a follow button.
@@ -4290,7 +4624,7 @@ function cdNum(b, v) {
 }
 function towerRunWatch() {
   const inT = dg.on && dg.mode === 'tower';
-  if (inT && !pl.dgRun) pl.dgRun = { f: 0, d: 0 };
+  if (inT && !pl.dgRun) pl.dgRun = { f: 0, d: 0, m: towerModeKey() };
   else if (!inT && pl.dgRun) { towerCommit(); pl.dgRun = null; }
 }
 function updateHUD() {
@@ -4311,9 +4645,9 @@ function updateHUD() {
     b.classList.toggle('locked', lock); b.classList.toggle('nomp', !lock && pl.mp < PS[i].mp);
     if (i === 3) b.classList.toggle('ready', !lock && pl.cd[i] <= 0 && pl.mp >= PS[i].mp);
   });
-  hud.d.style.setProperty('--cd', (pl.dashCd / S.dashCd).toFixed(3)); cdNum(hud.d, pl.dashCd); hud.p.style.setProperty('--cd', (pl.potCd / 1).toFixed(3));
+  hud.d.style.setProperty('--cd', (pl.dashCd / S.dashCd).toFixed(3)); cdNum(hud.d, pl.dashCd); hud.p.style.setProperty('--cd', (pl.potCd / (MAP.duel ? DUEL_POT_CD : POT_CD)).toFixed(3)); cdNum(hud.p, pl.potCd);
   hud.p.classList.toggle('nomp', pl.potions <= 0);
-  hud.mana.style.setProperty('--cd', pl.mpotCd.toFixed(3)); hud.mana.classList.toggle('nomp', pl.mpots <= 0);
+  hud.mana.style.setProperty('--cd', (pl.mpotCd / (MAP.duel ? DUEL_POT_CD : POT_CD)).toFixed(3)); cdNum(hud.mana, pl.mpotCd); hud.mana.classList.toggle('nomp', pl.mpots <= 0);
   const showBoss = bossAlive && boss && (Math.hypot(pl.x - boss.x, pl.z - boss.z) < 28 || boss.hp < boss.maxHp);
   hud.boss.hidden = !showBoss;
   if (showBoss) hud.bossFill.style.transform = `scaleX(${Math.max(0, boss.hp / boss.maxHp)})`;
@@ -4360,6 +4694,7 @@ function drawMinimap() {
    ===================================================================== */
 /* ---------- 1:1 duels (online): state shared by the PvP code; the handshake lives in the online build ---------- */
 const DUEL_POT_CD = 15;   // seconds between potions in the arena, fixed
+const POT_CD = 15;        // seconds between potions everywhere (HP and MP potions each have their own timer)
 const DUEL = { on: false, vs: '', vsName: '', ret: null, startAt: 0, over: false, pend: null, wins: 0, losses: 0 };
 let duelSend = (to, m) => {};
 const duelActive = r => DUEL.on && !DUEL.over && r && r.peer === DUEL.vs && MAP.duel;
@@ -4404,7 +4739,7 @@ function mobLeash(e, dt, chasing, dist) {
     if (hd < 0.5) { e.ret = false; e.hp = e.maxHp; return { chase: false }; }
     return { chase: false, home: true, mx: hx / hd, mz: hz / hd };
   }
-  const hurt = e.hp < e.maxHp, sees = dist < Math.min(e.aggro, MOB_SEE);
+  const hurt = e.hp < e.maxHp, sees = dist < Math.min(e.aggro, RANGED[e.kind] ? RANGED[e.kind].range : MOB_SEE);
   if (!chasing || (!sees && !hurt)) { if (hurt && dist > MOB_GIVEUP) e.ret = true; return { chase: false }; }
   if (dist > MOB_GIVEUP) { e.ret = true; return { chase: false }; }
   // past the leash: stand at the edge facing you instead of following further
@@ -5524,15 +5859,21 @@ function dash() {
   const d = Math.hypot(dx, dz); pl.dashX = dx / d; pl.dashZ = dz / d;
   pl.dashT = 0.18; pl.invuln = Math.max(pl.invuln, 0.35); pl.dashCd = S.dashCd; SFX.dash();
 }
-function useMana() {
-  if (state !== 'play' || pl.dead || pl.mpotCd > 0 || pl.mpots <= 0 || pl.mp >= S.maxMp) { if (pl.mpots <= 0) SFX.deny(); return; }
-  pl.mpots--; pl.mpotCd = MAP.duel ? DUEL_POT_CD : 1;
+function useMana(auto = false) {
+  if (state !== 'play' || pl.dead || pl.mpotCd > 0 || pl.mpots <= 0 || pl.mp >= S.maxMp) { if (pl.mpots <= 0 && !auto) SFX.deny(); return; }
+  pl.mpots--; pl.mpotCd = MAP.duel ? DUEL_POT_CD : POT_CD;
   const m = Math.round(S.maxMp * 0.5); pl.mp = Math.min(S.maxMp, pl.mp + m);
   floatText(pl.x, 1.8, pl.z, `+${m} MP`, 'exp'); burst(pl.x, 1, pl.z, hdr(0.4, 1.2, 2.8), 16, 2, 0.8, -1); SFX.heal();
 }
-function usePotion() {
-  if (state !== 'play' || pl.dead || pl.potCd > 0 || pl.potions <= 0 || pl.hp >= S.maxHp) { if (pl.potions <= 0) SFX.deny(); return; }
-  pl.potions--; pl.potCd = MAP.duel ? DUEL_POT_CD : 1;
+// auto potion (settings): drink when HP / MP falls under the chosen share
+function autoPotTick() {
+  if (state !== 'play' || pl.dead) return;
+  if (GFX.autoHp > 0 && pl.potCd <= 0 && pl.potions > 0 && pl.hp < S.maxHp * GFX.autoHp) usePotion(true);
+  if (GFX.autoMp > 0 && pl.mpotCd <= 0 && pl.mpots > 0 && pl.mp < S.maxMp * GFX.autoMp) useMana(true);
+}
+function usePotion(auto = false) {
+  if (state !== 'play' || pl.dead || pl.potCd > 0 || pl.potions <= 0 || pl.hp >= S.maxHp) { if (pl.potions <= 0 && !auto) SFX.deny(); return; }
+  pl.potions--; pl.potCd = MAP.duel ? DUEL_POT_CD : POT_CD;
   const h = Math.round(S.maxHp * 0.45); pl.hp = Math.min(S.maxHp, pl.hp + h);
   floatText(pl.x, 1.8, pl.z, `+${h}`, 'heal'); burst(pl.x, 1, pl.z, hdr(2.6, 0.5, 0.7), 16, 2, 0.8, -1); SFX.heal();
 }
@@ -5735,7 +6076,7 @@ const pauseHTML = () => `<p class="eyebrow">พักเกม</p><h2 class="tit
 function gfxHTML() {
   const row = (label, k, opts) => `<div class="gfxrow"><span>${label}</span>${opts.map(([v, t]) => { const on = String(typeof GFX[k] === 'boolean' ? (GFX[k] ? 1 : 0) : GFX[k]) === String(v); return `<button class="btn seg${on ? ' on' : ''}" data-act="gfx" data-k="${k}" data-v="${v}" aria-pressed="${on}">${t}</button>`; }).join('')}</div>`;
   const pre = Object.keys(GFX_PRESET).find(p => Object.entries(GFX_PRESET[p]).every(([k, v]) => GFX[k] === v));
-  return `<p class="eyebrow">ตั้งค่า</p><h2 class="title sm">กราฟิก</h2>
+  return `<p class="eyebrow">ตั้งค่า</p><h2 class="title sm">กราฟิกและการเล่น</h2>
   <p class="lead">ถ้าเกมกระตุกหรือเครื่องร้อน ให้เลือก “ประหยัด” ถ้าเครื่องแรงเลือก “สวยสุด” ค่าที่ตั้งจะจำไว้ในเครื่องนี้</p>
   <div class="gfx">
     <div class="gfxrow"><span>พรีเซ็ต</span>${[['eco', 'ประหยัด'], ['bal', 'สมดุล'], ['high', 'สวยสุด']].map(([v, t]) => `<button class="btn seg${pre === v ? ' on' : ''}" data-act="gfx" data-k="preset" data-v="${v}" aria-pressed="${pre === v}">${t}</button>`).join('')}</div>
@@ -5745,6 +6086,8 @@ function gfxHTML() {
     ${row('เอฟเฟกต์', 'fx', [[0.4, 'น้อย'], [0.7, 'กลาง'], [1, 'เต็ม']])}
     ${row('จำกัดเฟรม', 'fps', [[30, '30 FPS'], [60, '60 FPS']])}
     ${row('แสดง FPS', 'showFps', [[1, 'เปิด'], [0, 'ปิด']])}
+    ${row('ยา HP อัตโนมัติ', 'autoHp', [[0, 'ปิด'], [0.3, 'HP<30%'], [0.5, 'HP<50%'], [0.7, 'HP<70%']])}
+    ${row('ยา MP อัตโนมัติ', 'autoMp', [[0, 'ปิด'], [0.2, 'MP<20%'], [0.4, 'MP<40%'], [0.6, 'MP<60%']])}
     ${xmasOn() ? row('🎄 เพลงคริสต์มาส', 'xmus', [[1, 'เปิด'], [0, 'ปิด']]) + row('🎄 หิมะตก', 'xsnow', [[1, 'เปิด'], [0, 'ปิด']]) : ''}
   </div>
   <div class="btns"><button class="btn primary" data-act="gfxback">กลับ</button></div>`;
@@ -5800,8 +6143,188 @@ function setClass(k) {
   $('clsName').textContent = CLASSES[k].th;
   refreshSkillHUD(); refreshWeaponLook();
 }
+/* ---------- monster projectiles: straight shots, fans, rings, lobbed blobs, meteors, beams, waves, homing curses.
+   The simulating side (solo / host / run leader) deals damage; everyone else draws the same shot from an 'esh' message. ---------- */
+const eShots = [];
+let shotTargets = () => [{ me: true, x: pl.x, z: pl.z, dead: pl.dead || state !== 'play' }];
+let shotHit = (tg, dmg, mag) => hurtPlayer(dmg, mag, false);
+let shotNet = () => {};
+const SHOT_LOOK = {};
+function shotMesh(look) {
+  const L = SHOT_LOOK[look] || (SHOT_LOOK[look] = (() => {
+    switch (look) {
+      case 'spore': return [fsph(0.09, 7, 5), mglow('shspore', hdr(1.0, 2.8, 1.0))];
+      case 'acorn': return [fsph(0.09, 7, 5), fmat('shacorn', 0xa86a2a), [0.9, 1.25, 0.9]];
+      case 'nectar': return [fsph(0.11, 8, 6), mglow('shnec', hdr(2.8, 1.8, 0.3)), [1, 1.25, 1]];
+      case 'moth': return [ftor(0.3, 0.05, Math.PI * 1.2, 12), mglow('shmoth', hdr(2.0, 0.9, 2.8))];
+      case 'dart': return [fcone(0.03, 0.22, 4), mglow('shdart', hdr(1.6, 2.8, 0.5)), null, [Math.PI / 2, 0, 0]];
+      case 'feather': return [fcone(0.05, 0.3, 4), fmat('shfea', 0xe8f4ff, { em: 0x6aa8ff, ei: 0.6 }), [1, 1, 0.3], [Math.PI / 2, 0, 0]];
+      case 'spine': return [fcone(0.03, 0.24, 4), mglow('shspine', hdr(1.0, 2.8, 0.8)), null, [Math.PI / 2, 0, 0]];
+      case 'venom': return [fsph(0.12, 8, 6), mglow('shven', hdr(0.8, 2.8, 0.5))];
+      case 'rock': return [fico(0.13, 0), fmat('shrock', 0xb88a5a)];
+      case 'fire': return [fico(0.12, 1), mglow('shfire', hdr(2.8, 1.3, 0.3))];
+      case 'lava': return [fico(0.11, 0), mglow('shlava', hdr(2.8, 0.9, 0.2))];
+      case 'meteor': return [fico(0.3, 0), fmat('shmet', 0x3a2622, { em: 0xff5a10, ei: 1.2 })];
+      case 'snow': return [fico(0.13, 1), fmat('shsnow', 0xffffff, { em: 0x8ab0d0, ei: 0.4 })];
+      case 'ice': return [fcone(0.05, 0.34, 6), fmat('shice', 0x9aeeff, { em: 0x2a9ac8, ei: 1, op: 0.9 }), null, [Math.PI / 2, 0, 0]];
+      case 'frost': return [ftor(0.34, 0.07, Math.PI * 1.1, 12), mglow('shfrost', hdr(1.2, 2.4, 2.8))];
+      case 'curse': return [fsph(0.14, 9, 7), mglow('shcurse', hdr(1.8, 0.5, 2.8))];
+      case 'orb': return [fsph(0.17, 10, 8), mglow('shorb', hdr(0.5, 1.6, 2.8))];
+      default: return [fsph(0.1, 7, 5), mglow('shdef', hdr(2.8, 2.8, 2.8))];
+    }
+  })());
+  const m = new THREE.Mesh(L[0], L[1]); m.castShadow = false;
+  if (L[2]) m.scale.set(L[2][0], L[2][1], L[2][2]);
+  const g = new THREE.Group(); if (L[3]) m.rotation.set(L[3][0], L[3][1], L[3][2]); g.add(m);
+  return g;
+}
+/* each ranged monster: k = pattern, look = projectile, range, rate (s between shots), dm = damage share, sp = speed */
+const RANGED = {
+  sporeSprite: { k: 'line', look: 'spore', range: 8, rate: 2.2, dm: 0.9, sp: 9, col: [1.0, 2.8, 1.0] },
+  acornSquirrel: { k: 'line', look: 'acorn', range: 8.5, rate: 1.9, dm: 0.85, sp: 11, col: [2.4, 1.4, 0.5] },
+  nectarBloom: { k: 'arc', look: 'nectar', range: 9, rate: 2.6, dm: 1.15, aoe: 1.4, T: 1.0, col: [2.8, 1.8, 0.3] },
+  mysticMoth: { k: 'wave', look: 'moth', range: 7.5, rate: 2.6, dm: 1.0, sp: 7, grow: 1.6, col: [2.0, 0.9, 2.8] },
+  dartFrog: { k: 'line', look: 'dart', range: 10, rate: 2.3, dm: 1.0, sp: 16, col: [1.6, 2.8, 0.5] },
+  galeOwl: { k: 'fan', look: 'feather', range: 8.5, rate: 2.6, dm: 0.7, sp: 12, n: 3, spread: 0.32, col: [1.4, 2.0, 2.8] },
+  cactusShooter: { k: 'ring', look: 'spine', range: 6.5, rate: 2.8, dm: 0.7, sp: 9, n: 8, col: [1.0, 2.8, 0.8] },
+  venomCobra: { k: 'pool', look: 'venom', range: 8.5, rate: 3.0, dm: 0.9, aoe: 1.3, T: 0.9, pool: 3, col: [0.8, 2.8, 0.5] },
+  urnWisp: { k: 'arc', look: 'rock', range: 9, rate: 2.4, dm: 1.1, aoe: 1.2, T: 0.9, col: [2.4, 1.6, 0.8] },
+  emberImp: { k: 'burst', look: 'fire', range: 8.5, rate: 2.4, dm: 0.6, sp: 11, n: 3, gap: 0.18, col: [2.8, 1.3, 0.3] },
+  magmaBat: { k: 'arc', look: 'lava', range: 6.5, rate: 2.2, dm: 1.0, aoe: 1.5, T: 0.6, col: [2.8, 0.9, 0.2] },
+  volcanicTurret: { k: 'meteor', look: 'meteor', range: 11, rate: 3.4, dm: 1.5, aoe: 2.0, T: 1.3, col: [2.8, 1.0, 0.2] },
+  snowPenguin: { k: 'arc', look: 'snow', range: 8.5, rate: 2.4, dm: 0.95, aoe: 1.3, T: 0.85, slow: 2, col: [1.6, 2.2, 2.8] },
+  frostWisp: { k: 'line', look: 'ice', range: 9.5, rate: 2.1, dm: 1.0, sp: 15, col: [0.8, 2.4, 2.8] },
+  frostSeal: { k: 'wave', look: 'frost', range: 6.5, rate: 2.8, dm: 1.05, sp: 6.5, grow: 1.8, slow: 1.6, col: [1.2, 2.4, 2.8] },
+  mummyAcolyte: { k: 'homing', look: 'curse', range: 10, rate: 3.0, dm: 1.2, sp: 5.5, turn: 2.6, life: 3.2, col: [1.8, 0.5, 2.8] },
+  sunScarab: { k: 'laser', look: 'laser', range: 10, rate: 3.2, dm: 1.4, charge: 0.8, w: 0.75, col: [2.8, 2.2, 0.6] },
+  anubisSentry: { k: 'line', look: 'orb', range: 10.5, rate: 2.6, dm: 1.25, sp: 7.5, r: 0.38, col: [0.5, 1.6, 2.8] },
+};
+const shotCol = src => hdr(...(RANGED[src] || { col: [2.8, 2.8, 2.8] }).col);
+function addShot(o) {
+  const g = o.look === 'laser' ? null : shotMesh(o.look);
+  if (g) { g.position.set(o.x, o.y, o.z); g.rotation.y = Math.atan2(o.vx || 0, o.vz || 0); scene.add(g); }
+  eShots.push(Object.assign({ t: 0, hit: null, g }, o));
+}
+// lay out the shots for one attack; vis = draw only (the shooter's machine deals the damage)
+function spawnShots(src, x, z, tx, tz, dmg, mag, vis) {
+  const R = RANGED[src]; if (!R) return;
+  const dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz) || 1, ang = Math.atan2(dx, dz), y = 0.8;
+  const base = { src, look: R.look, dmg, mag, vis, slow: R.slow || 0, r: R.r || 0.3, y };
+  const straight = (a, delay = 0) => addShot({ ...base, k: 'line', x, z, vx: Math.sin(a) * R.sp, vz: Math.cos(a) * R.sp, life: (R.range * 1.15) / R.sp, delay });
+  if (R.k === 'line') straight(ang);
+  else if (R.k === 'fan') for (let i = 0; i < R.n; i++) straight(ang + (i - (R.n - 1) / 2) * R.spread);
+  else if (R.k === 'ring') for (let i = 0; i < R.n; i++) straight(ang + i / R.n * TAU);
+  else if (R.k === 'burst') for (let i = 0; i < R.n; i++) straight(ang + (i - 1) * 0.06, i * R.gap);
+  else if (R.k === 'arc' || R.k === 'pool' || R.k === 'meteor') {
+    const ex = x + dx / d * Math.min(d, R.range), ez = z + dz / d * Math.min(d, R.range);
+    telegraph(ex, ez, R.aoe, R.T, shotCol(src));
+    addShot({ ...base, k: R.k, x, z, sx: x, sz: z, tx: ex, tz: ez, T: R.T, aoe: R.aoe, pool: R.pool || 0, y: R.k === 'meteor' ? 9 : y });
+  }
+  else if (R.k === 'wave') addShot({ ...base, k: 'wave', x, z, vx: Math.sin(ang) * R.sp, vz: Math.cos(ang) * R.sp, life: R.range / R.sp, grow: R.grow, r: 0.5 });
+  else if (R.k === 'homing') addShot({ ...base, k: 'homing', x, z, vx: Math.sin(ang) * R.sp, vz: Math.cos(ang) * R.sp, sp: R.sp, turn: R.turn, life: R.life, r: 0.35 });
+  else if (R.k === 'laser') {
+    const ex = x + Math.sin(ang) * R.range, ez = z + Math.cos(ang) * R.range;
+    const line = new THREE.Mesh(fbox(1, 1, 1), fxMat(shotCol(src), 0.35)); line.scale.set(0.08, 0.02, R.range); line.position.set((x + ex) / 2, 0.08, (z + ez) / 2); line.rotation.y = ang;
+    addEffect(line, R.charge, k => { line.scale.x = 0.08 + k * R.w; line.material.opacity = 0.2 + 0.5 * Math.abs(Math.sin(k * 20)); });
+    addShot({ ...base, k: 'laser', x, z, tx: ex, tz: ez, T: R.charge, w: R.w, ang });
+  }
+}
+function mobShoot(e, dx, dz) {
+  const src = e.kind, tx = e.x + dx, tz = e.z + dz;
+  spawnShots(src, e.x, e.z, tx, tz, e.dmg * RANGED[src].dm, !!e.mag, false);
+  shotNet({ t: 'fx', k: 'esh', s: src, x: r2s(e.x), z: r2s(e.z), tx: r2s(tx), tz: r2s(tz) });
+  e.pop = 1; if (e.parts && e.parts.ball) e.parts.ball.visible = false;
+  if (e.parts && e.parts.ball) schedule(0.8, () => { if (e.parts) e.parts.ball.visible = true; });
+}
+const r2s = v => Math.round(v * 100) / 100;
+function shotDamageAt(s, x, z, r) {
+  if (s.vis) return false;
+  let any = false;
+  for (const tg of shotTargets()) {
+    if (tg.dead || Math.hypot(tg.x - x, tg.z - z) > r + 0.45) continue;
+    if (s.hit) { if (s.hit.has(tg.id || 'me')) continue; s.hit.add(tg.id || 'me'); }
+    shotHit(tg, s.dmg, s.mag); any = true;
+    if (s.slow && tg.me) pl.slowT = Math.max(pl.slowT || 0, s.slow);
+    if (!s.hit) return true;
+  }
+  return any;
+}
+function landFx(s) {
+  const c = shotCol(s.src);
+  ringFx(s.tx, s.tz, c, 0.2, s.aoe, 0.35); burst(s.tx, 0.4, s.tz, c, s.k === 'meteor' ? 26 : 12, s.k === 'meteor' ? 5 : 3);
+  if (s.k === 'meteor') shake(0.12);
+}
+function updateShots(dt) {
+  for (let i = eShots.length - 1; i >= 0; i--) {
+    const s = eShots[i];
+    if (s.delay > 0) { s.delay -= dt; if (s.g) s.g.visible = false; continue; }
+    if (s.g) s.g.visible = true;
+    s.t += dt; let done = false;
+    if (s.k === 'line' || s.k === 'wave' || s.k === 'homing') {
+      if (s.k === 'homing') {
+        let best = null, bd = 1e9; for (const tg of shotTargets()) { if (tg.dead) continue; const d = Math.hypot(tg.x - s.x, tg.z - s.z); if (d < bd) { bd = d; best = tg; } }
+        if (best) { const want = Math.atan2(best.x - s.x, best.z - s.z), cur = Math.atan2(s.vx, s.vz), na = lerpAngle(cur, want, Math.min(1, s.turn * dt)); s.vx = Math.sin(na) * s.sp; s.vz = Math.cos(na) * s.sp; }
+        if (Math.random() < 0.5) burst(s.x, s.y, s.z, shotCol(s.src), 1, 0.4, 0.4, -0.6);
+      }
+      s.x += s.vx * dt; s.z += s.vz * dt;
+      if (s.k === 'wave') { s.r = 0.5 + s.t * s.grow; if (!s.hit) s.hit = new Set(); if (s.g) { s.g.scale.setScalar(s.r / 0.3); s.g.children[0].material.opacity = 1; } }
+      if (s.g) { s.g.position.set(s.x, s.y, s.z); s.g.rotation.y = Math.atan2(s.vx, s.vz); if (s.look === 'acorn' || s.look === 'rock') s.g.children[0].rotation.x += dt * 12; }
+      if (s.look === 'spore' && Math.random() < 0.4) burst(s.x, s.y, s.z, shotCol(s.src), 1, 0.3, 0.3, -0.3);
+      if (shotDamageAt(s, s.x, s.z, s.r) && s.k !== 'wave') done = true;
+      if (s.t >= s.life) done = true;
+      if (s.k === 'line' && done && s.t < s.life) burst(s.x, s.y, s.z, shotCol(s.src), 6, 2);
+    } else if (s.k === 'arc' || s.k === 'pool' || s.k === 'meteor') {
+      const k = Math.min(1, s.t / s.T);
+      if (s.k === 'meteor') { s.x = lerp(s.tx + 2, s.tx, k); s.z = lerp(s.tz - 1, s.tz, k); s.y = lerp(9, 0.3, k * k); if (Math.random() < 0.8) burst(s.x, s.y, s.z, shotCol(s.src), 1, 0.5, 0.4, -1); }
+      else { s.x = lerp(s.sx, s.tx, k); s.z = lerp(s.sz, s.tz, k); s.y = 0.8 + Math.sin(k * Math.PI) * 2.4 - k * 0.5; }
+      if (s.g) { s.g.position.set(s.x, s.y, s.z); s.g.rotation.x += dt * 6; }
+      if (k >= 1) {
+        landFx(s); s.hit = new Set(); shotDamageAt(s, s.tx, s.tz, s.aoe);
+        if (s.k === 'pool' && s.pool) venomPool(s);
+        done = true;
+      }
+    } else if (s.k === 'laser') {
+      if (s.t >= s.T) {
+        const c = shotCol(s.src), len = Math.hypot(s.tx - s.x, s.tz - s.z);
+        const beam = new THREE.Mesh(fbox(1, 1, 1), fxMat(c, 0.9)); beam.scale.set(s.w, 0.25, len); beam.position.set((s.x + s.tx) / 2, 0.75, (s.z + s.tz) / 2); beam.rotation.y = s.ang;
+        addEffect(beam, 0.28, k => { beam.scale.x = s.w * (1 - k * 0.8); beam.material.opacity = 0.9 * (1 - k); });
+        burst(s.tx, 0.6, s.tz, c, 14, 3);
+        if (!s.vis) {
+          s.hit = new Set();
+          for (const tg of shotTargets()) {
+            if (tg.dead) continue;
+            const px = tg.x - s.x, pz = tg.z - s.z, along = px * Math.sin(s.ang) + pz * Math.cos(s.ang), side = Math.abs(px * Math.cos(s.ang) - pz * Math.sin(s.ang));
+            if (along > 0 && along < len && side < s.w / 2 + 0.45) shotHit(tg, s.dmg, s.mag);
+          }
+        }
+        done = true;
+      }
+    }
+    if (done) { if (s.g) scene.remove(s.g); eShots.splice(i, 1); }
+  }
+}
+function venomPool(s) {
+  const c = shotCol(s.src), g = new THREE.Group(); g.position.set(s.tx, 0.06, s.tz);
+  const disc = new THREE.Mesh(discGeo, fxMat(c, 0.35)); disc.rotation.x = -Math.PI / 2; disc.scale.setScalar(s.aoe); g.add(disc);
+  let tick = 0;
+  addEffect(g, s.pool, k => {
+    disc.material.opacity = 0.35 * (1 - k * 0.7);
+    if (Math.random() < 0.3) burst(s.tx + rnd(-s.aoe, s.aoe) * 0.6, 0.15, s.tz + rnd(-s.aoe, s.aoe) * 0.6, c, 1, 0.6, 0.5, -1.2);
+    if (s.vis) return;
+    const now = k * s.pool; if (now - tick < 0.5) return; tick = now;
+    for (const tg of shotTargets()) if (!tg.dead && Math.hypot(tg.x - s.tx, tg.z - s.tz) < s.aoe + 0.3) shotHit(tg, s.dmg * 0.25, s.mag);
+  });
+}
+function clearShots() { for (const s of eShots) if (s.g) scene.remove(s.g); eShots.length = 0; }
+/* the AI side of a ranged monster: hold at range, shoot when the target is inside it */
+function mobRanged(e, dist, chasing, dx, dz, tgDead) {
+  const R = RANGED[e.kind];
+  if (!R || !chasing || tgDead || e.stunT > 0 || e.atkCd > 0 || dist > R.range) return;
+  mobShoot(e, dx, dz); e.atkCd = R.rate * rnd(0.85, 1.15);
+}
+
 function clearWorld() {
-  clearAllies();
+  clearAllies(); clearShots();
   for (const e of [...enemies]) { scene.remove(e.g); if (e.bar) e.bar.remove(); }
   enemies.length = 0;
   for (const p of projectiles) scene.remove(p.m); projectiles.length = 0;
@@ -5828,7 +6351,7 @@ function startGame(save) {
   pl.cosCol = {};
   if (save && save.cosCol && typeof save.cosCol === 'object') for (const t in save.cosCol) { const c = save.cosCol[t]; if (Object.prototype.hasOwnProperty.call(COSTUMES, t) && Array.isArray(c) && cosColOk(c[0]) && cosColOk(c[1])) pl.cosCol[t] = [c[0], c[1]]; }
   pl.cos = save && COSTUMES[save.cos] && pl.cosOwned.includes(save.cos) && cosFits(save.cos, k) ? save.cos : null;
-  pl.dgBest = clamp(Math.round(num(save?.dgBest)), 0, DG_MAX); { const r = save && save.dgRec; pl.dgRec = r && typeof r === 'object' ? { f: clamp(Math.round(num(r.f)), 0, DG_MAX), d: clamp(num(r.d), 0, 1e15) } : { f: pl.dgBest, d: 0 }; pl.dgRun = null; }
+  pl.dgBest = clamp(Math.round(num(save?.dgBest)), 0, DG_MAX); { const r = save && save.dgRec; pl.dgRec = r && typeof r === 'object' ? { f: clamp(Math.round(num(r.f)), 0, DG_MAX), d: clamp(num(r.d), 0, 1e15), m: tmOk(r.m) } : { f: pl.dgBest, d: 0 }; pl.dgRun = null; }
   pl.dgClaim = Array.isArray(save?.dgClaim) ? [...new Set(save.dgClaim.map(Number).filter(f => DG_REWARD[f]))] : [];
   { const cl = a => Array.isArray(a) ? [...new Set(a.map(Number).filter(f => DG_DIFF.easy.rw[f]))] : [];
     const old = save && save.dgBE === undefined ? pl.dgBest : 0;   // floors already reached under the old (harder) tower unlock both modes
@@ -7158,7 +7681,7 @@ function lbRows(mode) {
   if (!mode) mode = LB.tab || 'auto';
   let glob = null; if (mode !== 'online') { try { glob = lbGlobal(); } catch (_) { glob = null; } }
   LB.mode = glob ? 'all' : 'online';
-  const me = { id: 'me', me: true, name: net.myName || 'คุณ', cls: pl.cls, lv: pl.level, tb: pl.dgRec.f || 0, td: pl.dgRec.d || 0,
+  const me = { id: 'me', me: true, name: net.myName || 'คุณ', cls: pl.cls, lv: pl.level, tb: pl.dgRec.f || 0, td: pl.dgRec.d || 0, tm: tmOk(pl.dgRec.m),
     cs: cosLook(pl.cos), mo: pl.mountOn && MOUNTS[pl.mountOn] ? pl.mountOn : null, wl: wlCode(lookOf(pl.eq && pl.eq.weapon)), au: auKeyOf(pl.auraOn), wx: auKeyOf(pl.wfxOn), po: pl.lbPose || '' };
   const seen = new Set(), rows = [me];
   let others = []; if (glob) others = glob; else { try { others = lbSource() || []; } catch (_) { others = []; } }
@@ -7167,7 +7690,7 @@ function lbRows(mode) {
     const [csK, moK, poK] = typeof g.cs === 'string' ? g.cs.split('|') : [null, null, null], mo = typeof g.mo === 'string' ? g.mo : moK, po = poseOk(g.lp) ? g.lp : poseOk(poK) ? poK : '';
     const A1 = auParse(g.au), A2 = auParse(g.wx);
     rows.push({ id: o.id, alt: !!o.alt, name: String(o.name || '').slice(0, 16) || `${CLASSES[g.c].th}นิรนาม`, cls: g.c, lv: clamp(Math.round(num(g.l, 1)), 1, MAXLV + 5),
-      tb: clamp(Math.round(num(g.tb)), 0, DG_MAX), td: clamp(num(g.td), 0, 1e15), cs: csK && COSTUMES[csK] ? csK : null, mo: mo && MOUNTS[mo] ? mo : null,
+      tb: clamp(Math.round(num(g.tb)), 0, DG_MAX), td: clamp(num(g.td), 0, 1e15), tm: tmOk(g.tm), cs: csK && COSTUMES[csK] ? csK : null, mo: mo && MOUNTS[mo] ? mo : null,
       wl: g.wl, au: A1 && AURAS[A1.t].slot === 'aura' ? g.au : '', wx: A2 && AURAS[A2.t].slot === 'weapon' ? g.wx : '', po });
   }
   rows.sort((a, b) => b.td - a.td || b.tb - a.tb || (a.me ? -1 : b.me ? 1 : 0));
@@ -7194,6 +7717,7 @@ function lbDraw() {
     x.textAlign = 'left'; x.fillStyle = r.me ? '#e8fff4' : '#f4ecdc'; x.font = '600 32px Sarabun, Kanit, sans-serif'; x.fillText((r.me ? '★ ' : '') + r.name, 136, cy);
     x.fillStyle = '#b8c8c0'; x.font = '24px Sarabun, sans-serif'; x.fillText(`${CLASSES[r.cls].th} Lv ${r.lv}`, 470, cy);
     x.textAlign = 'right'; x.fillStyle = '#7dffb8'; x.font = '600 32px Kanit, sans-serif'; x.fillText(r.tb ? `ชั้น ${r.tb}` : 'ยังไม่ลง', 800, cy);
+    if (r.tm) { x.fillStyle = TMODE[r.tm].c; x.font = '600 20px Kanit, sans-serif'; x.fillText(TMODE[r.tm].n, 800, cy + 26); }
     x.fillStyle = '#ffb27a'; x.font = '600 30px Kanit, sans-serif'; x.fillText(`⚔ ${fmtDmg(r.td)}`, W - 64, cy);
   });
   const me = LB.rows.find(r => r.me); x.textAlign = 'center';
@@ -7266,14 +7790,14 @@ function lbTick(dt, t, group) {
     P.ch.root.position.set(P.x, P.h + 0.08 + lift + (P.ch.pzs ? P.ch.pzs.y : 0), P.z);
     const [sx, sy, vis] = toScreen(P.x, P.h + 2.35 + (P.ch.mount ? Math.max(0, P.ch.body.position.y) : 0), P.z), pd = Math.hypot(pl.x - P.x, pl.z - P.z);
     if (!vis || pd > 24 || state === 'menu') { P.plate.el.hidden = true; continue; }
-    P.plate.nm.textContent = `${P.rk + 1}. ${r.name}`; P.plate.sub.textContent = `ชั้น ${r.tb} · ⚔ ${fmtDmg(r.td)}`;
+    P.plate.nm.textContent = `${P.rk + 1}. ${r.name}`; P.plate.sub.textContent = `${r.tm ? TMODE[r.tm].n + ' · ' : ''}ชั้น ${r.tb} · ⚔ ${fmtDmg(r.td)}`;
     P.plate.el.hidden = false; P.plate.el.style.transform = `translate(${sx - 60}px,${sy}px) translateY(-100%)`;
   }
 }
 function towerStatHTML() {
   const rows = lbRows(), me = rows.find(r => r.me);
   return `<section class="sec"><h3>สถิติหอคอยอเวจี<span>ข้อมูลส่วนตัว</span></h3>
-    <div class="lbme"><div><small>ดาเมจสูงสุดต่อรอบ</small><b>⚔ ${fmtDmg(pl.dgRec.d)}</b></div><div><small>ชั้นในรอบนั้น</small><b>${pl.dgRec.f || 0} / ${DG_MAX}</b></div><div><small>อันดับตอนนี้</small><b>${me.rank} / ${rows.length}</b></div></div>
+    <div class="lbme"><div><small>ดาเมจสูงสุดต่อรอบ</small><b>⚔ ${fmtDmg(pl.dgRec.d)}</b></div><div><small>ชั้นในรอบนั้น</small><b>${pl.dgRec.f || 0} / ${DG_MAX} ${tmTag(pl.dgRec.m)}</b></div><div><small>อันดับตอนนี้</small><b>${me.rank} / ${rows.length}</b></div></div>
     <div class="row2"><button class="mini gold" data-act="tab" data-tab="rank">ดูทำเนียบผู้พิชิตหอคอย</button></div></section>`;
 }
 function rankHTML() {
@@ -7281,7 +7805,7 @@ function rankHTML() {
   if (!hasG) LB.tab = 'auto';
   const rows = lbRows(LB.tab === 'online' ? 'online' : 'auto'), me = rows.find(r => r.me), medal = ['#ffc850', '#d8e0ec', '#e0985a'];
   const tabs = hasG ? `<div class="row2"><button class="mini${LB.tab !== 'online' ? ' gold' : ''}" data-act="lbtab" data-t="auto">ทุกคน (ถาวร)</button><button class="mini${LB.tab === 'online' ? ' gold' : ''}" data-act="lbtab" data-t="online">ออนไลน์ตอนนี้</button></div>` : '';
-  const row = r => `<div class="lbrow${r.me ? ' me' : ''}"><span class="lbn" ${medal[r.rank - 1] ? `style="background:${medal[r.rank - 1]};color:#2a1a0a"` : ''}>${r.rank}</span><div><b>${esc(r.name)}${r.me ? ' (คุณ)' : r.alt ? ' (ตัวอื่นของคุณ)' : ''}</b><small>${CLASSES[r.cls].th} · Lv ${r.lv}</small></div><em>${r.tb ? `ชั้น ${r.tb}` : 'ยังไม่ลง'}</em><strong>⚔ ${fmtDmg(r.td)}</strong></div>`;
+  const row = r => `<div class="lbrow${r.me ? ' me' : ''}"><span class="lbn" ${medal[r.rank - 1] ? `style="background:${medal[r.rank - 1]};color:#2a1a0a"` : ''}>${r.rank}</span><div><b>${esc(r.name)}${r.me ? ' (คุณ)' : r.alt ? ' (ตัวอื่นของคุณ)' : ''}</b><small>${CLASSES[r.cls].th} · Lv ${r.lv}</small></div><em>${r.tb ? `ชั้น ${r.tb}` : 'ยังไม่ลง'}${tmTag(r.tm)}</em><strong>⚔ ${fmtDmg(r.td)}</strong></div>`;
   const above = rows[me.rank - 2];
   return `<section class="sec"><h3>ทำเนียบผู้พิชิตหอคอย<span>${LB.mode === 'all' ? `อันดับถาวร ${rows.length} คน` : `ออนไลน์อยู่ ${rows.length} คน`}</span></h3>${tabs}
     <div class="lbme"><div><small>อันดับของคุณตอนนี้</small><b>${me.rank} / ${rows.length}</b></div><div><small>ดาเมจสูงสุดต่อรอบ</small><b>⚔ ${fmtDmg(me.td)}</b></div><div><small>ชั้นในรอบนั้น</small><b>${me.tb} / ${DG_MAX}</b></div></div>
@@ -8332,11 +8856,12 @@ function bossHitArea(x, z, r, dmg, mag = true, hit = null) {
   if (Math.hypot(pl.x - x, pl.z - z) < r) { if (hit) hit.add('me'); hurtPlayer(dmg, mag, true); }
 }
 const later = (e, d, fn) => schedule(d, () => { if (e.alive) fn(); });
+const BOSS_SK_RATE = 0.8;   // every boss (map, tower, other dungeons) waits 20% less between skills and slams
 function bossSpecial(e, dx, dz, dist) {
   const kit = BOSS_KIT[e.kind] || ['nova', 'rain'], kind = kit[e.skI++ % kit.length];
   const tx = e.x + dx, tz = e.z + dz, D = e.dmg * (e.fury ? 1.25 : 1), ang = Math.atan2(dx, dz), f = e.fury ? 0.6 : e.enraged ? 0.75 : 1;
   e.state = 'cast'; e.stateT = 0; e.castDur = 1; e.chg = null;
-  e.skCd = ((e.fury ? 2.6 : e.enraged ? 3.6 : 5) + Math.random()) * (e.hard > 1 ? 0.75 : 1);
+  e.skCd = ((e.fury ? 2.6 : e.enraged ? 3.6 : 5) + Math.random()) * (e.hard > 1 ? 0.75 : 1) * BOSS_SK_RATE;
   const r2 = v => Math.round(v * 100) / 100;
   if (kind === 'nova') {
     const r = 6.5, d = 1 * f + 0.25, x = r2(e.x), z = r2(e.z);
@@ -8423,7 +8948,7 @@ function updateBoss(e, dt, dx, dz, dist, tg) {
   } else {
     const k = Math.min(1, e.stateT / 0.7);
     p.armL.rotation.x = p.armR.rotation.x = -1.2 * (1 - k);
-    if (k >= 1) { e.state = 'chase'; e.slamCd = (e.fury ? 1.4 : e.enraged ? 1.8 : 2.8) * (e.hard > 1 ? 0.8 : 1); }
+    if (k >= 1) { e.state = 'chase'; e.slamCd = (e.fury ? 1.4 : e.enraged ? 1.8 : 2.8) * (e.hard > 1 ? 0.8 : 1) * BOSS_SK_RATE; }
   }
   e.y = DEF[e.kind].hover ? 0.5 + Math.sin(e.t * 2) * 0.15 : 0;
 }
@@ -8446,7 +8971,7 @@ function updateEnemies(dt) {
       const mob = mobLeash(e, dt, chasing, dist);
       chasing = mob.chase;
       if (mob.home) { mx = mob.mx; mz = mob.mz; sp *= 1.6; }
-      else if (chasing) { mx = dx / dist; mz = dz / dist; if (mob.edge) { mx = 0; mz = 0; } }
+      else if (chasing) { mx = dx / dist; mz = dz / dist; if (mob.edge || (RANGED[e.kind] && dist < RANGED[e.kind].range * 0.75)) { mx = 0; mz = 0; } }
       else {
         e.wanderT -= dt;
         if (e.wanderT <= 0) { e.wanderT = 2 + Math.random() * 3; const a = Math.random() * TAU, ox = dg.on ? e.x : e.hx, oz = dg.on ? e.z : e.hz; e.wx = ox + Math.cos(a) * 3; e.wz = oz + Math.sin(a) * 3; }
@@ -8464,7 +8989,8 @@ function updateEnemies(dt) {
       } else animMonster(e, mvk, chasing || Math.hypot(mx, mz) > 0.1);
       e.x += (mx * sp + e.kx) * dt; e.z += (mz * sp + e.kz) * dt;
       const kd = Math.pow(0.02, dt); e.kx *= kd; e.kz *= kd;
-      if (dist < e.r + 0.45 && e.atkCd <= 0 && !tg.dead) { hitTarget(tg, e.dmg, e.mag, e.boss); e.atkCd = 1.0; }
+      if (RANGED[e.kind]) mobRanged(e, dist, chasing, dx, dz, tg.dead);
+      else if (dist < e.r + 0.45 && e.atkCd <= 0 && !tg.dead) { hitTarget(tg, e.dmg, e.mag, e.boss); e.atkCd = 1.0; }
       const sd = Math.hypot(e.x, e.z);
       if (sd < 6 && !dg.on) { e.x *= 6 / sd; e.z *= 6 / sd; }
       if (dist > 45) { removeEnemy(e); continue; }
@@ -8599,14 +9125,14 @@ function update(dt) {
   moveVec.x = mx; moveVec.z = mz;
   if (pl.dead) ml = 0;
   pl.mv += ((ml > 0.1 ? ml : 0) - pl.mv) * Math.min(1, dt * 10);
-  ['atkCd', 'dashCd', 'potCd', 'mpotCd', 'invuln', 'hurtT', 'aimHold', 'spin'].forEach(k => { pl[k] = Math.max(0, pl[k] - dt); });
+  ['atkCd', 'dashCd', 'potCd', 'mpotCd', 'invuln', 'hurtT', 'aimHold', 'spin', 'slowT'].forEach(k => { pl[k] = Math.max(0, pl[k] - dt); });
   { const hs = 1 + bfv('haste'); for (let i = 0; i < 4; i++) pl.cd[i] = Math.max(0, pl.cd[i] - dt * hs); }
-  updateBuffs(dt); updateAllies(dt); updateEagle(dt);
+  updateBuffs(dt); updateAllies(dt); updateEagle(dt); autoPotTick();
   if (!pl.dead) {
     if (pl.dashT > 0) {
       pl.dashT -= dt; pl.x += pl.dashX * 36 * dt; pl.z += pl.dashZ * 36 * dt;
       burst(pl.x, 0.7, pl.z, projMats(pl.cls).col, 2, 0.6, 0.35, 0);
-    } else if (ml > 0.1) { const sp = S.speed * (1 + bfv('spd') + mountSpd()); pl.x += mx * sp * dt; pl.z += mz * sp * dt; pl.moveAngle = Math.atan2(mx, mz); }
+    } else if (ml > 0.1) { const sp = S.speed * (1 + bfv('spd') + mountSpd()) * (pl.slowT > 0 ? 0.6 : 1); pl.x += mx * sp * dt; pl.z += mz * sp * dt; pl.moveAngle = Math.atan2(mx, mz); }
     collide(pl, 0.42);
     const target = pl.aimHold > 0 ? pl.aimAngle : (ml > 0.1 ? pl.moveAngle : pl.facing);
     pl.facing = lerpAngle(pl.facing, target, 1 - Math.exp(-dt * 14));
@@ -8839,7 +9365,7 @@ function myNetState() {
   return {
     c: pl.cls, nm: net.myName, l: pl.level, x: r2(pl.x), z: r2(pl.z), f: r2(pl.facing), mv: Math.round(pl.mv * 10) / 10,
     hp: Math.max(0, Math.round(pl.hp)), mh: S.maxHp, d: pl.dead ? 1 : 0, pvp: net.pvp ? 1 : 0, cp: S.cp, pk: pl.pvpKills || 0,
-    a: net.attacks, kb: net.kb, ch: net.chat, zn: MAP.name + (curZone ? ' · ' + curZone.name : ''), pt: pl.petOn, po: pl.pose || '', lp: pl.lbPose || '', dk: myDk(), dm: dgModeStr(), pa: pl.path, eg: EG.seq ? 1 : 0, al: allyNet(), ef: eagleNet(), dv: DEV_ID + ':' + (pl.sid || ''), mt: isRiding() ? pl.mountOn : null, au: auKeyOf(pl.auraOn), wx: auKeyOf(pl.wfxOn), mo: pl.mountOn && MOUNTS[pl.mountOn] ? pl.mountOn : '', tb: pl.dgRec.f || 0, td: Math.round(pl.dgRec.d || 0), cs: cosLook(pl.cos), mp: pl.map, wl: wlCode(lookOf(pl.eq && pl.eq.weapon)), vc: vc.on ? (vc.mic ? 2 : 1) : 0, gd: pl.guild ? pl.guild.id : '', gn: pl.guild ? pl.guild.name : '',
+    a: net.attacks, kb: net.kb, ch: net.chat, zn: MAP.name + (curZone ? ' · ' + curZone.name : ''), pt: pl.petOn, po: pl.pose || '', lp: pl.lbPose || '', dk: myDk(), dm: dgModeStr(), pa: pl.path, eg: EG.seq ? 1 : 0, al: allyNet(), ef: eagleNet(), dv: DEV_ID + ':' + (pl.sid || ''), mt: isRiding() ? pl.mountOn : null, au: auKeyOf(pl.auraOn), wx: auKeyOf(pl.wfxOn), mo: pl.mountOn && MOUNTS[pl.mountOn] ? pl.mountOn : '', tb: pl.dgRec.f || 0, td: Math.round(pl.dgRec.d || 0), tm: tmOk(pl.dgRec.m), cs: cosLook(pl.cos), mp: pl.map, wl: wlCode(lookOf(pl.eq && pl.eq.weapon)), vc: vc.on ? (vc.mic ? 2 : 1) : 0, gd: pl.guild ? pl.guild.id : '', gn: pl.guild ? pl.guild.name : '',
   };
 }
 function netTick(dt) {
@@ -8853,7 +9379,7 @@ function netTick(dt) {
   const all = [];
   if (g) all.push([selfId(), g]);
   for (const [id, pg] of mp.players) all.push([id, pg]);
-  const lite = pg => ({ c: pg.c, nm: pg.nm, l: pg.l, mp: pg.mp, cp: pg.cp, vc: pg.vc, gd: pg.gd, gn: pg.gn, tb: pg.tb, td: pg.td, cs: pg.cs, mo: pg.mo, wl: pg.wl, au: pg.au, wx: pg.wx, hp: pg.hp, mh: pg.mh, d: pg.d, lp: pg.lp, dv: pg.dv, dk: pg.dk, dm: pg.dm });
+  const lite = pg => ({ c: pg.c, nm: pg.nm, l: pg.l, mp: pg.mp, cp: pg.cp, vc: pg.vc, gd: pg.gd, gn: pg.gn, tb: pg.tb, td: pg.td, tm: pg.tm, cs: pg.cs, mo: pg.mo, wl: pg.wl, au: pg.au, wx: pg.wx, hp: pg.hp, mh: pg.mh, d: pg.d, lp: pg.lp, dv: pg.dv, dk: pg.dk, dm: pg.dm });
   const br = boss && boss.alive && boss.dmgBy && boss.dmgBy.size ? bossRankRows(boss).slice(0, 20).map(r => [r.k, r.n, Math.round(r.d)]) : null, ho = [...mp.conns.keys()], hn = net.myName || '', es = enemySnap(), py = Object.fromEntries(mp.party), df = dg.on ? dg.floor : 0, dm = dg.on ? (dg.mode === 'rune' ? 'r' + dg.tier : (dg.diff === 'vhard' ? 'tv' : dg.diff === 'hard' ? 'th' : 'te')) : '';
   for (const [cid, c] of mp.conns) {
     if (!c.open) continue;
@@ -9312,6 +9838,9 @@ function nearestTarget(tgs, e) {
   for (const t of tgs) { if (t.dead) continue; const d = Math.hypot(t.x - e.x, t.z - e.z); if (d < bd) { bd = d; best = t; } }
   return best || { x: e.x, z: e.z, dead: true };
 }
+shotTargets = () => enemyTargets();
+shotHit = (tg, dmg, mag) => hitTarget(tg, dmg, mag, false);
+shotNet = msg => mpBroadcast(msg);
 function hitTarget(tg, dmg, mag = false, boss = false) { if (tg.me) hurtPlayer(dmg, mag, boss); else { const h = { t: 'hurt', d: Math.round(dmg), m: mag ? 1 : 0, b: boss ? 1 : 0 }; if (mp.mode === 'host') mpSendTo(tg.id, h); else subSend(tg.id, h); } }
 function mpSend(msg) {
   if (mp.sub && msg) { if (msg.t === 'needBoss') return; if (SUB_UP.has(msg.t)) msg = { t: 'rl', to: mp.sub, m: msg }; }
@@ -9424,6 +9953,7 @@ function hostOnData(conn, m) {
   }
 }
 function clientFx(m) {
+  if (m.k === 'esh') { const src = typeof m.s === 'string' && RANGED[m.s] ? m.s : null; if (src) spawnShots(src, clamp(num(m.x), -90, 90), clamp(num(m.z), -90, 90), clamp(num(m.tx), -90, 90), clamp(num(m.tz), -90, 90), 0, false, true); return; }
   const x = num(m.x), z = num(m.z), r = clamp(num(m.r, 3.4), 0, 8);
   if (m.k === 'tele') telegraph(x, z, r, clamp(num(m.d, 1.1), 0.1, 3), hdr(2.6, 0.3, 1.2));
   else if (m.k === 'slam') {
@@ -10097,7 +10627,7 @@ function fbMyDoc() {
   const nm = (net.myName || '').trim().slice(0, 16) || `${CLASSES[pl.cls] ? CLASSES[pl.cls].th : 'ผู้เล่น'}นิรนาม`;
   return { nm, c: FB_CLASSES.includes(pl.cls) ? pl.cls : 'knight', l: clamp(Math.round(pl.level || 1), 1, 200), tb: clamp(Math.round(pl.dgRec.f || 0), 0, DG_MAX),
     td: Math.min(1e15, Math.max(0, Math.round(pl.dgRec.d || 0))), cs: `${cosLook(pl.cos) || ''}${pl.mountOn && MOUNTS[pl.mountOn] || pl.lbPose ? '|' + (pl.mountOn && MOUNTS[pl.mountOn] ? pl.mountOn : '') : ''}${pl.lbPose ? '|' + pl.lbPose : ''}`.slice(0, 24), wl: Math.round(num(wlCode(lookOf(pl.eq && pl.eq.weapon)))),
-    au: auKeyOf(pl.auraOn) || '', wx: auKeyOf(pl.wfxOn) || '' };
+    au: auKeyOf(pl.auraOn) || '', wx: auKeyOf(pl.wfxOn) || '', ...(fbLB.noTm || !tmOk(pl.dgRec.m) ? {} : { tm: pl.dgRec.m }) };
 }
 const fbSidOk = sid => typeof sid === 'string' && /^s[0-9]{1,4}$/.test(sid);
 const fbDocId = sid => `${fbLB.uid}_${sid}`;
@@ -10110,7 +10640,10 @@ function fbPush(force) {
   const F = fbLB.F; fbLB.busy = true; fbLB.lastW = now;
   F.setDoc(F.doc(fbLB.db, 'tower', fbDocId(pl.sid)), { ...d, t: F.serverTimestamp() })
     .then(() => { fbLB.lastSig = sig; fbLB.err = ''; })
-    .catch(e => { fbLB.err = (e && e.code) || 'write-failed'; console.warn('leaderboard write', e); })
+    .catch(e => {
+      // rules that predate the tower-mode field refuse it: drop the field and write again
+      if (d.tm && /permission/.test((e && e.code) || '')) { fbLB.noTm = true; fbLB.lastW = 0; setTimeout(() => fbPush(true), 100); return; }
+      fbLB.err = (e && e.code) || 'write-failed'; console.warn('leaderboard write', e); })
     .finally(() => { fbLB.busy = false; });
 }
 async function fbInit() {
