@@ -3431,6 +3431,43 @@ function slashFx(x, z, ang, r, arc, color) {
   m.userData.ownGeo = true; m.rotation.x = -Math.PI / 2; g.add(m);
   addEffect(g, 0.2, k => { m.material.opacity = 0.9 * (1 - k); g.scale.setScalar(0.85 + 0.25 * k); });
 }
+/* ---------- class auto-attack look: emerald arrow, molten-gold cleave, azure orb, twin shadow cuts, holy gold orb ---------- */
+const BASIC_FX = { hunter: hdr(0.6, 2.8, 1.0), knight: hdr(2.8, 1.05, 0.25), mage: hdr(0.45, 1.9, 2.8), assassin: hdr(1.9, 0.9, 2.8), cleric: hdr(2.8, 2.2, 0.4) };
+const BFX_HALO = {};
+function basicHalo(cls) {   // shared glow shell carried by a basic shot
+  if (BFX_HALO[cls]) return BFX_HALO[cls];
+  const m = fxMat(BASIC_FX[cls], 0.32); m.userData.shared = true; return BFX_HALO[cls] = m;
+}
+function addBasicHalo(m, kind, cls) {
+  const h = new THREE.Mesh(sphGeo, basicHalo(cls)); h.scale.setScalar(kind === 'arrow' ? 0.22 : 0.42); if (kind === 'arrow') h.position.z = 0.3;
+  h.userData.halo = true; m.add(h); m.userData.halo = h;
+}
+// a crescent that sweeps across the swing: wide colour band plus a white-hot edge
+function sweepFx(x, z, ang, r, arc, color, o = {}) {
+  const g = new THREE.Group(); g.position.set(x, o.y ?? 0.75, z); g.rotation.set(0, ang, o.tilt || 0);
+  const disc = new THREE.Group(); disc.rotation.x = -Math.PI / 2; g.add(disc);
+  const wide = new THREE.Mesh(new THREE.RingGeometry(r * (o.inner ?? 0.45), r, 28, 1, -Math.PI / 2 - arc / 2, arc), fxMat(color, 0.8));
+  const edge = new THREE.Mesh(new THREE.RingGeometry(r * 0.9, r, 28, 1, -Math.PI / 2 - arc / 2, arc), fxMat(hdr(2.8, 2.7, 2.4), 0.95));
+  wide.userData.ownGeo = edge.userData.ownGeo = true; disc.add(wide, edge);
+  const dir = o.mirror ? -1 : 1, dur = o.dur || 0.22;
+  const run = () => addEffect(g, dur, k => {
+    disc.rotation.z = dir * (k - 0.5) * arc * 0.55;
+    wide.material.opacity = 0.8 * (1 - k); edge.material.opacity = 0.95 * (1 - k * k); g.scale.setScalar(0.85 + 0.25 * k);
+  });
+  if (o.delay) schedule(o.delay, run); else run();
+}
+function classSlashFx(cls, x, z, ang, r, arc) {
+  const c = BASIC_FX[cls] || hdr(2.8, 2.8, 2.8);
+  if (cls === 'knight') sweepFx(x, z, ang, r * 1.1, arc * 1.1, c, { tilt: 0.12, dur: 0.26, inner: 0.35, y: 0.7 });
+  else if (cls === 'assassin') { sweepFx(x, z, ang, r, arc * 0.9, c, { tilt: 0.45, dur: 0.14, inner: 0.7, y: 0.9 }); sweepFx(x, z, ang, r, arc * 0.9, c, { tilt: -0.45, dur: 0.14, inner: 0.7, y: 0.9, mirror: true, delay: 0.07 }); }
+  else slashFx(x, z, ang, r, arc, c);
+}
+function basicImpact(cls, kind, x, z) {
+  const c = BASIC_FX[cls]; if (!c) return;
+  if (cls === 'knight') { ringFx(x, z, c, 0.3, 2.4, 0.4); ringFx(x, z, hdr(2.8, 2.3, 1.2), 0.2, 1.5, 0.3); burst(x, 0.6, z, c, 18, 6); shake(0.1); }
+  else if (cls === 'assassin') burst(x, 0.8, z, c, 8, 3.5);
+  else { ringFx(x, z, c, 0.2, kind === 'arrow' ? 1.0 : 1.6, 0.32); burst(x, 0.8, z, c, kind === 'arrow' ? 10 : 16, kind === 'arrow' ? 3.5 : 4.5); }
+}
 function fallFx(x, z, color, size, dur, onLand) {
   const g = new THREE.Group();
   const s = new THREE.Mesh(sphGeo, new THREE.MeshBasicMaterial({ color })); s.scale.setScalar(size); g.add(s);
@@ -4868,12 +4905,14 @@ function makeProjCol(kind, c) {
   return g;
 }
 function spawnProj(kind, ang, dmg, o = {}) {
+  if (o.basic && !o.col && BASIC_FX[pl.cls]) o.col = BASIC_FX[pl.cls];
   const def = PROJ[kind], m = o.col ? makeProjCol(kind, o.col) : makeProj(kind);
+  if (o.basic) addBasicHalo(m, kind, pl.cls);
   if (o.scale) m.scale.setScalar(o.scale);
   const dx = Math.sin(ang), dz = Math.cos(ang);
   m.position.set(pl.x + dx * 0.5, 0.8, pl.z + dz * 0.5); m.rotation.y = ang; scene.add(m);
   projectiles.push({ m, kind, dx, dz, ang, speed: def.speed * (o.speed || 1), life: def.life * (o.life || 1) * (o.sk ? 1 : BASIC_REACH), kb: o.knock || 0, r: def.r * Math.max(1, (o.scale || 1) * 0.7), dmg, pierce: o.pierce || 0,
-    splash: def.splash || 0, homing: o.homing ?? def.homing ?? 0, hit: new Set(), col: o.col || projMats(pl.cls).col, sk: !!o.sk, crit: !!o.crit, st: o.st || null, spin: kind === 'dagger' && (o.scale || 1) > 2 });
+    splash: def.splash || 0, basic: !!o.basic, homing: o.homing ?? def.homing ?? 0, hit: new Set(), col: o.col || projMats(pl.cls).col, sk: !!o.sk, crit: !!o.crit, st: o.st || null, spin: kind === 'dagger' && (o.scale || 1) > 2 });
   netAttack({ k: ATK_K[kind], x: m.position.x, z: m.position.z, a: ang, d: dmg });
 }
 function updateProjectiles(dt) {
@@ -4886,7 +4925,8 @@ function updateProjectiles(dt) {
     }
     p.m.position.x += p.dx * p.speed * dt; p.m.position.z += p.dz * p.speed * dt;
     if (p.spin) p.m.rotation.y += dt * 20;
-    if (Math.random() < 0.5) burst(p.m.position.x, 0.8, p.m.position.z, p.col, 1, 0.4, 0.3, 0);
+    if (Math.random() < (p.basic ? 0.9 : 0.5)) burst(p.m.position.x, 0.8, p.m.position.z, p.col, 1, p.basic ? 0.6 : 0.4, 0.3, 0);
+    if (p.basic && p.m.userData.halo && p.kind !== 'arrow') p.m.userData.halo.scale.setScalar(0.42 * (1 + Math.sin(p.life * 40) * 0.18));
     let dead = p.life <= 0;
     if (!dead) for (const e of enemies) {
       if (!e.alive || p.hit.has(e)) continue;
@@ -4894,6 +4934,7 @@ function updateProjectiles(dt) {
         p.hit.add(e);
         if (p.sk || rollHit(e)) {
           damageEnemy(e, p.dmg, p.crit, p.dx * p.kb, p.dz * p.kb);   // only skill shots that ask for it push
+          if (p.basic) basicImpact(pl.cls, p.kind, e.x, e.z);
           if (p.st) applyStatus(e, p.st);
           if (p.splash) { aoe(p.m.position.x, p.m.position.z, p.splash, p.dmg * 0.6, { skip: p.hit, knock: 3 }); ringFx(p.m.position.x, p.m.position.z, p.col, 0.3, p.splash, 0.35); burst(p.m.position.x, 0.8, p.m.position.z, p.col, 14, 4); }
         }
@@ -5148,21 +5189,21 @@ function respawn() {
 function basicAttack() {
   const C = CLASSES[pl.cls], ang = aimAngleNow();
   pl.attackAnim = 1; pl.alt = !pl.alt;
-  if (C.attack === 'arrow') { spawnProj('arrow', ang, S.atk); SFX.shoot(); }
-  else if (C.attack === 'orb') { spawnProj('orb', ang, S.atk); SFX.orb(); }
-  else if (C.attack === 'bolt') { spawnProj('bolt', ang, S.atk, { pierce: 1 }); SFX.bolt(); }
+  if (C.attack === 'arrow') { spawnProj('arrow', ang, S.atk, { basic: 1 }); SFX.shoot(); }
+  else if (C.attack === 'orb') { spawnProj('orb', ang, S.atk, { basic: 1 }); SFX.orb(); }
+  else if (C.attack === 'bolt') { spawnProj('bolt', ang, S.atk, { pierce: 1, basic: 1 }); SFX.bolt(); }
   else {
-    const m = C.melee, col = projMats(pl.cls).col;
-    slashFx(pl.x, pl.z, ang, m.r, m.arc, col);
+    const m = C.melee;
+    classSlashFx(pl.cls, pl.x, pl.z, ang, m.r, m.arc);
     netAttack({ k: 4, x: pl.x, z: pl.z, a: ang, r: m.r, w: m.arc, d: S.atk });
     let hit = false;
     for (const e of [...enemies]) {
       const dx = e.x - pl.x, dz = e.z - pl.z, d = Math.hypot(dx, dz) || 0.001;
       if (d > m.r + e.r) continue;
       if (Math.abs(angDiff(Math.atan2(dx, dz), ang)) > m.arc / 2 && d > e.r + 0.5) continue;
-      if (rollHit(e)) { damageEnemy(e, S.atk, false, 0, 0); hit = true; }
+      if (rollHit(e)) { damageEnemy(e, S.atk, false, 0, 0); if (!hit || pl.cls !== 'knight') basicImpact(pl.cls, 'melee', e.x, e.z); hit = true; }
     }
-    SFX.slash(); if (hit) shake(0.06);
+    SFX.slash(); if (hit && pl.cls !== 'knight') shake(0.06);
   }
 }
 /* =====================================================================
@@ -9561,7 +9602,8 @@ function pvpHurt(r, raw) {
 const ghosts = [];
 function ghostProj(kind, cls, x, z, ang) {
   const def = PROJ[kind]; if (!def || !CLASSES[cls]) return;
-  const m = makeProj(kind, cls); m.position.set(x, 0.8, z); m.rotation.y = ang; scene.add(m);
+  const basic = kind !== 'dagger' && BASIC_FX[cls], m = basic ? makeProjCol(kind, BASIC_FX[cls]) : makeProj(kind, cls);
+  if (basic) addBasicHalo(m, kind, cls); m.position.set(x, 0.8, z); m.rotation.y = ang; scene.add(m);
   ghosts.push({ m, dx: Math.sin(ang), dz: Math.cos(ang), speed: def.speed, life: def.life });
 }
 function updateGhosts(dt) {
@@ -9586,7 +9628,7 @@ function remoteAttack(r, a) {
       if (Math.hypot(pl.x - (x + dx * along), pl.z - (z + dz * along)) < 0.7) schedule(along / def.speed, () => pvpHurt(r, d));
     }
   } else if (k === 4) {
-    slashFx(x, z, ang, Math.max(0.5, rad), Math.max(0.3, w), col);
+    classSlashFx(r.cls, x, z, ang, Math.max(0.5, rad), Math.max(0.3, w));
     if (canPvp(r)) {
       const dx = pl.x - x, dz = pl.z - z, dist = Math.hypot(dx, dz);
       if (dist < rad + 0.45 && (dist < 0.9 || Math.abs(angDiff(Math.atan2(dx, dz), ang)) <= w / 2)) pvpHurt(r, d);
