@@ -5974,6 +5974,113 @@ function cdrParts() {
 }
 const skCd = i => curPath().skills[i].cd * cdMul(i);
 const skPow = i => (curPath().skills[i].mag ? S.matk : S.patk) * skillMul(i);
+/* ---------- class casting circles: a two-layer sigil opens under the caster on every skill (bigger on the ultimate) ---------- */
+const CAST_CIRC = (() => {
+  const TAU = Math.PI * 2;
+const R = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(11);
+
+/* ---------- drawing helpers for the circle textures ---------- */
+function canvasTex(draw) { const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'); x.translate(S / 2, S / 2); x.scale(0.5, 0.5); x.lineCap = 'round'; x.lineJoin = 'round'; draw(x, S); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+const ring = (x, r, w) => { x.lineWidth = w; x.beginPath(); x.arc(0, 0, r, 0, TAU); x.stroke(); };
+function glyph(x, cx, cy, s, seed) { // a made-up rune: a stem with 1–3 branches
+  const g = (seed * 7919) % 97; x.beginPath(); x.moveTo(cx, cy - s); x.lineTo(cx, cy + s);
+  if (g % 2) { x.moveTo(cx, cy - s * 0.6); x.lineTo(cx + s * 0.6, cy - s * 0.1); }
+  if (g % 3 === 0) { x.moveTo(cx, cy); x.lineTo(cx - s * 0.6, cy + s * 0.5); }
+  if (g % 5 < 2) { x.moveTo(cx - s * 0.5, cy - s); x.lineTo(cx + s * 0.5, cy - s * 0.4); }
+  if (g % 7 === 3) { x.moveTo(cx + s * 0.6, cy + s); x.lineTo(cx, cy + s * 0.3); }
+  x.stroke();
+}
+function runeBand(x, r, n, s, w) { for (let i = 0; i < n; i++) { x.save(); x.rotate(i / n * TAU); x.lineWidth = w; glyph(x, 0, -r, s, i + 3); x.restore(); } }
+function star(x, r, n, step) { x.beginPath(); for (let i = 0; i <= n; i++) { const a = (i * step) / n * TAU - Math.PI / 2; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.stroke(); }
+function glowStroke(x, color, blur) { x.strokeStyle = color; x.fillStyle = color; x.shadowColor = color; x.shadowBlur = blur; }
+
+/* ---------- the five circles (two layers each so the parts turn against each other) ---------- */
+const CIRCLES = {
+  cleric: { th: 'นักบวช', name: 'วงรูนศักดิ์สิทธิ์สีทอง', css: '#f6c85a', col: 0xffcf5a,
+    note: 'วงรูนสองชั้น ดาวเจ็ดแฉกกับตรารูนในวงกลมเล็ก เสาแสงทองพุ่งขึ้นรอบวง ประกายลอยขึ้นฟ้า',
+    outer: x => { glowStroke(x, '#ffd97a', 18); ring(x, 490, 7); ring(x, 448, 4); runeBand(x, 469, 44, 13, 3.5); ring(x, 412, 3); },
+    inner: x => { glowStroke(x, '#ffe08a', 16); x.lineWidth = 5; star(x, 380, 7, 3); ring(x, 380, 3); ring(x, 230, 4);
+      for (let i = 0; i < 7; i++) { const a = i / 7 * TAU - Math.PI / 2, px = Math.cos(a) * 300, py = Math.sin(a) * 300; x.beginPath(); x.arc(px, py, 42, 0, TAU); x.lineWidth = 4; x.stroke(); x.lineWidth = 4; glyph(x, px, py, 20, i * 5 + 1); }
+      x.lineWidth = 4; star(x, 150, 6, 1); x.beginPath(); x.arc(0, 0, 34, 0, TAU); x.stroke(); } },
+  hunter: { th: 'นักล่า', name: 'วงสายลมพงไพรสีมรกต', css: '#4ade80', col: 0x4ade80,
+    note: 'เส้นลมโค้งหลายเส้นหมุนวนเป็นเกลียว ใบไม้ปลิววนรอบตัว มีอักษรลมเล็กๆ รอบวง',
+    outer: x => { glowStroke(x, '#5cf2a0', 18); ring(x, 470, 4); ring(x, 430, 2);
+      for (let i = 0; i < 18; i++) { x.save(); x.rotate(i / 18 * TAU); x.lineWidth = 3; x.beginPath(); for (let k = 0; k < 24; k++) { const a = k / 24 * 3.6, r = 12 - k * 0.4; x.lineTo(Math.cos(a) * r, -450 + Math.sin(a) * r); } x.stroke(); x.restore(); } },
+    inner: x => { glowStroke(x, '#6dffb0', 20);
+      for (let s = 0; s < 4; s++) { x.save(); x.rotate(s / 4 * TAU); for (let k = 0; k < 3; k++) { x.lineWidth = 12 - k * 3.5; x.beginPath(); for (let i = 0; i <= 60; i++) { const t = i / 60, a = t * 2.6 + k * 0.2, r = 140 + t * 260 - k * 26; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.stroke(); } x.restore(); }
+      x.lineWidth = 3; ring(x, 110, 3);
+      for (let i = 0; i < 8; i++) { x.save(); x.rotate(i / 8 * TAU); x.beginPath(); x.moveTo(0, -60); x.quadraticCurveTo(22, -88, 0, -112); x.quadraticCurveTo(-22, -88, 0, -60); x.lineWidth = 3; x.stroke(); x.restore(); } } },
+  mage: { th: 'จอมเวท', name: 'วงดาราอาร์เคนฟ้า–ม่วง', css: '#7fb8ff', col: 0x8fa8ff,
+    note: 'ไล่สีฟ้าเป็นม่วง เส้นกลุ่มดาว ดาวเข็มทิศแปดแฉกตรงกลาง ดาวเคราะห์มีวงแหวน แถบอักษรเวทรอบนอก',
+    outer: x => { const g = x.createLinearGradient(-500, 0, 500, 0); g.addColorStop(0, '#45e0ff'); g.addColorStop(1, '#c77dff'); x.strokeStyle = g; x.shadowColor = '#8fb0ff'; x.shadowBlur = 18;
+      ring(x, 490, 6); ring(x, 446, 3); runeBand(x, 468, 52, 11, 3); ring(x, 410, 2.5);
+      for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.4, px = Math.cos(a) * 330, py = Math.sin(a) * 330; x.lineWidth = 4; x.beginPath(); x.arc(px, py, 22, 0, TAU); x.stroke(); x.save(); x.translate(px, py); x.rotate(-0.4); x.scale(1, 0.35); x.beginPath(); x.arc(0, 0, 40, 0, TAU); x.restore(); x.stroke(); } },
+    inner: x => { const g = x.createLinearGradient(0, -400, 0, 400); g.addColorStop(0, '#5ae8ff'); g.addColorStop(1, '#b27bff'); x.strokeStyle = g; x.fillStyle = '#e6f2ff'; x.shadowColor = '#9ab8ff'; x.shadowBlur = 16;
+      x.lineWidth = 4; star(x, 380, 6, 1); x.lineWidth = 2.5; star(x, 380, 6, 2); ring(x, 260, 3);
+      const pts = []; for (let i = 0; i < 26; i++) { const a = R() * TAU, r = 150 + R() * 220; pts.push([Math.cos(a) * r, Math.sin(a) * r]); }
+      x.lineWidth = 1.8; for (let i = 0; i < pts.length - 1; i += 1) if (i % 4 !== 3) { x.beginPath(); x.moveTo(...pts[i]); x.lineTo(...pts[i + 1]); x.stroke(); }
+      pts.forEach(p => { x.beginPath(); x.arc(p[0], p[1], 4 + R() * 3, 0, TAU); x.fill(); });
+      x.lineWidth = 3; x.beginPath(); for (let i = 0; i <= 16; i++) { const a = i / 16 * TAU - Math.PI / 2, r = i % 2 ? 34 : (i % 4 ? 90 : 140); x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.stroke(); x.fill(); } },
+  knight: { th: 'อัศวิน', name: 'วงเพลิงคลั่ง', css: '#ff7a2a', col: 0xff7a2a,
+    note: 'วงไฟหยักเหมือนเปลวเพลิงลุกโชน สองชั้นหมุนสวนกันให้ไฟดูเต้น ถ่านไฟลอยขึ้นรอบตัว',
+    outer: x => { const g = x.createRadialGradient(0, 0, 330, 0, 0, 500); g.addColorStop(0, '#ffef9a'); g.addColorStop(0.45, '#ff8a20'); g.addColorStop(1, 'rgba(200,30,0,0)'); x.fillStyle = g; x.shadowColor = '#ff6a10'; x.shadowBlur = 24;
+      x.beginPath(); const n = 34; for (let i = 0; i <= n * 2; i++) { const a = i / (n * 2) * TAU, r = i % 2 ? 360 + R() * 20 : 420 + R() * 70; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+      for (let i = n * 2; i >= 0; i--) { const a = i / (n * 2) * TAU, r = 320 + (i % 2 ? 0 : -14); x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.fill('evenodd'); },
+    inner: x => { x.shadowColor = '#ffb040'; x.shadowBlur = 18; x.strokeStyle = '#ffcf6a';
+      for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + R() * 0.1; x.save(); x.rotate(a); x.lineWidth = 6 + R() * 6; x.beginPath(); x.moveTo(0, -330); x.quadraticCurveTo(20 + R() * 20, -390, -10, -440 - R() * 40); x.stroke(); x.restore(); }
+      x.strokeStyle = 'rgba(255,120,30,0.8)'; ring(x, 330, 6); } },
+  assassin: { th: 'นักฆ่า', name: 'วงจันทราเงา', css: '#c084fc', col: 0xc084fc,
+    note: 'วงเงาสีม่วงเข้ม จันทร์เสี้ยวสี่ทิศ ดาวกระจายสี่แฉกตรงกลาง มีควันเงาลอยขึ้นจากขอบวง',
+    outer: x => { glowStroke(x, '#c98aff', 16); ring(x, 480, 5); ring(x, 455, 2); runeBand(x, 430, 36, 10, 2.5);
+      for (let i = 0; i < 4; i++) { x.save(); x.rotate(i / 4 * TAU + Math.PI / 4); x.translate(0, -300); x.beginPath(); x.arc(0, 0, 60, 0.5, TAU - 0.5); x.arc(22, 0, 48, TAU - 0.75, 0.75, true); x.closePath(); x.globalAlpha = 0.9; x.fill(); x.restore(); } },
+    inner: x => { glowStroke(x, '#e0b0ff', 14); x.lineWidth = 4;
+      x.beginPath(); for (let i = 0; i <= 8; i++) { const a = i / 8 * TAU - Math.PI / 2, r = i % 2 ? 50 : 230; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.stroke();
+      ring(x, 90, 3); ring(x, 260, 2.5);
+      for (let i = 0; i < 8; i++) { x.save(); x.rotate(i / 8 * TAU + Math.PI / 8); x.beginPath(); x.moveTo(0, -270); x.lineTo(-10, -300); x.lineTo(0, -360); x.lineTo(10, -300); x.closePath(); x.fill(); x.restore(); } } },
+};
+
+  const cache = {};
+  return {
+    def: k => CIRCLES[k],
+    mats(k) {
+      if (cache[k]) return cache[k];
+      const C = CIRCLES[k], mk = tex => { const m = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.7, 1.7, 1.7), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }); return m; };
+      return cache[k] = { outer: mk(canvasTex(C.outer)), inner: mk(canvasTex(C.inner)), col: C.col };
+    },
+  };
+})();
+const CIRC_SPIN = { cleric: [0.25, -0.4], hunter: [-0.6, 1.4], mage: [0.18, -0.3], knight: [0.5, -0.8], assassin: [-0.35, 0.6] };
+const CIRC_FX = { cleric: hdr(2.8, 2.2, 0.6), hunter: hdr(0.6, 2.8, 1.1), mage: hdr(1.2, 1.6, 2.8), knight: hdr(2.8, 1.0, 0.2), assassin: hdr(1.9, 0.9, 2.8) };
+const circGeo = new THREE.PlaneGeometry(1, 1);
+function castCircle(cls, x, z, big) {
+  if (!CAST_CIRC.def(cls)) return;
+  const M = CAST_CIRC.mats(cls), size = big ? 7 : 4.6, open = 0.4, hold = big ? 2.4 : 1.4, fade = 0.5, dur = open + hold + fade;
+  const g = new THREE.Group(); g.position.set(x, 0.04, z);
+  const o = new THREE.Mesh(circGeo, M.outer.clone()), n = new THREE.Mesh(circGeo, M.inner.clone());
+  o.rotation.x = n.rotation.x = -Math.PI / 2; n.position.y = 0.005; g.add(o, n);
+  const sp = CIRC_SPIN[cls], c = CIRC_FX[cls]; let emitT = 0, last = 0;
+  addEffect(g, dur, k => {
+    const t = k * dur, d = Math.max(0, t - last); last = t;
+    let sc, op;
+    if (t < open) { const q = t / open, c1 = 1.70158; sc = 1 + (c1 + 1) * Math.pow(q - 1, 3) + c1 * Math.pow(q - 1, 2); op = q; }
+    else if (t < open + hold) { sc = 1; op = 1; } else { const q = (t - open - hold) / fade; sc = 1 + q * 0.12; op = 1 - q; }
+    const flick = cls === 'knight' ? 0.85 + Math.random() * 0.15 : 1, s = Math.max(0.001, sc) * size;
+    o.scale.set(s, s, 1); n.scale.set(s, s, 1);
+    o.material.opacity = op * flick; n.material.opacity = op * flick * (1 + Math.sin(t * 5) * 0.08);
+    o.rotation.z += sp[0] * d * (t < open ? 4 : 1); n.rotation.z += sp[1] * d * (t < open ? 4 : 1);
+    emitT -= d;
+    if (emitT <= 0 && op > 0.3) {
+      emitT = big ? 0.05 : 0.08;
+      const a = Math.random() * TAU, r = (cls === 'knight' || cls === 'assassin' ? 0.36 + Math.random() * 0.1 : Math.random() * 0.45) * size;
+      const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+      if (cls === 'cleric') burst(px, 0.1, pz, c, 1, 1.2, 1.0, -1.6);
+      else if (cls === 'hunter') burst(px, 0.3, pz, c, 1, 1.6, 0.8, -0.8);
+      else if (cls === 'mage') burst(px, 0.2 + Math.random() * 1.5, pz, c, 1, 0.3, 0.8, 0);
+      else if (cls === 'knight') burst(px, 0.15, pz, Math.random() < 0.6 ? c : hdr(2.8, 2.0, 0.5), 1, 1.0, 0.8, -2.2);
+      else burst(px, 0.15, pz, c, 1, 0.8, 0.9, -1.2);
+    }
+  });
+}
 function castSkill(i) {
   if (state !== 'play' || pl.dead) return;
   const sk = curPath().skills[i];
@@ -5981,7 +6088,8 @@ function castSkill(i) {
   if (pl.cd[i] > 0) { SFX.deny(); return; }
   if (pl.mp < sk.mp) { floatText(pl.x, 1.9, pl.z, 'มานาไม่พอ', 'info'); SFX.deny(); return; }
   pl.mp -= sk.mp; pl.cd[i] = skCd(i); pl.attackAnim = 1;
-  if (i === 3) { floatText(pl.x, 2.6, pl.z, sk.name, 'crit'); ringFx(pl.x, pl.z, hdr(2.8, 2.4, 0.8), 0.2, 2.4, 0.4); }
+  castCircle(pl.cls, pl.x, pl.z, i === 3); netAttack({ k: 6, x: pl.x, z: pl.z, r: i === 3 ? 1 : 0, d: 0 });
+  if (i === 3) floatText(pl.x, 2.6, pl.z, sk.name, 'crit');
   sk.fn(skPow(i), sk);
 }
 function refreshSkillHUD() {
@@ -9743,6 +9851,8 @@ function remoteAttack(r, a) {
       const dx = pl.x - x, dz = pl.z - z, dist = Math.hypot(dx, dz);
       if (dist < rad + 0.45 && (dist < 0.9 || Math.abs(angDiff(Math.atan2(dx, dz), ang)) <= w / 2)) pvpHurt(r, d);
     }
+  } else if (k === 6) {
+    castCircle(r.cls, x, z, rad > 0.5);
   } else if (k === 5) {
     ringFx(x, z, col, 0.3, Math.max(0.5, rad), 0.35);
     if (canPvp(r) && Math.hypot(pl.x - x, pl.z - z) < rad + 0.45) {
