@@ -9151,7 +9151,7 @@ function update(dt) {
     $('zoneName').textContent = zn.name; $('zoneLv').textContent = lvTxt;
     if (!first && !dg.on && !MAP.town) toast(zn.name, zn.ruins ? (boss ? `${boss.name} Lv ${boss.lvl} รออยู่` : `${DEF[MAP.boss].name} ยังไม่ฟื้น`) : `มอนสเตอร์ ${lvTxt}`);
   }
-  worldUpdate(dt); updateProjectiles(dt); updateDrops(dt);
+  worldUpdate(dt); updateProjectiles(dt); updateShots(dt); updateDrops(dt);
   hurtFlash = Math.max(0, hurtFlash - dt * 2.5);
   const lq = QUESTS[Q.stage]; if (lq && lq.kind === 'level' && pl.level >= lq.need) completeQuest();
   saveT += dt; if (saveT > 15) { saveT = 0; saveGame(); }
