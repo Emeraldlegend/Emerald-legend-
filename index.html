@@ -6052,15 +6052,17 @@ const CIRCLES = {
 const CIRC_SPIN = { cleric: [0.25, -0.4], hunter: [-0.6, 1.4], mage: [0.18, -0.3], knight: [0.5, -0.8], assassin: [-0.35, 0.6] };
 const CIRC_FX = { cleric: hdr(2.8, 2.2, 0.6), hunter: hdr(0.6, 2.8, 1.1), mage: hdr(1.2, 1.6, 2.8), knight: hdr(2.8, 1.0, 0.2), assassin: hdr(1.9, 0.9, 2.8) };
 const circGeo = new THREE.PlaneGeometry(1, 1);
-function castCircle(cls, x, z, big) {
+// follow: the caster (pl or a remote) the circle stays under while it lasts (~3.5 s, ~4 s for the ultimate)
+function castCircle(cls, x, z, big, follow = null) {
   if (!CAST_CIRC.def(cls)) return;
-  const M = CAST_CIRC.mats(cls), size = big ? 7 : 4.6, open = 0.4, hold = big ? 2.4 : 1.4, fade = 0.5, dur = open + hold + fade;
+  const M = CAST_CIRC.mats(cls), size = big ? 7 : 4.6, open = 0.4, hold = big ? 3.1 : 2.6, fade = 0.5, dur = open + hold + fade;
   const g = new THREE.Group(); g.position.set(x, 0.04, z);
   const o = new THREE.Mesh(circGeo, M.outer.clone()), n = new THREE.Mesh(circGeo, M.inner.clone());
   o.rotation.x = n.rotation.x = -Math.PI / 2; n.position.y = 0.005; g.add(o, n);
   const sp = CIRC_SPIN[cls], c = CIRC_FX[cls]; let emitT = 0, last = 0;
   addEffect(g, dur, k => {
     const t = k * dur, d = Math.max(0, t - last); last = t;
+    if (follow && Number.isFinite(follow.x) && Number.isFinite(follow.z)) { x = follow.x; z = follow.z; g.position.set(x, 0.04, z); }
     let sc, op;
     if (t < open) { const q = t / open, c1 = 1.70158; sc = 1 + (c1 + 1) * Math.pow(q - 1, 3) + c1 * Math.pow(q - 1, 2); op = q; }
     else if (t < open + hold) { sc = 1; op = 1; } else { const q = (t - open - hold) / fade; sc = 1 + q * 0.12; op = 1 - q; }
@@ -6088,7 +6090,7 @@ function castSkill(i) {
   if (pl.cd[i] > 0) { SFX.deny(); return; }
   if (pl.mp < sk.mp) { floatText(pl.x, 1.9, pl.z, 'มานาไม่พอ', 'info'); SFX.deny(); return; }
   pl.mp -= sk.mp; pl.cd[i] = skCd(i); pl.attackAnim = 1;
-  castCircle(pl.cls, pl.x, pl.z, i === 3); netAttack({ k: 6, x: pl.x, z: pl.z, r: i === 3 ? 1 : 0, d: 0 });
+  castCircle(pl.cls, pl.x, pl.z, i === 3, pl); netAttack({ k: 6, x: pl.x, z: pl.z, r: i === 3 ? 1 : 0, d: 0 });
   if (i === 3) floatText(pl.x, 2.6, pl.z, sk.name, 'crit');
   sk.fn(skPow(i), sk);
 }
@@ -9852,7 +9854,7 @@ function remoteAttack(r, a) {
       if (dist < rad + 0.45 && (dist < 0.9 || Math.abs(angDiff(Math.atan2(dx, dz), ang)) <= w / 2)) pvpHurt(r, d);
     }
   } else if (k === 6) {
-    castCircle(r.cls, x, z, rad > 0.5);
+    castCircle(r.cls, x, z, rad > 0.5, r);
   } else if (k === 5) {
     ringFx(x, z, col, 0.3, Math.max(0.5, rad), 0.35);
     if (canPvp(r) && Math.hypot(pl.x - x, pl.z - z) < rad + 0.45) {
