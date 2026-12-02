@@ -2512,14 +2512,38 @@ function makeRuneHammer() {
   g.userData.headY = hy;
   return g;
 }
+// abyss skin "ค้อนพิพากษาสุริยะ": the same two-handed frame as the rune hammer, dressed in the abyss weapon's sun-gold parts
+function makeSunHammer() {
+  if (!DGWM.w_inq) disposeTree(DGW_BUILD.w_inq().L);          // builds and caches the abyss materials
+  const W = DGWM.w_inq, g = new THREE.Group();
+  const m = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
+  m(new THREE.CylinderGeometry(0.045, 0.05, 2.5, 10), W.wood, 0, -0.35, 0);
+  m(new THREE.CylinderGeometry(0.062, 0.062, 0.55, 10), W.trim, 0, 0.05, 0);
+  [-0.25, 0.35, -0.8, -1.3].forEach(y => m(new THREE.CylinderGeometry(0.075, 0.075, 0.07, 12), W.metal, 0, y, 0));
+  m(new THREE.CylinderGeometry(0.08, 0.06, 0.18, 10), W.metal, 0, 0.95, 0);
+  m(new THREE.ConeGeometry(0.075, 0.32, 8), W.trim, 0, 1.2, 0);
+  m(new THREE.CylinderGeometry(0.09, 0.11, 0.2, 12), W.metal, 0, -1.5, 0);
+  const hy = -1.75, hd = new THREE.Group(); hd.position.y = hy; hd.scale.setScalar(1.9); g.add(hd);
+  const barrel = lathe([[0, -0.26], [0.15, -0.26], [0.16, -0.22], [0.13, -0.1], [0.12, 0.1], [0.13, 0.22], [0.16, 0.22], [0.15, 0.26], [0, 0.26]], W.metal, { segs: 8, n: 14 });
+  barrel.rotation.x = Math.PI / 2; hd.add(barrel);
+  [-1, 1].forEach(k => {
+    const st = extrude(starShape(0.15, 0.07, 12), W.trim, 0.02, 0.008, 2); st.position.set(0, 0, k * 0.27); st.rotation.y = k > 0 ? 0 : Math.PI; hd.add(st);
+    wGem(hd, W, 0.05, 0, 0, k * 0.3, [1, 1, 0.5]);
+    const sp = lathe([[0, 0], [0.04, 0.01], [0, 0.14]], W.trim, { segs: 8, n: 6 }); sp.position.set(k * 0.15, 0, 0); sp.rotation.z = -k * Math.PI / 2; hd.add(sp);
+  });
+  wSparks(hd, W, 0, 0, 0, 0.38, 7);
+  g.userData.headY = hy;
+  return g;
+}
 // hammer angle about x: DRAG = head trailing on the ground behind, WIND = raised over and behind the head, HIT = slammed in front
 const RH = { DRAG: 1.25, WIND: 2.6, HIT: TAU - 1.25, T1: 0.2, T2: 0.09, T3: 0.34, S: 1.5 };
 const rEase = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-function runeAttach(ch) {
-  if (ch.rune) return;
+function runeAttach(ch, sun = false) {
+  if (ch.rune && ch.rune.sun === sun) return;
+  runeDetach(ch);
   const pv = new THREE.Group(); pv.position.set(0, ch.arms.R.g.position.y - 0.05, 0.28);
-  const h = makeRuneHammer(); h.scale.setScalar(RH.S); pv.add(h); ch.body.add(pv);
-  ch.rune = { pv, h, t: -1, prevK: 0, spark: 0, hit: false };
+  let h; try { h = sun ? makeSunHammer() : makeRuneHammer(); } catch (err) { console.warn(err); h = makeRuneHammer(); sun = false; } h.scale.setScalar(RH.S); pv.add(h); ch.body.add(pv);
+  ch.rune = { pv, h, sun, t: -1, prevK: 0, spark: 0, hit: false };
 }
 function runeDetach(ch) { if (!ch.rune) return; ch.body.remove(ch.rune.pv); disposeTree(ch.rune.pv); ch.rune = null; }
 const runeArm = ang => ang <= Math.PI ? lerp(-0.8, -2.9, Math.max(0, (ang - RH.DRAG) / (Math.PI - RH.DRAG))) : lerp(-2.9, -1.3, (ang - Math.PI) / (RH.HIT - Math.PI));
@@ -2557,13 +2581,14 @@ function runeAnim(ch, st, dt, k, MT, PZ) {
 }
 function applyWeaponLook(ch, lk, path = -1) {
   if (!ch || !ch.wDef) return;
-  const rune = ch.key === 'cleric' && path === 1 && (!lk || (!lk.skin && lk.path === 1));   // Inquisitor carries the rune hammer
-  const key = rune ? 'rune' : !lk ? '' : lk.skin ? 's' + lk.skin : `${lk.path}|${lk.tier}`;
+  const sun = ch.key === 'cleric' && path === 1 && !!lk && lk.skin === 'w_inq';
+  const rune = sun || (ch.key === 'cleric' && path === 1 && (!lk || (!lk.skin && lk.path === 1)));   // Inquisitor carries the two-handed hammer
+  const key = rune ? (sun ? 'rune-sun' : 'rune') : !lk ? '' : lk.skin ? 's' + lk.skin : `${lk.path}|${lk.tier}`;
   if (ch.wKey === key) return;
   ch.wKey = key;
   for (const o of ch.wCustom || []) { if (o.parent) o.parent.remove(o); disposeTree(o); }
   ch.wCustom = [];
-  if (rune) { ch.wDef.forEach(o => { o.visible = false; }); runeAttach(ch); return; }
+  if (rune) { ch.wDef.forEach(o => { o.visible = false; }); runeAttach(ch, sun); return; }
   runeDetach(ch);
   ch.wDef.forEach(o => { o.visible = !lk; });
   if (!lk || !WEAPON_BUILD[ch.key]) return;
