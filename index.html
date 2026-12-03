@@ -4583,7 +4583,7 @@ const SAVE_KEY = 'emerald-legends-v1';
 const saveData = () => ({
   v: 2, cls: pl.cls, level: pl.level, exp: pl.exp, gold: pl.gold, potions: pl.potions, mpots: pl.mpots, stage: Q.stage, prog: Q.prog, bossDefeated,
   attr: pl.attr, stp: pl.stp, sp: pl.sp, skl: pl.skl, path: pl.path, bag: pl.bag, eq: pl.eq, autoSell: pl.autoSell, bounty: pl.bounty, kills: pl.kills, itemId, pvpKills: pl.pvpKills || 0,
-  tickets: pl.tickets, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, cosCol: pl.cosCol, runes: pl.runes, runeDust: pl.runeDust, lbPose: pl.lbPose || '', cards: pl.cards, stones: pl.stones || 0, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgRec: { f: pl.dgRec.f, d: Math.round(pl.dgRec.d) }, dgClaim: pl.dgClaim, duelW: pl.duelW || 0, duelL: pl.duelL || 0, dgBE: pl.dgBE || 0, dgBH: pl.dgBH || 0, dgBV: pl.dgBV || 0, dgClV: pl.dgClV || [], dgClE: pl.dgClE || [], dgClH: pl.dgClH || [], cosTix: pl.cosTix, wpnTix: pl.wpnTix, sid: pl.sid, mats: pl.mats, guild: pl.guild,
+  tickets: pl.tickets, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, cosCol: pl.cosCol, runes: pl.runes, runeDust: pl.runeDust, lbPose: pl.lbPose || '', cards: pl.cards, stones: pl.stones || 0, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgRec: { f: pl.dgRec.f, d: Math.round(pl.dgRec.d) }, dgClaim: pl.dgClaim, duelW: pl.duelW || 0, duelL: pl.duelL || 0, dgBE: pl.dgBE || 0, dgBH: pl.dgBH || 0, dgBV: pl.dgBV || 0, dgClV: pl.dgClV || [], dgClE: pl.dgClE || [], dgClH: pl.dgClH || [], cosTix: pl.cosTix, wpnTix: pl.wpnTix, prot: pl.prot || 0, protOn: !!pl.protOn, sid: pl.sid, mats: pl.mats, guild: pl.guild,
 });
 
 /* ---------- items ---------- */
@@ -4625,6 +4625,10 @@ function itemStats(it) {
 function fieldItem(e) {
   const it = genItem(dg.on ? e.lvl : Math.min(MAXLV, pl.level), e.boss ? 2 : e.elite ? 1 : 0);
   if (!dg.on) it.v = +(it.v * 0.85).toFixed(3);
+  if (dg.on && dg.mode === 'tower') {   // tower monsters: legendary 0.5% (was 2%) · epic 4% (was 10%) · a floor boss now promises rare, not epic
+    const x = Math.random();
+    it.r = Math.max(e.boss || e.elite ? 1 : 0, x < 0.005 ? 3 : x < 0.045 ? 2 : x < 0.3 ? 1 : 0);
+  }
   return it;
 }
 const itemScore = it => { const s = itemStats(it); return s.atk * 4 + s.hp * 0.6 + s.def * 1500 + s.crit * 900; };
@@ -5219,10 +5223,12 @@ function rewardKill(e) {
   if (e.loot !== false) for (let i = 0; i < (e.boss ? 2 : 1); i++) if (Math.random() < chance * (e.dm || 1)) spawnDrop('item', e.x, e.z, 0, fieldItem(e));
   if (e.loot !== false) cardDrop(e);
   pl.kills++;
-  const xp = Math.max(1, Math.round(e.exp * expMul(e.lvl) * (S.expMul || 1) * (e.xm || 1) * KILL_EXP_RATE));
-  floatText(e.x, e.y + (e.boss ? 3.6 : 1.3), e.z, `+${xp} EXP`, 'exp');
   const q = QUESTS[Q.stage];
-  gainExp(xp);
+  if (!dg.on && !MAP.dungeon) {   // no dungeon gives EXP from monsters (tower, rune and stone dungeons alike)
+    const xp = Math.max(1, Math.round(e.exp * expMul(e.lvl) * (S.expMul || 1) * (e.xm || 1) * KILL_EXP_RATE));
+    floatText(e.x, e.y + (e.boss ? 3.6 : 1.3), e.z, `+${xp} EXP`, 'exp');
+    gainExp(xp);
+  }
   if (q && q.kind === 'kill' && q.fam === e.fam) { Q.prog++; updateQuestUI(); if (Q.prog >= q.need) completeQuest(); }
   if (!q && pl.bounty && e.lvl >= pl.bounty.minLv) { pl.bounty.prog++; updateQuestUI(); if (pl.bounty.prog >= pl.bounty.need) completeBounty(); }
   if (e.boss && dg.on) {
@@ -6645,7 +6651,7 @@ function startGame(save) {
     const old = save && save.dgBE === undefined ? pl.dgBest : 0;   // floors already reached under the old (harder) tower unlock both modes
     pl.dgBE = clamp(Math.round(num(save?.dgBE, old)), 0, DG_MAX); pl.dgBH = clamp(Math.round(num(save?.dgBH, old)), 0, DG_MAX);
     pl.dgClE = cl(save?.dgClE); pl.dgClH = cl(save?.dgClH); pl.dgClV = cl(save?.dgClV); pl.dgBV = clamp(Math.round(num(save?.dgBV, 0)), 0, DG_MAX); pl.dgBest = Math.max(pl.dgBest, pl.dgBE, pl.dgBH); }
-  pl.cosTix = Math.max(0, Math.round(num(save?.cosTix))); pl.wpnTix = Math.max(0, Math.round(num(save?.wpnTix)));
+  pl.cosTix = Math.max(0, Math.round(num(save?.cosTix))); pl.prot = clamp(Math.round(num(save?.prot)), 0, 9999); pl.protOn = save?.protOn !== false; pl.wpnTix = 0; { const wt = Math.max(0, Math.round(num(save?.wpnTix))); if (wt) { pl.tickets = Math.max(0, Math.round(num(save?.tickets))) + wt; save.tickets = pl.tickets; } }   // the abyss weapon banner is gone: leftover weapon tickets become normal tickets
   /* retired outfits: each one owned becomes a costume ticket (they drop out of the save after this) */
   if (save && Array.isArray(save.cosOwned)) pl.cosTix += save.cosOwned.filter(c => typeof c === 'string' && !COSTUMES[c]).length;
   pl.path = save ? clamp(Math.round(num(save.path)), 0, 1) : menuPath;
@@ -6725,10 +6731,16 @@ const boxPrice = () => 120 + pl.level * 35;
 /* chance to reach +1 … +10. From +5 a failure drops one level; from +8 a failure shatters the piece */
 const ENH_RATE = [0.95, 0.9, 0.8, 0.7, 0.6, 0.45, 0.35, 0.25, 0.15, 0.08];
 const enhRisk = p => p >= 8 ? 'break' : p >= 5 ? 'down' : 'safe';
+/* protection charm: from +7 up, a failed roll with a charm armed costs the charm instead of the level or the item */
+const PROT_FROM = 7, PROT_TIX = 3;
 function enhRoll(slot, it) {
   const from = it.plus, ok = Math.random() < ENH_RATE[from];
   if (ok) { it.plus++; SFX.level(); pillarFx(pl.x, pl.z, hdr(2.6, 2.2, 0.8), 0.6, 4, 0.7); toast(`ตีบวกสำเร็จ! ${itemName(it)}`, `+${from} → +${it.plus}`); return; }
   const risk = enhRisk(from);
+  if (risk !== 'safe' && from >= PROT_FROM && pl.protOn && pl.prot > 0) {
+    pl.prot--; SFX.deny(); burst(pl.x, 1.2, pl.z, hdr(2.6, 2.2, 0.8), 24, 4, 0.6);
+    toast('ยันกันแตกคุ้มครองไว้!', `${itemName(it)} ตีบวกไม่สำเร็จ แต่ยังเป็น +${from} เหมือนเดิม · เหลือยันกันแตก ${pl.prot} ใบ`); return;
+  }
   if (risk === 'break') {
     pl.eq[slot] = null; SFX.deny(); shake(0.3); burst(pl.x, 1.2, pl.z, hdr(2.4, 0.4, 0.4), 40, 6, 0.8);
     toast('อุปกรณ์แตกสลาย!', `${itemName(it)} ตีบวกไม่สำเร็จที่ +${from} และแตกหายไป · การ์ดที่ใส่ไว้กลับเข้าสมุดสะสม`); return;
@@ -6812,6 +6824,7 @@ function shopHTML() {
       <div>กล่องสมบัติ<small>สุ่มอุปกรณ์ Lv ${pl.level} ระดับหายากขึ้นไป</small></div><b>${bp}</b><button class="mini gold" data-act="buy" data-w="box" ${pl.gold < bp ? 'disabled' : ''}>เปิดกล่อง</button><span></span>
     </div></section>
   <section class="sec"><h3>ตีบวกอุปกรณ์<span>สูงสุด +10</span></h3>
+    <div class="alloc"><div>ยันกันแตก<small>ใช้ตอนตีบวกตั้งแต่ +${PROT_FROM} ขึ้นไป ถ้าพลาดจะไม่ลดขั้นและไม่แตก (เสียยัน 1 ใบเฉพาะตอนพลาด) · มีอยู่ ${pl.prot} ใบ · ตั๋วสุ่ม ${pl.tickets} ใบ</small></div><b>${PROT_TIX} ตั๋ว</b><button class="mini gold" data-act="protbuy" ${pl.tickets < PROT_TIX ? 'disabled' : ''}>แลก 1 ใบ</button><button class="mini${pl.protOn ? ' gold' : ''}" data-act="proton" aria-pressed="${!!pl.protOn}">${pl.protOn ? 'ใช้ยัน: เปิด' : 'ใช้ยัน: ปิด'}</button></div>
     <div class="alloc">${SLOTS.map(s => { const it = pl.eq[s], c = it ? enhCost(it) : 0, max = it && it.plus >= 10;
       return `<div>${it ? `<span style="color:${RAR.css[it.r]}">${itemName(it)}</span>` : SLOT_NAME[s] + ' (ว่าง)'}<small>${it ? statLine(it) : 'สวมอุปกรณ์ก่อนจึงตีบวกได้'}</small></div><b>${it && !max ? c : '–'}</b><button class="mini gold" data-act="enh" data-s="${s}" ${!it || max || pl.gold < c ? 'disabled' : ''}>${max ? 'สูงสุด' : 'ตีบวก'}</button><span class="enhr ${it && !max ? enhRisk(it.plus) : ''}">${it && !max ? `${Math.round(ENH_RATE[it.plus] * 100)}%${enhRisk(it.plus) === 'break' ? ' · พังแตก!' : enhRisk(it.plus) === 'down' ? ' · พลาดลด 1' : ''}` : ''}</span>`; }).join('')}</div>
     <p class="note">ตีบวกแต่ละขั้นเพิ่มค่าสถานะ 10% · โอกาสสำเร็จ +1 95% · +2 90% · +3 80% · +4 70% · +5 60% · +6 45% · +7 35% · +8 25% · +9 15% · +10 8% · ตั้งแต่ +5 ขึ้นไป ถ้าพลาดจะลดลง 1 ขั้น · ตั้งแต่ +8 ขึ้นไป ถ้าพลาดอุปกรณ์จะ<b>แตกสลาย</b></p></section>`;
@@ -6883,6 +6896,8 @@ function panelClick(e) {
       addItem(it); toast(`เปิดกล่องได้ ${itemName(it)}`, `${RAR.name[it.r]} · Lv ${it.lvl} · ${statLine(it)}`); SFX.quest();
     }
   }
+  else if (a === 'protbuy') { if (pl.tickets >= PROT_TIX) { pl.tickets -= PROT_TIX; pl.prot = (pl.prot || 0) + 1; SFX.pickup(); toast('แลกยันกันแตกแล้ว', `มียันกันแตก ${pl.prot} ใบ · เหลือตั๋วสุ่ม ${pl.tickets} ใบ`); saveGame(); } }
+  else if (a === 'proton') { pl.protOn = !pl.protOn; saveGame(); }
   else if (a === 'enh') { const it = pl.eq[b.dataset.s]; if (it && it.plus < 10 && pl.gold >= enhCost(it)) { pl.gold -= enhCost(it); enhRoll(b.dataset.s, it); recalc(); saveGame(); } }
   else if (a === 'gtab') { gtab = b.dataset.g; gres = []; }
   else if (a === 'draw') { const r = gachaDraw(gtab, +b.dataset.n); if (r) gres = r; }
@@ -7182,9 +7197,9 @@ function dgRewards(F) {
   const gold = Math.round((20 + pl.level * 4) * (1 + F * 0.08) * D.gold); pl.gold += gold;
   let msg = `+${gold} ทอง`;
   if (F % 10 === 0) {
-    giveTickets(D.tixB, `พิชิตหอคอยชั้น ${F} (${D.name})`); pl.wpnTix += D.wpnB; pl.cosTix += D.cosB;
-    floatText(pl.x, 3.0, pl.z, `+${D.wpnB} ตั๋วอาวุธ · +${D.cosB} ตั๋วคอสตูม`, 'gold');
-    msg += ` · +${D.tixB} ตั๋วสุ่ม · +${D.wpnB} ตั๋วอาวุธ · +${D.cosB} ตั๋วคอสตูม`;
+    giveTickets(D.tixB + D.wpnB, `พิชิตหอคอยชั้น ${F} (${D.name})`); pl.cosTix += D.cosB;
+    floatText(pl.x, 3.0, pl.z, `+${D.cosB} ตั๋วคอสตูม`, 'gold');
+    msg += ` · +${D.tixB + D.wpnB} ตั๋วสุ่ม · +${D.cosB} ตั๋วคอสตูม`;
     { const st = (D.stones || (hard ? 2 : 1)) + (F >= DG_MAX ? 5 : 0); giveStones(st, `หอคอยชั้น ${F}`); msg += ` · +${st} หินวิวัฒน์`; }
     if (F >= DG_MAX) {   // clearing all 100 floors: random cards (hard 3 · easy 2)
       const got = []; for (let i = 0; i < (D.cards || (hard ? 3 : 2)); i++) got.push(cardPrize());
@@ -7199,10 +7214,10 @@ function dgRewards(F) {
   if (R) {
     const again = claims.includes(F), its = again ? [R.items[0]] : R.items, ct = again ? Math.ceil(R.cos / 2) : R.cos, wt = again ? Math.ceil(R.wpn / 2) : R.wpn;
     its.forEach(r => dgItem(F, r));
-    pl.cosTix += ct; pl.wpnTix += wt; if (!again) claims.push(F);
+    pl.cosTix += ct; if (wt) giveTickets(wt, `รางวัลพิเศษหอคอยชั้น ${F}`); if (!again) claims.push(F);
     floatText(pl.x, 2.6, pl.z, `+${ct} ตั๋วคอสตูม`, 'gold');
-    chatLog(null, `พิชิตหอคอยชั้น ${F}: ได้ของ ${its.map(r => RAR.name[r]).join(', ')} ตั๋วอาวุธ ${wt} ใบ และตั๋วคอสตูม ${ct} ใบ`);
-    toast(`พิชิตชั้น ${F}! รางวัลพิเศษ`, `${msg} · ของ${RAR.name[its[0]]} ${its.length} ชิ้น · +${wt} ตั๋วอาวุธ · +${ct} ตั๋วคอสตูม`);
+    chatLog(null, `พิชิตหอคอยชั้น ${F}: ได้ของ ${its.map(r => RAR.name[r]).join(', ')} ตั๋วสุ่ม ${wt} ใบ และตั๋วคอสตูม ${ct} ใบ`);
+    toast(`พิชิตชั้น ${F}! รางวัลพิเศษ`, `${msg} · ของ${RAR.name[its[0]]} ${its.length} ชิ้น · +${wt} ตั๋วสุ่ม · +${ct} ตั๋วคอสตูม`);
     SFX.quest(); pillarFx(pl.x, pl.z, hdr(2.8, 2.0, 0.6), 1.2, 8, 1.1);
   } else {
     toast(`ผ่านชั้น ${F}`, msg + (F < DG_MAX ? ` · ชั้น ${F + 1} เริ่มใน 3 วินาที` : ''));
@@ -7248,14 +7263,14 @@ function dungeonHTML() {
   for (let f = 1; f <= top; f += 10) starts.push(f);
   const rw = Object.entries(D.rw).map(([f, R]) => {
     const got = claims.includes(+f);
-    return `<li class="${got ? 'done' : ''}"><b>ชั้น ${f}</b> ${R.items.map(r => `<i class="r${r}">${RAR.name[r]}</i>`).join(' + ')} · ตั๋วอาวุธ ${R.wpn} · ตั๋วคอสตูม ${R.cos}${got ? ' <em>· รับแล้ว (ผ่านซ้ำได้ของ 1 ชิ้น + ตั๋วครึ่งหนึ่ง)</em>' : ''}</li>`;
+    return `<li class="${got ? 'done' : ''}"><b>ชั้น ${f}</b> ${R.items.map(r => `<i class="r${r}">${RAR.name[r]}</i>`).join(' + ')} · ตั๋วสุ่ม ${R.wpn} · ตั๋วคอสตูม ${R.cos}${got ? ' <em>· รับแล้ว (ผ่านซ้ำได้ของ 1 ชิ้น + ตั๋วครึ่งหนึ่ง)</em>' : ''}</li>`;
   }).join('');
   const seg = Object.entries(DG_DIFF).map(([k, d]) => `<button class="btn seg dgd${DGSEL === k ? ' on' : ''}" style="--dc:${d.color}" data-act="dgdiff" data-d="${k}" aria-pressed="${DGSEL === k}"><b>${d.name}</b><small>Lv ${d.min}+ · ผ่านสูงสุด ${dgBestOf(k)}</small></button>`).join('');
   const desc = DGSEL === 'vhard'
-    ? `ชั้น 1 มอน Lv 85 ไล่ไปจนชั้น 100 เป็น Lv 110 เก่งตั้งแต่ชั้นแรก แกร่ง ×6 → ×24 ตีแรง ×2.6 → ×6 · ทุก 5 ชั้น +3 ตั๋วสุ่ม · ชั้นบอส +5 ตั๋วสุ่ม +3 ตั๋วอาวุธ +2 ตั๋วคอสตูม +3 หินวิวัฒน์ · ของดรอปดีที่สุด · ผ่านครบ 100 ชั้นได้การ์ดสุ่ม 4 ใบ`
+    ? `ชั้น 1 มอน Lv 85 ไล่ไปจนชั้น 100 เป็น Lv 110 เก่งตั้งแต่ชั้นแรก แกร่ง ×6 → ×24 ตีแรง ×2.6 → ×6 · ทุก 5 ชั้น +3 ตั๋วสุ่ม · ชั้นบอส +8 ตั๋วสุ่ม +2 ตั๋วคอสตูม +3 หินวิวัฒน์ · ของดรอปดีที่สุด · ผ่านครบ 100 ชั้นได้การ์ดสุ่ม 4 ใบ`
     : DGSEL === 'hard'
-    ? `ชั้น 1 มอน Lv 50 ไล่ไปจนชั้น 100 เป็น Lv 100 แกร่ง ×1.5 → ×8 · ได้ตั๋วเยอะกว่าและของดีกว่า ทุก 5 ชั้น +2 ตั๋วสุ่ม · ชั้นบอส (ทุก 10 ชั้น) +4 ตั๋วสุ่ม +2 ตั๋วอาวุธ +1 ตั๋วคอสตูม · ผ่านครบ 100 ชั้นได้ตั๋วรวมราว 134 ใบ และการ์ดสุ่ม 3 ใบ`
-    : `ชั้น 1 มอน Lv 20 ไล่ไปจนชั้น 100 เป็น Lv 80 แกร่ง ×1 → ×4 ค่อย ๆ เพิ่มทีละนิด · ทุก 5 ชั้น +1 ตั๋วสุ่ม · ชั้นบอส (ทุก 10 ชั้น) +3 ตั๋วสุ่ม +1 ตั๋วอาวุธ +1 ตั๋วคอสตูม · ผ่านครบ 100 ชั้นได้ตั๋วรวมราว 86 ใบ และการ์ดสุ่ม 2 ใบ`;
+    ? `ชั้น 1 มอน Lv 50 ไล่ไปจนชั้น 100 เป็น Lv 100 แกร่ง ×1.5 → ×8 · ได้ตั๋วเยอะกว่าและของดีกว่า ทุก 5 ชั้น +2 ตั๋วสุ่ม · ชั้นบอส (ทุก 10 ชั้น) +6 ตั๋วสุ่ม +1 ตั๋วคอสตูม · ผ่านครบ 100 ชั้นได้ตั๋วรวมราว 134 ใบ และการ์ดสุ่ม 3 ใบ`
+    : `ชั้น 1 มอน Lv 20 ไล่ไปจนชั้น 100 เป็น Lv 80 แกร่ง ×1 → ×4 ค่อย ๆ เพิ่มทีละนิด · ทุก 5 ชั้น +1 ตั๋วสุ่ม · ชั้นบอส (ทุก 10 ชั้น) +4 ตั๋วสุ่ม +1 ตั๋วคอสตูม · ผ่านครบ 100 ชั้นได้ตั๋วรวมราว 86 ใบ และการ์ดสุ่ม 2 ใบ`;
   return `<section class="sec dgsec"><h3>หอคอยอเวจีร้อยชั้น<span>อีซี่ ${pl.dgBE || 0} · ฮาร์ด ${pl.dgBH || 0} · เวรี่ฮาร์ด ${pl.dgBV || 0}</span></h3>
     ${dg.on && dg.mode === 'tower' ? `<div class="dgbtns"><span class="dgnow">กำลังลุยชั้น ${dg.floor} · โหมด${dgD().name}</span><button class="btn" data-act="dgexit">ออกจากหอคอย</button></div>`
       : `<p class="note">เลือกโหมดก่อนเข้า</p><div class="dgdiffs">${seg}</div>
@@ -8825,7 +8840,6 @@ const GACHA = {
   aura: { name: 'ตู้ออร่า', desc: 'สุ่มออร่ารอบตัว 7 แบบ และเปลวห่ออาวุธ 1 แบบ เลือกสีเองได้ 12 สีและผสมสองสีได้ ไม่มีค่าสถานะ ได้ตัวซ้ำจะได้ทองคืน ใช้ตั๋วสุ่มเดียวกับที่ได้จากบอสประจำแมพ', icon: () => AURA_ICON, rates: [0, 0.6, 0.32, 0.08] },
   mount: { name: 'ตู้สัตว์ขี่', desc: 'สุ่มสัตว์ขี่และพาหนะวิเศษ 10 แบบ ขี่แล้ววิ่งเร็วกว่าเดินปกติ 10–18% และเพิ่มค่าสถานะถาวรตลอดที่ใช้งาน ได้ตัวซ้ำจะขึ้นดาว (สูงสุด 5 ดาว ค่าสถานะเพิ่มดาวละ 25%) ใช้ตั๋วสุ่มเดียวกับที่ได้จากบอสประจำแมพ', icon: () => MOUNT_ICON, rates: [0.4, 0.38, 0.18, 0.04] },
   pet: { name: 'ตู้สัตว์เลี้ยง', desc: 'สุ่มสัตว์เลี้ยงติดตามตัว เพิ่มพลังถาวร ได้ตัวซ้ำจะขึ้นดาว (สูงสุด 5 ดาว)', icon: () => PET_ICON },
-  dgw: { name: 'ตู้อาวุธอเวจี', desc: 'อาวุธพิเศษประจำอาชีพระดับมหาตำนาน 2 แบบตามสาย (ได้แบบของสายตัวเอง 60%) ค่าสถานะสูงกว่าของดรอปและตู้อาวุธปกติมาก พร้อมหน้าตาอาวุธใหม่ทั้งชิ้น เลเวลอาวุธเท่ากับเลเวลตัวละครตอนสุ่ม ใช้ตั๋วอาวุธที่ได้จากหอคอยอเวจีเท่านั้น', slots: ['weapon'], icon: () => ICONS[CLASSES[pl.cls].icons[0]], cur: 'wpnTix', curName: 'ตั๋วอาวุธ', rateText: 'มหาตำนาน 100% · คุณภาพ ดี 70% · ยอดเยี่ยม 25% · สมบูรณ์แบบ 5%', noPity: true },
   cos: { name: 'ตู้คอสตูมพิเศษ', desc: 'คอสตูมสุดอลังการ ไม่มีค่าสถานะ แต่มาพร้อมปีก เขา หน้ากาก ออร่า และเอฟเฟ็กต์ประจำชุด ทุกชุดใส่ได้ทุกอาชีพ ได้ชุดซ้ำจะแลกเป็นทอง ใช้ตั๋วสุ่มคอสตูมจากหอคอยอเวจี', icon: () => COS_ICON, rates: [0, 0, 0.8, 0.2], cur: 'cosTix', curName: 'ตั๋วคอสตูม' },
 };
 const GTAB_LABEL = { weapon: 'อาวุธ', armor: 'ชุดเกราะ', aura: 'ออร่า', mount: 'สัตว์ขี่', pet: 'สัตว์เลี้ยง', dgw: 'อาวุธอเวจี', cos: 'คอสตูม' };
@@ -8896,11 +8910,12 @@ function gachaDraw(bk, n) {
   return res;
 }
 function gachaHTML() {
+  if (!GACHA[gtab]) gtab = 'weapon';
   const b = GACHA[gtab], pity = 50 - (pl.pity[gtab] || 0), cur = b.cur || 'tickets', cn = b.curName || 'ตั๋ว', have = pl[cur];
   const rt = b.rates || DEF_RATES, pct = v => `${+(v * 100).toFixed(1)}%`;
   const card = (x, i) => `<div class="gcard r${x.r}" style="--d:${(i * 0.06).toFixed(2)}s">${svgIcon(x.kind === 'pet' ? PET_ICON : x.kind === 'mount' ? MOUNT_ICON : x.kind === 'aura' ? AURA_ICON : x.kind === 'cos' ? COS_ICON : slotIcon(x.it.slot))}<b>${esc(x.name)}</b><small>${RAR.name[x.r]}</small><small>${esc(x.note)}</small></div>`;
   const pets = Object.keys(PETS).sort((a, c) => PETS[c].r - PETS[a].r);
-  return `<section class="sec"><h3>ตู้สุ่ม<span>ตั๋วสุ่ม ${pl.tickets} · ตั๋วอาวุธ ${pl.wpnTix} · ตั๋วคอสตูม ${pl.cosTix}</span></h3>
+  return `<section class="sec"><h3>ตู้สุ่ม<span>ตั๋วสุ่ม ${pl.tickets} · ตั๋วคอสตูม ${pl.cosTix}</span></h3>
     <div class="gtabs">${Object.keys(GACHA).map(k => `<button class="gtab${gtab === k ? ' on' : ''}" data-act="gtab" data-g="${k}">${GTAB_LABEL[k]}</button>`).join('')}</div>
     <div class="banner ${gtab}"><svg class="big" viewBox="0 0 24 24" aria-hidden="true"><path d="${b.icon()}"/></svg>
       <h4>${b.name}</h4><p>${b.desc}</p>
@@ -8908,7 +8923,7 @@ function gachaHTML() {
       ${b.noPity ? '' : `<p>สุ่ม 10 ครั้งได้มหากาพย์ขึ้นไปอย่างน้อย 1 ชิ้น · การันตีระดับตำนานภายใน ${pity} ครั้ง</p>`}
       <div class="gbtns"><button class="btn" data-act="draw" data-n="1" ${have < 1 ? 'disabled' : ''}>สุ่ม 1 ครั้ง · 1 ${cn}</button><button class="btn primary" data-act="draw" data-n="10" ${have < 10 ? 'disabled' : ''}>สุ่ม 10 ครั้ง · 10 ${cn}</button></div>
     </div>
-    ${gres.length ? `<div class="gres">${gres.map(card).join('')}</div>` : gtab === 'cos' || gtab === 'dgw' ? `<p class="note">ตั๋วอาวุธและตั๋วคอสตูมได้จากหอคอยอเวจี (แท็บแผนที่) เท่านั้น: ทุกชั้นบอส (10, 20, 30 …) ผ่านครั้งแรกได้ตั๋วอาวุธ 2 + ตั๋วคอสตูม 1 ผ่านซ้ำได้ตั๋วอาวุธ 1 และชั้นรางวัลใหญ่ 20 · 50 · 70 · 80 · 100 ให้ตั๋วเพิ่มอีก</p>` : `<p class="note">ตั๋วสุ่มได้จากการปราบบอสประจำแมพที่ลานบอสทางทิศเหนือ ได้ 3 ใบที่ป่ามรกต และเพิ่มขึ้นแมพละ 1 ใบจนถึง 8 ใบที่ทะเลทรายฟาโรห์ ทุกคนที่ช่วยตีได้คนละชุด บอสฟื้นทุก 3 นาที</p>`}</section>
+    ${gres.length ? `<div class="gres">${gres.map(card).join('')}</div>` : gtab === 'cos' ? `<p class="note">ตั๋วคอสตูมได้จากหอคอยอเวจี (แท็บแผนที่) เท่านั้น: ทุกชั้นบอส (10, 20, 30 …) ได้ตั๋วคอสตูม 1–2 ใบ และชั้นรางวัลใหญ่ 20 · 50 · 70 · 80 · 100 ให้ตั๋วเพิ่มอีก</p>` : `<p class="note">ตั๋วสุ่มได้จากการปราบบอสประจำแมพที่ลานบอสทางทิศเหนือ ได้ 3 ใบที่ป่ามรกต และเพิ่มขึ้นแมพละ 1 ใบจนถึง 8 ใบที่ทะเลทรายฟาโรห์ ทุกคนที่ช่วยตีได้คนละชุด บอสฟื้นทุก 3 นาที</p>`}</section>
   ${gtab === 'pet' ? `<section class="sec"><h3>สัตว์เลี้ยงของฉัน<span>${pl.pets.length} / ${pets.length}</span></h3><p class="note">สัตว์เลี้ยงที่พาออกมาจะวิ่งไปเก็บทอง ยา และไอเท็มที่ดรอปจากมอนที่คุณฆ่าให้อัตโนมัติ (ในระยะ 16 เมตร · ของของผู้เล่นคนอื่นเก็บไม่ได้)</p><div class="pets">${pets.map(t => {
       const own = pl.pets.find(p => p.type === t), P = PETS[t];
       return `<div class="petrow r${P.r}"><span class="pi">${svgIcon(PET_ICON)}</span><div><b>${P.name} ${own ? '★'.repeat(own.star) : ''}</b><small>${RAR.name[P.r]} · ${petBonusText(t, own ? own.star : 1)}</small></div>${own ? `<button class="mini${pl.petOn === t ? '' : ' gold'}" data-act="pet" data-type="${t}">${pl.petOn === t ? 'ให้พัก' : 'ติดตาม'}</button>` : '<span class="note">ยังไม่มี</span>'}</div>`;
@@ -9469,7 +9484,7 @@ const WARP_TIPS = [
   'ตั้งตัวกรองของดรอปในกระเป๋า เพื่อขายของระดับต่ำอัตโนมัติ',
   'ของที่ใส่รูนไว้จะไม่ถูกขายจากปุ่มขายรวม',
   'ตั๋วสุ่มได้จากบอสประจำแมพ ใช้ได้ทั้งตู้สัตว์ขี่ ตู้ออร่า และตู้อื่นๆ',
-  'ตั๋วอาวุธและตั๋วคอสตูมหาได้เฉพาะในหอคอยอเวจี 100 ชั้น',
+  'ตั๋วคอสตูมหาได้เฉพาะในหอคอยอเวจี 100 ชั้น',
   'หอคอยทุก 20 ชั้นจะเปลี่ยนฉากและธาตุของมอนสเตอร์',
   'ผ่านหอคอยทีละ 10 ชั้นแล้ว รอบหน้าเริ่มข้ามไปชั้นนั้นได้เลย',
   'ถ้าเครื่องกระตุก ลดเอฟเฟกต์ได้ในตั้งค่ากราฟิกที่เมนูหยุดเกม',
@@ -10982,8 +10997,8 @@ try { window.claude?.hot?.ready ? window.claude.hot.ready(bootHot) : bootHot(win
 const BOT_ID = '~bot';
 const BOT_DIFF = {
   normal: { name: 'ปกติ', color: '#5fd38a', hp: 1.0, dmg: 0.85, rate: 0.85, spd: 0.95, dodge: 0.25, react: 0.32, lead: 0.3, sk: 0.8, pots: 2, desc: 'อ่านทางง่าย หลบไม่ค่อยทัน' },
-  hard: { name: 'โหด', color: '#ff6b7f', hp: 1.4, dmg: 1.1, rate: 1.0, spd: 1.05, dodge: 0.6, react: 0.18, lead: 0.85, sk: 1.0, pots: 3, desc: 'เล็งดักทาง หลบเก่ง คอมโบสกิล' },
-  hell: { name: 'นรก', color: '#c070ff', hp: 2.0, dmg: 1.3, rate: 1.2, spd: 1.12, dodge: 0.85, react: 0.1, lead: 1.0, sk: 1.3, pots: 4, desc: 'เลือด 2 เท่า ตีแรง หลบแทบทุกอย่าง' },
+  hard: { name: 'โหด', color: '#ff6b7f', hp: 1.6, dmg: 1.2, rate: 1.0, spd: 1.05, dodge: 0.6, react: 0.18, lead: 0.85, sk: 1.0, pots: 3, desc: 'เลือด 1.6 เท่า เล็งดักทาง หลบเก่ง คอมโบสกิล' },
+  hell: { name: 'นรก', color: '#c070ff', hp: 2.4, dmg: 1.45, rate: 1.2, spd: 1.12, dodge: 0.85, react: 0.1, lead: 1.0, sk: 1.3, pots: 4, desc: 'เลือด 2.4 เท่า ตีแรง หลบแทบทุกอย่าง' },
   legend: { name: 'ตำนาน', color: '#ffcf5a', farmed: true, hp: 1, dmg: 1, rate: 1, spd: 1.08, dodge: 0.92, react: 0.07, lead: 1.0, sk: 1.35, pots: 5, desc: 'Lv 100 ของตำนาน +10 ครบตัว · ฟาร์มจนฟู' },
 };
 /* "fully farmed": Lv 100, eight legendary pieces at +10 and Class III, T80 legendary runes in every socket,
@@ -11061,7 +11076,7 @@ function botDuelStart() {
   const cls = BOT.cls === 'rand' || !CLASSES[BOT.cls] ? keys[(Math.random() * keys.length) | 0] : BOT.cls;
   const C = CLASSES[cls], P = CLASSES[pl.cls], cosList = BOT_COS.filter(k => COSTUMES[k]);
   const nm = `${BOT_NAMES[(Math.random() * BOT_NAMES.length) | 0]}·บอท${D.name}`;
-  const melee = C.attack === 'melee', pa = cls === 'cleric' ? 0 : (Math.random() * 2) | 0;
+  const pa = (Math.random() * 2) | 0, melee = C.attack === 'melee' || (cls === 'cleric' && pa === 1);
   const F = D.farmed ? botFarmed(cls, pa) : null;
   const mh = F ? Math.round(F.maxHp) : Math.round(S.maxHp * D.hp * Math.sqrt(C.st.hp / P.st.hp));
   const wid = F ? DGW_IDS.findIndex(k => DGW[k].cls === cls && DGW[k].path === pa) : -1;
@@ -11072,16 +11087,25 @@ function botDuelStart() {
     crit: F ? F.crit : S.crit * 0.5, critDmg: F ? F.critDmg : 1.5, eva: F ? F.eva : 0, cdr: F ? F.cdr : 0,
     sn: (PATHS[cls][pa] || PATHS[cls][0]).skills.map(k => k.name),
     def: F ? F.def : S.def * (C.st.def / P.st.def), base: F ? F.atk : S.atk * D.dmg, rate: F ? F.rate : C.st.rate / D.rate, spd: (F ? F.speed : C.st.speed) * D.spd,
-    pref: melee ? C.melee.r * 0.6 : cls === 'mage' ? 7.5 : 8, reach: melee ? C.melee.r * 0.9 : 11.5,
+    pref: C.melee ? C.melee.r * 0.6 : cls === 'mage' ? 7.5 : 8, reach: C.melee ? C.melee.r * 0.9 : 11.5,
     atkT: 1, sk: [3, 6, 14], dashCd: 1, dashT: 0, dvx: 0, dvz: 0, inv: 0, pots: D.pots, potCd: 0,
     str: 1, strT: 1, cast: null, threats: [], seenG: new Set(), dead: false, pvx: 0, pvz: 0, ppx: pl.x, ppz: pl.z,
+    bf: {}, cds: [0, 0, 0, 0], skl: SK_MAX.slice(), gcd: 1, allies: [], pend: [], hitG: new Set(),
   };
+  {
+    const B = BOT.B, m = D.dmg;
+    B.S = F ? { ...F } : { ...S, maxHp: mh, patk: S.patk * m, matk: S.matk * m, atk: S.atk * m, crit: B.crit, critDmg: B.critDmg, def: B.def, cdr: 0 };
+    B.plan = (PATHS[cls][pa] || PATHS[cls][0]).skills.map((sk, i) => botSkillPlan(B, sk, i));
+    B.plan.forEach(p => { B.cds[p.i] = p.cd; });
+    if (cls === 'cleric' && pa === 1) { B.pref = 1.2; B.reach = HAMMER.reach; }
+  }
   BOT.on = true;
   net.names[BOT_ID] = nm;
   duelEnter(BOT_ID, nm, -1);
   botPush();
 }
 function botEnd() {
+  if (BOT.ctx) botExit();
   BOT.on = false; BOT.B = null;
   removeRemote(BOT_ID);
 }
@@ -11089,7 +11113,7 @@ function botPush() {
   const B = BOT.B; if (!B) return;
   applyRemote({ peer: BOT_ID, by: BOT_ID }, {
     c: B.cls, cs: B.cs, pa: B.pa, l: B.lv, wl: B.wl || undefined, pt: B.pt || undefined, x: B.x, z: B.z, f: B.f, mv: B.mv, hp: Math.max(0, Math.round(B.hp)), mh: B.mh,
-    d: B.dead ? 1 : 0, nm: B.nm, a: [], cp: B.cp,
+    d: B.dead ? 1 : 0, nm: B.nm, a: [], cp: B.cp, al: botAlNet(B),
   });
 }
 // the bot's attacks go through the same handler as a real opponent's
@@ -11102,8 +11126,9 @@ function botEmit(a) {
 function botSay(i) { const B = BOT.B; if (B && B.sn[i]) floatText(B.x, 2.9, B.z, B.sn[i], 'r3'); }
 function botHurt(raw) {
   const B = BOT.B; if (!botLive() || B.dead || DUEL.over || pl.time < DUEL.startAt) return;
-  if (B.inv > 0 || Math.random() < B.eva * 0.6) { floatText(B.x, 2.1, B.z, 'หลบ!', 'info'); return; }
-  B.hp -= Math.max(1, Math.round(raw * 0.45 * B.def * rnd(0.9, 1.1)));
+  if (botBf('immune')) { floatText(B.x, 2.1, B.z, 'อมตะ', 'info'); return; }
+  if (B.inv > 0 || Math.random() < B.eva * 0.6 + botBf('eva')) { floatText(B.x, 2.1, B.z, 'หลบ!', 'info'); return; }
+  B.hp -= Math.max(1, Math.round(raw * 0.45 * B.def * (1 - botBf('def')) * rnd(0.9, 1.1)));
   // a hard bot answers a beating by getting out of the combo
   if (B.dashCd <= 0 && Math.random() < BOT_DIFF[BOT.diff].dodge * 0.25) botDash(Math.atan2(B.x - pl.x, B.z - pl.z) + rnd(-1, 1));
   if (B.hp <= 0) {
@@ -11147,7 +11172,7 @@ function botSeeAttack(a) {
   }
 }
 {
-  const _na = netAttack; netAttack = function (a) { try { botSeeAttack(a); } catch (err) { console.warn(err); } return _na(a); };
+  const _na = netAttack; netAttack = function (a) { if (BOT.ctx) { try { botSkillMsg(a); } catch (err) { console.warn(err); } return; } try { botSeeAttack(a); } catch (err) { console.warn(err); } return _na(a); };
   const _rr = removeRemote; removeRemote = function (peer) { if (peer === BOT_ID && BOT.on) return; return _rr(peer); };
   const _df = duelFinish; duelFinish = function (won, why = '') {
     if (DUEL.vs !== BOT_ID || !DUEL.on || DUEL.over) return _df(won, why);
@@ -11177,8 +11202,13 @@ function botTick(dt) {
   const dx = pl.x - B.x, dz = pl.z - B.z, d = Math.hypot(dx, dz) || 1e-3, ux = dx / d, uz = dz / d, face = Math.atan2(dx, dz);
   B.f = face; B.mv = 0;
   if (DUEL.over || B.dead || pl.time < DUEL.startAt) { botPush(); return; }
-  B.t += dt; B.inv -= dt; B.dashCd -= dt; B.potCd -= dt; B.atkT -= dt;
+  B.t += dt; B.inv -= dt; B.dashCd -= dt; B.potCd -= dt; B.atkT -= dt * (1 + botBf('aspd')); B.gcd -= dt;
   for (let i = 0; i < 3; i++) B.sk[i] -= dt * D.sk / (1 - (B.cdr || 0));
+  for (let i = 0; i < 4; i++) B.cds[i] -= dt * (botBf('haste') ? 2 : 1);
+  for (const k in B.bf) { B.bf[k].t -= dt; if (B.bf[k].t <= 0) delete B.bf[k]; }
+  if (botBf('regen')) B.hp = Math.min(B.mh, B.hp + B.mh * botBf('regen') * dt);
+  for (let i = B.pend.length - 1; i >= 0; i--) { const q = B.pend[i]; q.t -= dt; if (q.t <= 0) { B.pend.splice(i, 1); botStrike(q); } }
+  botAllies(dt);
 
   // drink when low
   if (B.hp < B.mh * 0.35 && B.potCd <= 0 && B.pots > 0) {
@@ -11210,7 +11240,7 @@ function botTick(dt) {
     const strafe = B.str * (B.melee && d < B.pref + 0.6 ? 0.45 : 0.8);
     let mx = ux * radial - uz * strafe, mz = uz * radial + ux * strafe;
     const ml = Math.hypot(mx, mz);
-    if (ml > 0.05) { mx /= ml; mz /= ml; B.x += mx * B.spd * dt; B.z += mz * B.spd * dt; B.mv = 1; }
+    if (ml > 0.05) { const sp = B.spd * (1 + botBf('spd')); mx /= ml; mz /= ml; B.x += mx * sp * dt; B.z += mz * sp * dt; B.mv = 1; }
     // ranged bots back off when you close in, melee bots dash in when you run
     if (B.dashCd <= 0 && !B.melee && d < 3.2 && Math.random() < dt * 4 * D.dodge) botDash(Math.atan2(-ux, -uz) + rnd(-0.6, 0.6));
     if (B.dashCd <= 0 && B.melee && d > 5.5 && Math.random() < dt * 2.5 * D.dodge) botDash(face);
@@ -11230,6 +11260,24 @@ function botAim(kind) {
 }
 function botWarn(x, z, rad, t) { ringFx(x, z, hdr(3, 0.35, 0.3), rad * 0.15, rad, t); ringFx(x, z, hdr(2.4, 0.3, 0.25), rad, rad * 1.02, t); }
 function botAct(d, face) {
+  const B = BOT.B, C = CLASSES[B.cls];
+  if (botCastReal(d)) return;
+  if (B.atkT <= 0 && d <= B.reach) {
+    B.atkT = B.rate * rnd(0.95, 1.1);
+    const dmg = B.base * (C.st.rate / 0.5) * (1 + botBf('atk'));
+    if (B.cls === 'cleric' && B.pa === 1) { const x = B.x + Math.sin(face) * HAMMER.dist, z = B.z + Math.cos(face) * HAMMER.dist; botEmit({ k: 5, x, z, r: HAMMER.aoe, d: dmg * 1.4 }); }
+    else if (B.melee && C.melee) botEmit({ k: 4, x: B.x, z: B.z, a: face, r: C.melee.r, w: C.melee.arc, d: dmg });
+    else { const kind = C.attack; botEmit({ k: ATK_K[kind], x: B.x + Math.sin(face) * 0.5, z: B.z + Math.cos(face) * 0.5, a: botAim(kind), d: dmg * 0.95 }); }
+  }
+}
+// the hand-made moves, used for a skill the bot can't cast for real (the eagle needs a bird on your own head)
+function botCustom(i, d, face) {
+  const B = BOT.B, keep = B.sk.slice(), t = B.t, slot = i === 3 ? 2 : i === 0 ? 0 : 1;
+  B.sk = [9, 9, 9]; B.sk[slot] = 0; B.t = Math.max(B.t, 9);
+  botActOld(0.5, face);
+  B.sk = keep; B.sk[slot] = 0; B.t = t;
+}
+function botActOld(d, face) {
   const B = BOT.B, C = CLASSES[B.cls], col = projMats(B.cls).col, base = B.base;
   const cast = (t, fn) => { B.cast = { t, fn }; };
   // ultimate: a big circle, a wind-up, then a blast you can still dash out of
@@ -11295,6 +11343,143 @@ function botAct(d, face) {
     if (B.melee) botEmit({ k: 4, x: B.x, z: B.z, a: face, r: C.melee.r, w: C.melee.arc, d: dmg });
     else { const kind = C.attack; botEmit({ k: ATK_K[kind], x: B.x + Math.sin(face) * 0.5, z: B.z + Math.cos(face) * 0.5, a: botAim(kind), d: dmg * 0.95 }); }
   }
+}
+
+/* ---------- the bot casts its class's real skills ----------
+   A skill is the same function you cast, run while the game briefly treats the bot as "you":
+   position, facing, HP, buffs, cooldowns and stats are swapped in, aiming points at you, and every hit the
+   skill sends out is turned into a hit on you instead of going to the network. Anything the skill schedules
+   for later (meteors landing, spins, rings that follow the caster) runs the same way when it fires. */
+const BOT_SWAP = ['x', 'z', 'facing', 'aimAngle', 'aimHold', 'hp', 'mp', 'invuln', 'dashX', 'dashZ', 'dashT', 'spin', 'cd', 'bf', 'skl', 'cls', 'path', 'level', 'statB'];
+BOT.ctx = false; BOT.T = { x: 0, z: 0, r: 0.45, alive: true, hp: 1, maxHp: 1, y: 0, botT: true };
+function botEnter() {
+  const B = BOT.B; if (BOT.ctx || !B) return false;
+  const keep = {}; for (const k of BOT_SWAP) keep[k] = pl[k];
+  BOT.keep = keep; BOT.keepS = S;
+  BOT.T.x = pl.x; BOT.T.z = pl.z; BOT.T.hp = pl.hp; BOT.T.maxHp = S.maxHp;
+  Object.assign(pl, { x: B.x, z: B.z, facing: B.f, aimAngle: B.f, aimHold: 0, hp: B.hp, mp: 1e6, invuln: Math.max(0, B.inv), dashT: 0, dashX: 0, dashZ: 0, spin: 0,
+    cd: B.cds, bf: B.bf, skl: B.skl, cls: B.cls, path: B.pa, level: B.lv, statB: 0 });
+  S = B.S; BOT.ctx = true;
+  return true;
+}
+function botExit() {
+  const B = BOT.B, k = BOT.keep;
+  if (B) {
+    B.x = pl.x; B.z = pl.z; B.hp = clamp(pl.hp, 1, B.mh); B.inv = Math.max(B.inv, pl.invuln);
+    if (pl.dashT > 0) { B.dashT = pl.dashT; B.dvx = pl.dashX * 18; B.dvz = pl.dashZ * 18; }
+  }
+  for (const key of BOT_SWAP) pl[key] = k[key];
+  S = BOT.keepS; BOT.ctx = false;
+}
+function botRun(fn) {
+  if (BOT.ctx) return fn();
+  if (!botLive()) return undefined;
+  const own = botEnter();
+  try { return fn(); } finally { if (own) botExit(); }
+}
+{
+  const _sch = schedule; schedule = function (d, fn) { return _sch(d, BOT.ctx ? () => { if (botLive()) botRun(fn); } : fn); };
+  const _ae = addEffect; addEffect = function (obj, dur, fn) { if (BOT.ctx && fn) { const f = fn; fn = (k, ef) => (botLive() ? botRun(() => f(k, ef)) : f(k, ef)); } return _ae(obj, dur, fn); };
+  const _de = damageEnemy; damageEnemy = function (e, amt, forceCrit = false, kx = 0, kz = 0) {
+    if (e && e.botT) { botQueue({ k: 9, d: amt, c: forceCrit }, 0); return; }
+    return _de(e, amt, forceCrit, kx, kz);
+  };
+  const _ne = nearestEnemy; nearestEnemy = function (maxD, x = pl.x, z = pl.z, skip = null) {
+    const real = _ne(maxD, x, z, skip);
+    if (real || !BOT.ctx || (skip && skip.has(BOT.T))) return real;
+    return Math.hypot(BOT.T.x - x, BOT.T.z - z) - BOT.T.r < maxD ? BOT.T : null;
+  };
+  const _at = aimTarget; aimTarget = function () {
+    if (!BOT.ctx) return _at();
+    const B = BOT.B, D = BOT_DIFF[BOT.diff], lead = 0.35 * D.lead;
+    return new V3(BOT.T.x + B.pvx * lead, 0, BOT.T.z + B.pvz * lead);
+  };
+  const _sa = spawnAlly; spawnAlly = function (kind, x, z, life, dmg) { if (BOT.ctx) { botAllySpawn(kind, x, z, life, dmg); return; } return _sa(kind, x, z, life, dmg); };
+}
+// a hit the bot's skill sent out, checked against you a moment later (projectiles by travel time)
+function botQueue(a, delay) { if (BOT.B) BOT.B.pend.push({ t: delay, a, atk: 1 + (BOT.B.bf.atk && BOT.B.bf.atk.t > 0 ? BOT.B.bf.atk.v : 0) }); }
+function botSkillMsg(a) {
+  const k = num(a.k, -1);
+  if (k >= 0 && k <= 3) {
+    const def = PROJ[K_ATK[k]]; if (!def) return;
+    const along = clamp((pl.x - a.x) * Math.sin(a.a) + (pl.z - a.z) * Math.cos(a.a), 0, def.speed * def.life * 1.4);
+    botQueue(a, along / def.speed);
+  } else if (k === 4 || k === 5) botQueue(a, 0);
+}
+function botStrike(p) {
+  const B = BOT.B, r = botR(), a = p.a, k = num(a.k, -1); if (!B || !r || B.dead || DUEL.over) return;
+  let hit = false;
+  if (k === 9) hit = true;
+  else if (k >= 0 && k <= 3) {
+    const def = PROJ[K_ATK[k]], dx = Math.sin(a.a), dz = Math.cos(a.a);
+    const al = clamp((pl.x - a.x) * dx + (pl.z - a.z) * dz, 0, def.speed * def.life * 1.4);
+    hit = Math.hypot(pl.x - (a.x + dx * al), pl.z - (a.z + dz * al)) < 0.8;
+  } else if (k === 4) {
+    const dx = pl.x - a.x, dz = pl.z - a.z, dist = Math.hypot(dx, dz);
+    hit = dist < num(a.r) + 0.45 && (dist < 0.9 || Math.abs(angDiff(Math.atan2(dx, dz), a.a)) <= num(a.w) / 2);
+  } else if (k === 5) {
+    if (Math.hypot(pl.x - a.x, pl.z - a.z) < num(a.r) + 0.45) {
+      const g = num(a.g);
+      if (g) { if (B.hitG.has(g)) return; B.hitG.add(g); if (B.hitG.size > 300) B.hitG.clear(); }
+      hit = true;
+    }
+  }
+  if (!hit) return;
+  const crit = p.a.c || Math.random() < B.crit;
+  pvpHurt(r, num(a.d) * p.atk * (crit ? B.critDmg : 1));
+}
+// summons fight for the bot: drawn like another player's summons, steered here
+function botAllySpawn(kind, x, z, life, dmg) {
+  const B = BOT.B; if (!B) return;
+  B.allies.push({ kind, x, z, rot: 0, life, life0: life, dmg, cd: 0.4, rate: kind === 'bear' ? 1.2 : kind === 'clone' ? 0.45 : 0.75, range: kind === 'bear' ? 2.2 : 1.2, speed: kind === 'bear' ? 5 : 8 });
+  if (B.allies.length > 6) B.allies.shift();
+}
+function botAllies(dt) {
+  const B = BOT.B, r = botR();
+  for (const a of B.allies) {
+    a.life -= dt; a.cd -= dt;
+    const dx = pl.x - a.x, dz = pl.z - a.z, d = Math.hypot(dx, dz) || 1e-3;
+    a.rot = Math.atan2(dx, dz);
+    if (d > a.range * 0.8) { const s = Math.min(d - a.range * 0.7, a.speed * dt); a.x += dx / d * s; a.z += dz / d * s; }
+    else if (a.cd <= 0 && r && !DUEL.over) { a.cd = a.rate; pvpHurt(r, a.dmg * (Math.random() < B.crit ? B.critDmg : 1)); }
+  }
+  B.allies = B.allies.filter(a => a.life > 0);
+}
+const botAlNet = B => B.allies.length ? B.allies.map(a => [ALLY_KINDS.indexOf(a.kind), r2(a.x), r2(a.z), r2(a.rot), r2(Math.max(0.05, Math.min(1, a.life / 0.4, (a.life0 - a.life) / 0.25 + 0.2)))]) : undefined;
+const botBf = k => { const b = BOT.B && BOT.B.bf[k]; return b && b.t > 0 ? b.v : 0; };
+
+// which real skill to cast now, the way a player would pick one
+function botSkillPlan(B, sk, i) {
+  const src = String(sk.fn);
+  return {
+    i, sk, skip: /eagleSwoop/.test(src),
+    self: /aoe\(pl\.x, pl\.z/.test(src) && !/aimPoint|aimAngleNow|nearestEnemy|spawnProj/.test(src),
+    cd: i === 3 ? rnd(6, 10) : rnd(0.5, 2.5) + i,
+  };
+}
+function botCastReal(d) {
+  const B = BOT.B, D = BOT_DIFF[BOT.diff], hpf = B.hp / B.mh;
+  if (B.gcd > 0) return false;
+  const ready = B.plan.filter(p => B.cds[p.i] <= 0);
+  if (!ready.length) return false;
+  const want = p => {
+    const ai = p.sk.ai, reach = p.self ? 4 : 13;
+    if (ai === 'heal') return hpf < 0.65;
+    if (ai === 'def') return hpf < 0.55 || (B.threats.length && hpf < 0.85);
+    if (ai === 'buff') return d < 10;
+    return d < reach;
+  };
+  const pick = ready.find(p => p.i === 3 && want(p)) || ready.find(p => p.sk.ai === 'heal' && want(p)) || ready.find(p => p.sk.ai === 'def' && want(p))
+    || ready.filter(p => p.i !== 3 && !['heal', 'def'].includes(p.sk.ai) && want(p)).sort(() => Math.random() - 0.5)[0];
+  if (!pick) return false;
+  const cdr = Math.min(CDR_CAP, B.cdr || 0) + (D.farmed ? 0 : 0);
+  B.cds[pick.i] = pick.sk.cd * (1 - 0.03 * 9) * (1 - cdr) / D.sk;
+  B.gcd = 0.35 / D.rate; B.atkT = Math.max(B.atkT, 0.25);
+  botEmit({ k: 6, x: B.x, z: B.z, r: pick.i === 3 ? 1 : 0 });
+  floatText(B.x, 2.9, B.z, pick.sk.name, pick.i === 3 ? 'crit' : 'r3');
+  if (pick.skip) { botCustom(pick.i, d, Math.atan2(pl.x - B.x, pl.z - B.z)); return true; }
+  try { botRun(() => pick.sk.fn(skPow(pick.i), pick.sk)); } catch (err) { console.warn('bot skill', pick.sk.name, err); }
+  return true;
 }
 </script>
 </body>
