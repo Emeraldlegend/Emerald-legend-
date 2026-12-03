@@ -10984,7 +10984,45 @@ const BOT_DIFF = {
   normal: { name: 'ปกติ', color: '#5fd38a', hp: 1.0, dmg: 0.85, rate: 0.85, spd: 0.95, dodge: 0.25, react: 0.32, lead: 0.3, sk: 0.8, pots: 2, desc: 'อ่านทางง่าย หลบไม่ค่อยทัน' },
   hard: { name: 'โหด', color: '#ff6b7f', hp: 1.4, dmg: 1.1, rate: 1.0, spd: 1.05, dodge: 0.6, react: 0.18, lead: 0.85, sk: 1.0, pots: 3, desc: 'เล็งดักทาง หลบเก่ง คอมโบสกิล' },
   hell: { name: 'นรก', color: '#c070ff', hp: 2.0, dmg: 1.3, rate: 1.2, spd: 1.12, dodge: 0.85, react: 0.1, lead: 1.0, sk: 1.3, pots: 4, desc: 'เลือด 2 เท่า ตีแรง หลบแทบทุกอย่าง' },
+  legend: { name: 'ตำนาน', color: '#ffcf5a', farmed: true, hp: 1, dmg: 1, rate: 1, spd: 1.08, dodge: 0.92, react: 0.07, lead: 1.0, sk: 1.35, pots: 5, desc: 'Lv 100 ของตำนาน +10 ครบตัว · ฟาร์มจนฟู' },
 };
+/* "fully farmed": Lv 100, eight legendary pieces at +10 and Class III, T80 legendary runes in every socket,
+   five-star legendary cards, a five-star phoenix, stat points spent the way the path guide says.
+   Worked out with the game's own calcStats on a borrowed character sheet, then the player's sheet is put back. */
+const BOT_RUNES = {
+  weapon: ['atk', 'atk', 'cdmg'], helm: ['hp', 'def', 'crit'], shoulder: ['hp', 'def', 'aspd'], chest: ['hp', 'def', 'mdef'],
+  gloves: ['atk', 'crit', 'aspd'], boots: ['hp', 'eva', 'aspd'], necklace: ['atk', 'cdmg', 'crit'], ring: ['atk', 'crit', 'hit'],
+};
+const BOT_CARD_PROF = { knight: 'blade', assassin: 'shadow', hunter: 'shadow', mage: 'arcane', cleric: 'arcane' };
+const botFarmCache = {};
+function botFarmed(cls, path) {
+  const key = cls + path; if (botFarmCache[key]) return botFarmCache[key];
+  const P = PATHS[cls][path] || PATHS[cls][0], mag = CLASSES[cls].attack === 'orb' || P.basicMag;
+  const pts = (MAXLV - 1) * 3, attr = { str: 0, vit: 0, agi: 0, int: 0, dex: 0, luk: 0 };
+  const st = (P.stats || []).filter(k => k in attr), share = [0.45, 0.25, 0.15];
+  st.slice(0, 3).forEach((k, i) => { attr[k] += Math.round(pts * share[i]); });
+  attr.vit += pts - Object.values(attr).reduce((a, b) => a + b, 0);
+  const cardKind = Object.keys(DEF).find(k => cardProf(k) === CARD_PROF[BOT_CARD_PROF[cls]]) || null;
+  const eq = {}, cards = {};
+  for (const sl of SLOTS) {
+    const it = { id: -1, slot: sl, r: 3, lvl: MAXLV, plus: 10, v: 1.1, cls: 3,
+      runes: BOT_RUNES[sl].map(k => ({ k: k === 'atk' && mag ? 'matk' : k, t: 80, s: 3, r: 3, v: RUNE_KIND[k === 'atk' && mag ? 'matk' : k].b * 1.8 * 1.8 * 1.3 })) };
+    if (cardKind) it.card = `${cardKind}:3`;
+    eq[sl] = it;
+  }
+  if (cardKind) cards[`${cardKind}:3`] = { s: 5, n: 0 };
+  const keep = { cls: pl.cls, path: pl.path, level: pl.level, attr: pl.attr, eq: pl.eq, cards: pl.cards, pets: pl.pets, petOn: pl.petOn, mountOn: pl.mountOn, bf: pl.bf };
+  const keepS = S, rw = refreshWeaponLook;
+  let out = null;
+  try {
+    refreshWeaponLook = () => {};
+    Object.assign(pl, { cls, path, level: MAXLV, attr, eq, cards, pets: [{ type: 'phoenix', star: 5 }], petOn: 'phoenix', mountOn: null, bf: {} });
+    calcStats(); out = { ...S };
+  } finally {
+    Object.assign(pl, keep); refreshWeaponLook = rw; S = keepS;
+  }
+  return (botFarmCache[key] = out);
+}
 const BOT_NAMES = ['Raiden', 'Kaito', 'Lyra', 'Zane', 'Mira', 'Rin', 'Akira', 'Nova', 'Sora', 'Vex'];
 const BOT_COS = ['dragon', 'cosmos', 'ninja', 'seraph', 'berserk', 'chrono', 'paladin', 'ranger', 'archrobe', 'cyber'];
 const BOT = { on: false, diff: 'hard', cls: 'rand', w: 0, l: 0, B: null };
@@ -11004,10 +11042,17 @@ function botDuelHTML() {
   return `<section class="sec botsec"><h3>สนามประลอง · ฝึกดวลกับบอท<span>ชนะ ${BOT.w} · แพ้ ${BOT.l}</span></h3>
     <p class="note">ลองระบบ PvP แบบ 1:1 กับบอท พลังของบอทเทียบจากค่าสถานะของคุณเอง ใช้ยาได้ทุก ${DUEL_POT_CD} วิเหมือนดวลจริง แพ้แล้วไม่เสียอะไร</p>
     <div class="dgdiffs">${diffs}</div>
+    ${D.farmed ? botFarmNote() : ''}
     <p class="note">อาชีพของบอท</p><div class="cdfilt">${cls}</div>
     <div class="dgbtns"><button class="btn primary" data-act="botgo"${why ? ' disabled' : ''}>เข้าสนามประลอง</button>${why ? `<span class="note bad">${why}</span>` : ''}</div></section>`;
 }
 
+function botFarmNote() {
+  const ks = BOT.cls === 'rand' ? Object.keys(CLASSES) : [BOT.cls];
+  const cps = ks.map(k => { try { return botFarmed(k, 0).cp; } catch (_) { return 0; } }).filter(Boolean);
+  const lo = Math.min(...cps), hi = Math.max(...cps), cp = lo === hi ? lo.toLocaleString() : `${lo.toLocaleString()}–${hi.toLocaleString()}`;
+  return `<p class="note"><b>บอทตำนาน:</b> Lv 100 · ของตำนาน +10 คลาส III ครบ 8 ชิ้น · รูน T80 ทุกช่อง · การ์ดตำนาน ★5 · ฟีนิกซ์ ★5 · ใช้สกิลจริงของอาชีพ<br>CP บอท <b>${cp}</b> · CP คุณ <b>${S.cp.toLocaleString()}</b></p>`;
+}
 function botDuelStart() {
   if (state !== 'play' && state !== 'panel') return;
   if (dg.on) { toast('ไปสนามประลองไม่ได้', 'ออกจากดันเจี้ยนก่อน'); return; }
@@ -11016,12 +11061,17 @@ function botDuelStart() {
   const cls = BOT.cls === 'rand' || !CLASSES[BOT.cls] ? keys[(Math.random() * keys.length) | 0] : BOT.cls;
   const C = CLASSES[cls], P = CLASSES[pl.cls], cosList = BOT_COS.filter(k => COSTUMES[k]);
   const nm = `${BOT_NAMES[(Math.random() * BOT_NAMES.length) | 0]}·บอท${D.name}`;
-  const melee = C.attack === 'melee';
-  const mh = Math.round(S.maxHp * D.hp * Math.sqrt(C.st.hp / P.st.hp));
+  const melee = C.attack === 'melee', pa = cls === 'cleric' ? 0 : (Math.random() * 2) | 0;
+  const F = D.farmed ? botFarmed(cls, pa) : null;
+  const mh = F ? Math.round(F.maxHp) : Math.round(S.maxHp * D.hp * Math.sqrt(C.st.hp / P.st.hp));
+  const wid = F ? DGW_IDS.findIndex(k => DGW[k].cls === cls && DGW[k].path === pa) : -1;
   BOT.B = {
-    cls, nm, melee, mh, hp: mh, x: 7, z: 0, f: -Math.PI / 2, mv: 0, t: 0,
-    cs: cosList.length ? cosList[(Math.random() * cosList.length) | 0] : null, pa: cls === 'cleric' ? 0 : (Math.random() * 2) | 0,
-    def: S.def * (C.st.def / P.st.def), base: S.atk * D.dmg, rate: C.st.rate / D.rate, spd: C.st.speed * D.spd,
+    cls, nm, melee, mh, hp: mh, x: 7, z: 0, f: -Math.PI / 2, mv: 0, t: 0, lv: F ? MAXLV : pl.level, cp: F ? F.cp : S.cp,
+    cs: cosList.length ? cosList[(Math.random() * cosList.length) | 0] : null, pa,
+    wl: wid >= 0 ? 9 + wid : 0, pt: F ? 'phoenix' : null,
+    crit: F ? F.crit : S.crit * 0.5, critDmg: F ? F.critDmg : 1.5, eva: F ? F.eva : 0, cdr: F ? F.cdr : 0,
+    sn: (PATHS[cls][pa] || PATHS[cls][0]).skills.map(k => k.name),
+    def: F ? F.def : S.def * (C.st.def / P.st.def), base: F ? F.atk : S.atk * D.dmg, rate: F ? F.rate : C.st.rate / D.rate, spd: (F ? F.speed : C.st.speed) * D.spd,
     pref: melee ? C.melee.r * 0.6 : cls === 'mage' ? 7.5 : 8, reach: melee ? C.melee.r * 0.9 : 11.5,
     atkT: 1, sk: [3, 6, 14], dashCd: 1, dashT: 0, dvx: 0, dvz: 0, inv: 0, pots: D.pots, potCd: 0,
     str: 1, strT: 1, cast: null, threats: [], seenG: new Set(), dead: false, pvx: 0, pvz: 0, ppx: pl.x, ppz: pl.z,
@@ -11038,15 +11088,21 @@ function botEnd() {
 function botPush() {
   const B = BOT.B; if (!B) return;
   applyRemote({ peer: BOT_ID, by: BOT_ID }, {
-    c: B.cls, cs: B.cs, pa: B.pa, l: pl.level, x: B.x, z: B.z, f: B.f, mv: B.mv, hp: Math.max(0, Math.round(B.hp)), mh: B.mh,
-    d: B.dead ? 1 : 0, nm: B.nm, a: [], cp: S.cp,
+    c: B.cls, cs: B.cs, pa: B.pa, l: B.lv, wl: B.wl || undefined, pt: B.pt || undefined, x: B.x, z: B.z, f: B.f, mv: B.mv, hp: Math.max(0, Math.round(B.hp)), mh: B.mh,
+    d: B.dead ? 1 : 0, nm: B.nm, a: [], cp: B.cp,
   });
 }
 // the bot's attacks go through the same handler as a real opponent's
-function botEmit(a) { const r = botR(); if (r) { a.s = 0; remoteAttack(r, a); } }
+function botEmit(a) {
+  const r = botR(), B = BOT.B; if (!r || !B) return;
+  if (a.d && Math.random() < B.crit) a.d *= B.critDmg;     // crits are rolled per hit, like yours
+  a.s = 0; remoteAttack(r, a);
+}
+// the skill's real name floats over the bot as it casts
+function botSay(i) { const B = BOT.B; if (B && B.sn[i]) floatText(B.x, 2.9, B.z, B.sn[i], 'r3'); }
 function botHurt(raw) {
   const B = BOT.B; if (!botLive() || B.dead || DUEL.over || pl.time < DUEL.startAt) return;
-  if (B.inv > 0) { floatText(B.x, 2.1, B.z, 'หลบ!', 'info'); return; }
+  if (B.inv > 0 || Math.random() < B.eva * 0.6) { floatText(B.x, 2.1, B.z, 'หลบ!', 'info'); return; }
   B.hp -= Math.max(1, Math.round(raw * 0.45 * B.def * rnd(0.9, 1.1)));
   // a hard bot answers a beating by getting out of the combo
   if (B.dashCd <= 0 && Math.random() < BOT_DIFF[BOT.diff].dodge * 0.25) botDash(Math.atan2(B.x - pl.x, B.z - pl.z) + rnd(-1, 1));
@@ -11122,7 +11178,7 @@ function botTick(dt) {
   B.f = face; B.mv = 0;
   if (DUEL.over || B.dead || pl.time < DUEL.startAt) { botPush(); return; }
   B.t += dt; B.inv -= dt; B.dashCd -= dt; B.potCd -= dt; B.atkT -= dt;
-  for (let i = 0; i < 3; i++) B.sk[i] -= dt * D.sk;
+  for (let i = 0; i < 3; i++) B.sk[i] -= dt * D.sk / (1 - (B.cdr || 0));
 
   // drink when low
   if (B.hp < B.mh * 0.35 && B.potCd <= 0 && B.pots > 0) {
@@ -11178,7 +11234,7 @@ function botAct(d, face) {
   const cast = (t, fn) => { B.cast = { t, fn }; };
   // ultimate: a big circle, a wind-up, then a blast you can still dash out of
   if (B.sk[2] <= 0 && B.t > 8 && d < (B.melee ? 4 : 10)) {
-    B.sk[2] = 22; B.atkT = 0.6;
+    B.sk[2] = 22; B.atkT = 0.6; botSay(3);
     botEmit({ k: 6, x: B.x, z: B.z, r: 1 });
     const tx = B.melee ? B.x + Math.sin(face) * 1.2 : pl.x, tz = B.melee ? B.z + Math.cos(face) * 1.2 : pl.z, rad = B.melee ? 4.2 : 3.6;
     botWarn(tx, tz, rad, 0.95);
@@ -11191,7 +11247,7 @@ function botAct(d, face) {
   }
   // skill 2
   if (B.sk[1] <= 0 && d < (B.melee ? 6.5 : 10.5)) {
-    B.sk[1] = 9; B.atkT = 0.5;
+    B.sk[1] = 9; B.atkT = 0.5; botSay(Math.random() < 0.5 ? 1 : 2);
     botEmit({ k: 6, x: B.x, z: B.z, r: 0 });
     if (B.cls === 'knight') {          // charge, then smash
       botDash(face);
@@ -11212,7 +11268,7 @@ function botAct(d, face) {
   }
   // skill 1
   if (B.sk[0] <= 0 && d < (B.melee ? 5 : 10)) {
-    B.sk[0] = 5; B.atkT = 0.45;
+    B.sk[0] = 5; B.atkT = 0.45; botSay(0);
     if (B.cls === 'knight') {           // whirlwind
       botEmit({ k: 5, x: B.x, z: B.z, r: 3, d: base * 1.9 }); ringFx(B.x, B.z, col, 0.5, 3.2, 0.4);
     } else if (B.cls === 'assassin') {  // blink behind you and stab
