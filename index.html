@@ -6844,6 +6844,10 @@ function panelClick(e) {
   if (a === 'chref') { LOBBY.t = 0; lobbyProbe(); return; }
   if (a === 'travel') { travelTo(+b.dataset.m); return; }
   if (a === 'dgo') { enterDungeon(+b.dataset.f, DGSEL); return; }
+  if (a === 'botdiff') { BOT.diff = BOT_DIFF[b.dataset.d] ? b.dataset.d : 'hard'; botSavePick(); renderPanel(); return; }
+  if (a === 'botcls') { BOT.cls = b.dataset.c === 'rand' || CLASSES[b.dataset.c] ? b.dataset.c : 'rand'; botSavePick(); renderPanel(); return; }
+  if (a === 'botgo') { botDuelStart(); return; }
+  if (a === 'botquit') { closePanel(); botQuit(); return; }
   if (a === 'dgdiff') { DGSEL = DG_DIFF[b.dataset.d] ? b.dataset.d : 'easy'; try { localStorage.setItem('emerald-dg-diff', DGSEL); } catch (_) { /* ignore */ } renderPanel(); return; }
   if (a === 'rdgo') { enterRune(+b.dataset.t); return; }
   if (a === 'pty') { partyAct(b.dataset.a || '', b.dataset.id || ''); return; }
@@ -6944,7 +6948,7 @@ function mapHTML() {
         <b>${m.name}</b><small>Lv ${m.min}–${m.max}${here ? ' · อยู่ที่นี่' : open ? ' · แตะเพื่อเดินทาง' : ' · ปลดล็อกที่ Lv ' + m.min}</small>
         <span>${m.blurb}</span>${m.town ? '<em>เขตปลอดภัย · ไม่มีมอนสเตอร์</em>' : `<span class="mons">${mapMons(m)}</span><em>บอส: ${DEF[m.boss].name}</em>`}</button>`;
     }).join('')}</div>
-    <p class="note">${lock || 'เดินทางผ่านประตูมิติของศาลเจ้าไปแมพที่ปลดล็อกแล้วได้ทุกเมื่อ บอสของแต่ละแมพฟื้นทุก 3 นาที และให้ตั๋วสุ่มมากขึ้นตามความยากของแมพ'}</p></section>${dungeonHTML()}${runeDgHTML()}`;
+    <p class="note">${lock || 'เดินทางผ่านประตูมิติของศาลเจ้าไปแมพที่ปลดล็อกแล้วได้ทุกเมื่อ บอสของแต่ละแมพฟื้นทุก 3 นาที และให้ตั๋วสุ่มมากขึ้นตามความยากของแมพ'}</p></section>${botDuelHTML()}${dungeonHTML()}${runeDgHTML()}`;
 }
 /* ---------- the 100-floor dungeon (หอคอยอเวจีร้อยชั้น) ----------
    A hidden map (MAPS[DG_ID]). Each floor spawns a wave gathered from the monsters of every land;
@@ -9834,7 +9838,7 @@ function pvpHurt(r, raw) {
   net.pvpHitT = pl.time;
   pl.hp -= dmg; pl.invuln = 0.25; pl.hurtT = 0.4; hurtFlash = 1;
   floatText(pl.x, 1.7, pl.z, `-${dmg}`, 'hurt'); shake(0.2); SFX.hurt();
-  if (pl.hp <= 0 && duelActive(r)) { pl.hp = 1; duelSend(DUEL.vs, { a: 'lose' }); duelFinish(false); return; }
+  if (pl.hp <= 0 && duelActive(r)) { pl.hp = 1; if (DUEL.vs !== BOT_ID) duelSend(DUEL.vs, { a: 'lose' }); duelFinish(false); return; }
   if (pl.hp <= 0) {
     net.kbN++; net.kb = [net.kbN, r.peer]; net.sendT = 0;
     const who = remoteName(r);
@@ -10284,7 +10288,7 @@ function clientOnData(m) {
       if (!g || typeof g !== 'object' || !CLASSES[g.c] || !sameInst(g, id)) { removeRemote(id); continue; }
       applyRemote({ peer: id, by: null }, g);
     }
-    for (const id of [...net.remotes.keys()]) if (!Object.prototype.hasOwnProperty.call(p, id)) { const r = net.remotes.get(id); chatLog(null, `${remoteName(r)} ออกจากห้อง`); removeRemote(id); }
+    for (const id of [...net.remotes.keys()]) if (id !== BOT_ID && !Object.prototype.hasOwnProperty.call(p, id)) { const r = net.remotes.get(id); chatLog(null, `${remoteName(r)} ออกจากห้อง`); removeRemote(id); }
     if (m.py && typeof m.py === 'object') {
       const before = JSON.stringify([...mp.party]);
       mp.party = new Map(Object.entries(m.py).filter(([k, v]) => typeof v === 'string').slice(0, 24));
@@ -10732,7 +10736,7 @@ function hostLost() {
   updateNetChip();
 }
 function mpLeave() {
-  if (DUEL.on && !DUEL.over) { duelSend(DUEL.vs, { a: 'quit' }); DUEL.over = true; duelLeave(); }
+  if (DUEL.on && !DUEL.over) { if (DUEL.vs !== BOT_ID) duelSend(DUEL.vs, { a: 'quit' }); DUEL.over = true; duelLeave(); }
   if (mp.migr) { clearTimeout(mp.migr.tm); try { if (mp.migr.peer) mp.migr.peer.destroy(); } catch (_) { /* ignore */ } mp.migr = null; mp.code = ''; mp.party.clear(); updateNetChip(); }
   if (mp.mode === 'solo' && !mp.peer) return;
   vcLeave();
@@ -10971,6 +10975,271 @@ frame();
 try { window.claude?.hot?.snapshot?.(() => (state === 'play' || state === 'paused') ? saveData() : null); } catch (e) { /* not in viewer */ }
 const bootHot = d => { if (d && d.cls && d.level) startGame(d); };
 try { window.claude?.hot?.ready ? window.claude.hot.ready(bootHot) : bootHot(window.claude?.hot?.data ?? null); } catch (e) { /* not in viewer */ }
+
+/* ---------- practice duels against a bot (สนามประลอง · ฝึกดวลกับบอท) ----------
+   The bot is a stand-in remote player: it is drawn, named and hits you through the same code as a real
+   1:1 duel opponent, while its brain and its HP live here. Its power is measured against your own stats. */
+const BOT_ID = '~bot';
+const BOT_DIFF = {
+  normal: { name: 'ปกติ', color: '#5fd38a', hp: 1.0, dmg: 0.85, rate: 0.85, spd: 0.95, dodge: 0.25, react: 0.32, lead: 0.3, sk: 0.8, pots: 2, desc: 'อ่านทางง่าย หลบไม่ค่อยทัน' },
+  hard: { name: 'โหด', color: '#ff6b7f', hp: 1.4, dmg: 1.1, rate: 1.0, spd: 1.05, dodge: 0.6, react: 0.18, lead: 0.85, sk: 1.0, pots: 3, desc: 'เล็งดักทาง หลบเก่ง คอมโบสกิล' },
+  hell: { name: 'นรก', color: '#c070ff', hp: 2.0, dmg: 1.3, rate: 1.2, spd: 1.12, dodge: 0.85, react: 0.1, lead: 1.0, sk: 1.3, pots: 4, desc: 'เลือด 2 เท่า ตีแรง หลบแทบทุกอย่าง' },
+};
+const BOT_NAMES = ['Raiden', 'Kaito', 'Lyra', 'Zane', 'Mira', 'Rin', 'Akira', 'Nova', 'Sora', 'Vex'];
+const BOT_COS = ['dragon', 'cosmos', 'ninja', 'seraph', 'berserk', 'chrono', 'paladin', 'ranger', 'archrobe', 'cyber'];
+const BOT = { on: false, diff: 'hard', cls: 'rand', w: 0, l: 0, B: null };
+try { const sv = JSON.parse(localStorage.getItem('emerald-bot') || '{}'); if (BOT_DIFF[sv.d]) BOT.diff = sv.d; if (sv.c === 'rand' || CLASSES[sv.c]) BOT.cls = sv.c; } catch (_) { /* ignore */ }
+const botSavePick = () => { try { localStorage.setItem('emerald-bot', JSON.stringify({ d: BOT.diff, c: BOT.cls })); } catch (_) { /* ignore */ } };
+const botR = () => net.remotes.get(BOT_ID);
+const botLive = () => BOT.on && BOT.B && DUEL.on && DUEL.vs === BOT_ID;
+
+function botDuelHTML() {
+  const D = BOT_DIFF[BOT.diff];
+  if (botLive()) return `<section class="sec botsec"><h3>สนามประลอง · ฝึกดวลกับบอท<span>ชนะ ${BOT.w} · แพ้ ${BOT.l}</span></h3>
+    <p class="note">กำลังดวลกับ <b>${esc(BOT.B.nm)}</b> (${CLASSES[BOT.B.cls].th} · ${D.name})</p>
+    <div class="dgbtns"><button class="btn" data-act="botquit">ยอมแพ้ · ออกจากสนาม</button></div></section>`;
+  const why = dg.on ? 'ออกจากดันเจี้ยนก่อนถึงจะไปสนามประลองได้' : DUEL.on ? 'กำลังดวลอยู่' : '';
+  const diffs = Object.entries(BOT_DIFF).map(([k, d]) => `<button class="btn seg dgd${BOT.diff === k ? ' on' : ''}" style="--dc:${d.color}" data-act="botdiff" data-d="${k}" aria-pressed="${BOT.diff === k}"><b>${d.name}</b><small>${d.desc}</small></button>`).join('');
+  const cls = [['rand', 'สุ่ม'], ...Object.keys(CLASSES).map(k => [k, CLASSES[k].th])].map(([k, n]) => `<button class="btn${BOT.cls === k ? ' on' : ''}" data-act="botcls" data-c="${k}" aria-pressed="${BOT.cls === k}">${n}</button>`).join('');
+  return `<section class="sec botsec"><h3>สนามประลอง · ฝึกดวลกับบอท<span>ชนะ ${BOT.w} · แพ้ ${BOT.l}</span></h3>
+    <p class="note">ลองระบบ PvP แบบ 1:1 กับบอท พลังของบอทเทียบจากค่าสถานะของคุณเอง ใช้ยาได้ทุก ${DUEL_POT_CD} วิเหมือนดวลจริง แพ้แล้วไม่เสียอะไร</p>
+    <div class="dgdiffs">${diffs}</div>
+    <p class="note">อาชีพของบอท</p><div class="cdfilt">${cls}</div>
+    <div class="dgbtns"><button class="btn primary" data-act="botgo"${why ? ' disabled' : ''}>เข้าสนามประลอง</button>${why ? `<span class="note bad">${why}</span>` : ''}</div></section>`;
+}
+
+function botDuelStart() {
+  if (state !== 'play' && state !== 'panel') return;
+  if (dg.on) { toast('ไปสนามประลองไม่ได้', 'ออกจากดันเจี้ยนก่อน'); return; }
+  if (DUEL.on) { toast('กำลังดวลอยู่', ''); return; }
+  const D = BOT_DIFF[BOT.diff], keys = Object.keys(CLASSES);
+  const cls = BOT.cls === 'rand' || !CLASSES[BOT.cls] ? keys[(Math.random() * keys.length) | 0] : BOT.cls;
+  const C = CLASSES[cls], P = CLASSES[pl.cls], cosList = BOT_COS.filter(k => COSTUMES[k]);
+  const nm = `${BOT_NAMES[(Math.random() * BOT_NAMES.length) | 0]}·บอท${D.name}`;
+  const melee = C.attack === 'melee';
+  const mh = Math.round(S.maxHp * D.hp * Math.sqrt(C.st.hp / P.st.hp));
+  BOT.B = {
+    cls, nm, melee, mh, hp: mh, x: 7, z: 0, f: -Math.PI / 2, mv: 0, t: 0,
+    cs: cosList.length ? cosList[(Math.random() * cosList.length) | 0] : null, pa: cls === 'cleric' ? 0 : (Math.random() * 2) | 0,
+    def: S.def * (C.st.def / P.st.def), base: S.atk * D.dmg, rate: C.st.rate / D.rate, spd: C.st.speed * D.spd,
+    pref: melee ? C.melee.r * 0.6 : cls === 'mage' ? 7.5 : 8, reach: melee ? C.melee.r * 0.9 : 11.5,
+    atkT: 1, sk: [3, 6, 14], dashCd: 1, dashT: 0, dvx: 0, dvz: 0, inv: 0, pots: D.pots, potCd: 0,
+    str: 1, strT: 1, cast: null, threats: [], seenG: new Set(), dead: false, pvx: 0, pvz: 0, ppx: pl.x, ppz: pl.z,
+  };
+  BOT.on = true;
+  net.names[BOT_ID] = nm;
+  duelEnter(BOT_ID, nm, -1);
+  botPush();
+}
+function botEnd() {
+  BOT.on = false; BOT.B = null;
+  removeRemote(BOT_ID);
+}
+function botPush() {
+  const B = BOT.B; if (!B) return;
+  applyRemote({ peer: BOT_ID, by: BOT_ID }, {
+    c: B.cls, cs: B.cs, pa: B.pa, l: pl.level, x: B.x, z: B.z, f: B.f, mv: B.mv, hp: Math.max(0, Math.round(B.hp)), mh: B.mh,
+    d: B.dead ? 1 : 0, nm: B.nm, a: [], cp: S.cp,
+  });
+}
+// the bot's attacks go through the same handler as a real opponent's
+function botEmit(a) { const r = botR(); if (r) { a.s = 0; remoteAttack(r, a); } }
+function botHurt(raw) {
+  const B = BOT.B; if (!botLive() || B.dead || DUEL.over || pl.time < DUEL.startAt) return;
+  if (B.inv > 0) { floatText(B.x, 2.1, B.z, 'หลบ!', 'info'); return; }
+  B.hp -= Math.max(1, Math.round(raw * 0.45 * B.def * rnd(0.9, 1.1)));
+  // a hard bot answers a beating by getting out of the combo
+  if (B.dashCd <= 0 && Math.random() < BOT_DIFF[BOT.diff].dodge * 0.25) botDash(Math.atan2(B.x - pl.x, B.z - pl.z) + rnd(-1, 1));
+  if (B.hp <= 0) {
+    B.hp = 0; B.dead = true; botPush();
+    burst(B.x, 1, B.z, hdr(2.6, 0.4, 0.6), 30, 3);
+    duelFinish(true, 'ถูกล้ม');
+  }
+}
+function botDash(ang) {
+  const B = BOT.B;
+  B.dashT = 0.2; B.dvx = Math.sin(ang) * 15; B.dvz = Math.cos(ang) * 15; B.inv = 0.28;
+  B.dashCd = (CLASSES[B.cls].st.dashCd || 2.4) / BOT_DIFF[BOT.diff].rate;
+  burst(B.x, 0.5, B.z, projMats(B.cls).col, 10, 3, 0.35);
+}
+
+/* your attacks, checked against the bot the way the other side of a real duel would check them */
+function botSeeAttack(a) {
+  if (!botLive() || !a || BOT.B.dead) return;
+  const r = botR(); if (!r) return;
+  const B = BOT.B, k = num(a.k, -1), x = num(a.x), z = num(a.z), ang = num(a.a), d = num(a.d), rad = num(a.r), w = num(a.w);
+  if (k >= 0 && k <= 3) {
+    const def = PROJ[K_ATK[k]]; if (!def) return;
+    const dx = Math.sin(ang), dz = Math.cos(ang), L = def.speed * def.life;
+    const along = clamp((r.x - x) * dx + (r.z - z) * dz, 0, L);
+    if (Math.hypot(r.x - (x + dx * along), r.z - (z + dz * along)) > 1.1) return;
+    B.threats.push({ at: pl.time + along / def.speed, ang });
+    schedule(along / def.speed, () => {
+      const q = botR(); if (!q || !botLive()) return;
+      const al = clamp((q.x - x) * dx + (q.z - z) * dz, 0, L);
+      if (Math.hypot(q.x - (x + dx * al), q.z - (z + dz * al)) < 0.75) botHurt(d);
+    });
+  } else if (k === 4) {
+    const dx = r.x - x, dz = r.z - z, dist = Math.hypot(dx, dz);
+    if (dist < rad + 0.45 && (dist < 0.9 || Math.abs(angDiff(Math.atan2(dx, dz), ang)) <= w / 2)) botHurt(d);
+  } else if (k === 5) {
+    if (Math.hypot(r.x - x, r.z - z) >= rad + 0.45) return;
+    const gid = num(a.g); if (gid) { if (B.seenG.has(gid)) return; B.seenG.add(gid); if (B.seenG.size > 200) B.seenG.clear(); }
+    botHurt(d);
+  } else if (k === 6 && rad > 0.5 && Math.hypot(r.x - pl.x, r.z - pl.z) < 6) {
+    B.threats.push({ at: pl.time + 0.35, ang: Math.atan2(r.x - pl.x, r.z - pl.z), ult: true });
+  }
+}
+{
+  const _na = netAttack; netAttack = function (a) { try { botSeeAttack(a); } catch (err) { console.warn(err); } return _na(a); };
+  const _rr = removeRemote; removeRemote = function (peer) { if (peer === BOT_ID && BOT.on) return; return _rr(peer); };
+  const _df = duelFinish; duelFinish = function (won, why = '') {
+    if (DUEL.vs !== BOT_ID || !DUEL.on || DUEL.over) return _df(won, why);
+    const w = pl.duelW, l = pl.duelL;
+    _df(won, why);
+    pl.duelW = w; pl.duelL = l;            // practice bouts stay out of your real duel record
+    if (won) BOT.w++; else BOT.l++;
+  };
+  const _dl = duelLeave; duelLeave = function () { const bot = DUEL.vs === BOT_ID; _dl(); if (bot) botEnd(); };
+  const _up = update; update = function (dt) { _up(dt); if (BOT.on) { try { botTick(dt); } catch (err) { console.warn(err); } } };
+}
+function botQuit() {
+  if (!botLive()) return;
+  if (!DUEL.over) { DUEL.over = true; BOT.l++; toast('ยอมแพ้', 'ออกจากสนามประลอง'); }
+  duelLeave();
+}
+
+/* ---------- the bot's brain ---------- */
+function botTick(dt) {
+  const B = BOT.B;
+  if (!B || !DUEL.on || DUEL.vs !== BOT_ID) { if (!DUEL.on) botEnd(); return; }
+  if (!botR()) botPush();
+  const D = BOT_DIFF[BOT.diff], C = CLASSES[B.cls];
+  // your velocity, for leading shots
+  const vx = (pl.x - B.ppx) / Math.max(dt, 1e-3), vz = (pl.z - B.ppz) / Math.max(dt, 1e-3);
+  B.ppx = pl.x; B.ppz = pl.z; B.pvx = lerp(B.pvx, clamp(vx, -12, 12), 0.25); B.pvz = lerp(B.pvz, clamp(vz, -12, 12), 0.25);
+  const dx = pl.x - B.x, dz = pl.z - B.z, d = Math.hypot(dx, dz) || 1e-3, ux = dx / d, uz = dz / d, face = Math.atan2(dx, dz);
+  B.f = face; B.mv = 0;
+  if (DUEL.over || B.dead || pl.time < DUEL.startAt) { botPush(); return; }
+  B.t += dt; B.inv -= dt; B.dashCd -= dt; B.potCd -= dt; B.atkT -= dt;
+  for (let i = 0; i < 3; i++) B.sk[i] -= dt * D.sk;
+
+  // drink when low
+  if (B.hp < B.mh * 0.35 && B.potCd <= 0 && B.pots > 0) {
+    const h = Math.round(B.mh * 0.3); B.hp = Math.min(B.mh, B.hp + h); B.pots--; B.potCd = DUEL_POT_CD;
+    floatText(B.x, 2, B.z, `+${h}`, 'heal'); burst(B.x, 1, B.z, hdr(0.5, 2.6, 1.2), 14, 2.5);
+  }
+
+  // dodge what is about to land
+  B.threats = B.threats.filter(t => t.at > pl.time - 0.05);
+  for (const t of B.threats) {
+    const left = t.at - pl.time;
+    if (t.done || left > (t.ult ? 0.6 : 0.3) || left < D.react * 0.5) continue;
+    t.done = true;
+    if (B.dashCd > 0 || B.dashT > 0 || Math.random() > D.dodge) continue;
+    const side = Math.random() < 0.5 ? 1 : -1;
+    botDash(t.ult ? Math.atan2(-ux, -uz) + side * 0.5 : t.ang + side * Math.PI / 2);
+  }
+
+  if (B.dashT > 0) {
+    B.dashT -= dt; B.x += B.dvx * dt; B.z += B.dvz * dt; B.mv = 1;
+  } else if (B.cast) {
+    B.cast.t -= dt;
+    if (B.cast.t <= 0) { const c = B.cast; B.cast = null; c.fn(); }
+  } else {
+    // keep to its favourite range and circle you
+    B.strT -= dt;
+    if (B.strT <= 0) { B.strT = rnd(0.9, 2.2); B.str = Math.random() < 0.15 ? 0 : Math.random() < 0.5 ? -1 : 1; }
+    const radial = d > B.pref + 0.8 ? 1 : d < B.pref - (B.melee ? 0.3 : 1.2) ? -1 : 0;
+    const strafe = B.str * (B.melee && d < B.pref + 0.6 ? 0.45 : 0.8);
+    let mx = ux * radial - uz * strafe, mz = uz * radial + ux * strafe;
+    const ml = Math.hypot(mx, mz);
+    if (ml > 0.05) { mx /= ml; mz /= ml; B.x += mx * B.spd * dt; B.z += mz * B.spd * dt; B.mv = 1; }
+    // ranged bots back off when you close in, melee bots dash in when you run
+    if (B.dashCd <= 0 && !B.melee && d < 3.2 && Math.random() < dt * 4 * D.dodge) botDash(Math.atan2(-ux, -uz) + rnd(-0.6, 0.6));
+    if (B.dashCd <= 0 && B.melee && d > 5.5 && Math.random() < dt * 2.5 * D.dodge) botDash(face);
+    botAct(d, face);
+  }
+  // stay inside the ring and off your toes
+  const R = Math.hypot(B.x, B.z), lim = ARENA_R - 1.4;
+  if (R > lim) { B.x *= lim / R; B.z *= lim / R; B.str = -B.str; }
+  const d2 = Math.hypot(pl.x - B.x, pl.z - B.z);
+  if (d2 < 0.85) { B.x = pl.x - (pl.x - B.x) / (d2 || 1) * 0.85; B.z = pl.z - (pl.z - B.z) / (d2 || 1) * 0.85; }
+  botPush();
+}
+function botAim(kind) {
+  const B = BOT.B, D = BOT_DIFF[BOT.diff], sp = PROJ[kind] ? PROJ[kind].speed : 20;
+  const t = Math.hypot(pl.x - B.x, pl.z - B.z) / sp;
+  return Math.atan2(pl.x + B.pvx * t * D.lead - B.x, pl.z + B.pvz * t * D.lead - B.z);
+}
+function botWarn(x, z, rad, t) { ringFx(x, z, hdr(3, 0.35, 0.3), rad * 0.15, rad, t); ringFx(x, z, hdr(2.4, 0.3, 0.25), rad, rad * 1.02, t); }
+function botAct(d, face) {
+  const B = BOT.B, C = CLASSES[B.cls], col = projMats(B.cls).col, base = B.base;
+  const cast = (t, fn) => { B.cast = { t, fn }; };
+  // ultimate: a big circle, a wind-up, then a blast you can still dash out of
+  if (B.sk[2] <= 0 && B.t > 8 && d < (B.melee ? 4 : 10)) {
+    B.sk[2] = 22; B.atkT = 0.6;
+    botEmit({ k: 6, x: B.x, z: B.z, r: 1 });
+    const tx = B.melee ? B.x + Math.sin(face) * 1.2 : pl.x, tz = B.melee ? B.z + Math.cos(face) * 1.2 : pl.z, rad = B.melee ? 4.2 : 3.6;
+    botWarn(tx, tz, rad, 0.95);
+    cast(0.95, () => {
+      if (!botLive() || B.dead) return;
+      botEmit({ k: 5, x: tx, z: tz, r: rad, d: base * 4.2 });
+      burst(tx, 0.8, tz, col, 40, 6, 0.7); ringFx(tx, tz, col, 0.4, rad + 0.6, 0.6); shake(0.3);
+    });
+    return;
+  }
+  // skill 2
+  if (B.sk[1] <= 0 && d < (B.melee ? 6.5 : 10.5)) {
+    B.sk[1] = 9; B.atkT = 0.5;
+    botEmit({ k: 6, x: B.x, z: B.z, r: 0 });
+    if (B.cls === 'knight') {          // charge, then smash
+      botDash(face);
+      cast(0.3, () => { const x = B.x + Math.sin(face) * 1.2, z = B.z + Math.cos(face) * 1.2; botEmit({ k: 5, x, z, r: 2.4, d: base * 2.6 }); burst(x, 0.5, z, col, 24, 4); shake(0.15); });
+    } else if (B.cls === 'assassin') { // a fan of knives
+      const a0 = botAim('dagger');
+      for (let i = -3; i <= 3; i++) botEmit({ k: 3, x: B.x, z: B.z, a: a0 + i * 0.16, d: base * 0.9 });
+    } else if (B.cls === 'hunter') {   // heavy arrow, then leap back
+      botEmit({ k: 0, x: B.x, z: B.z, a: botAim('arrow'), d: base * 2.8 });
+      if (B.dashCd <= 0.6) { B.dashCd = 0; botDash(Math.atan2(-Math.sin(face), -Math.cos(face))); }
+    } else {                            // mage meteor / cleric pillar, aimed where you are going
+      const t = B.cls === 'mage' ? 1.0 : 0.75, rad = B.cls === 'mage' ? 3 : 2.2, lead = BOT_DIFF[BOT.diff].lead * t * 0.7;
+      const x = pl.x + B.pvx * lead, z = pl.z + B.pvz * lead;
+      botWarn(x, z, rad, t);
+      schedule(t, () => { if (!botLive() || B.dead) return; botEmit({ k: 5, x, z, r: rad, d: base * (B.cls === 'mage' ? 3 : 2.6) }); burst(x, 0.8, z, col, 26, 5); });
+    }
+    return;
+  }
+  // skill 1
+  if (B.sk[0] <= 0 && d < (B.melee ? 5 : 10)) {
+    B.sk[0] = 5; B.atkT = 0.45;
+    if (B.cls === 'knight') {           // whirlwind
+      botEmit({ k: 5, x: B.x, z: B.z, r: 3, d: base * 1.9 }); ringFx(B.x, B.z, col, 0.5, 3.2, 0.4);
+    } else if (B.cls === 'assassin') {  // blink behind you and stab
+      const bx = pl.x + Math.sin(pl.facing + Math.PI) * 1.1, bz = pl.z + Math.cos(pl.facing + Math.PI) * 1.1;
+      burst(B.x, 1, B.z, col, 14, 3); B.x = bx; B.z = bz; B.inv = 0.2; burst(bx, 1, bz, col, 14, 3);
+      const a = Math.atan2(pl.x - bx, pl.z - bz);
+      schedule(0.12, () => { if (botLive() && !B.dead) botEmit({ k: 4, x: B.x, z: B.z, a, r: 2.2, w: 2, d: base * 2.1 }); });
+    } else if (B.cls === 'hunter') {    // volley
+      const a0 = botAim('arrow');
+      for (let i = -2; i <= 2; i++) botEmit({ k: 0, x: B.x, z: B.z, a: a0 + i * 0.12, d: base * 1.1 });
+    } else if (B.cls === 'mage') {      // frost ring under you, slows
+      const x = pl.x, z = pl.z; botWarn(x, z, 2.6, 0.6);
+      schedule(0.6, () => { if (!botLive() || B.dead) return; botEmit({ k: 5, x, z, r: 2.6, d: base * 2.2 }); if (Math.hypot(pl.x - x, pl.z - z) < 3) pl.slowT = Math.max(pl.slowT || 0, 1.5); });
+    } else {                             // cleric: three quick bolts and a small heal
+      [0, 0.12, 0.24].forEach(t => schedule(t, () => { if (botLive() && !B.dead) botEmit({ k: 2, x: B.x, z: B.z, a: botAim('bolt'), d: base * 0.9 }); }));
+      const h = Math.round(B.mh * 0.08); B.hp = Math.min(B.mh, B.hp + h); floatText(B.x, 2, B.z, `+${h}`, 'heal');
+    }
+    return;
+  }
+  // basic attack
+  if (B.atkT <= 0 && d <= B.reach) {
+    B.atkT = B.rate * rnd(0.95, 1.15);
+    const dmg = base * (C.st.rate / 0.5);
+    if (B.melee) botEmit({ k: 4, x: B.x, z: B.z, a: face, r: C.melee.r, w: C.melee.arc, d: dmg });
+    else { const kind = C.attack; botEmit({ k: ATK_K[kind], x: B.x + Math.sin(face) * 0.5, z: B.z + Math.cos(face) * 0.5, a: botAim(kind), d: dmg * 0.95 }); }
+  }
+}
 </script>
 </body>
 </html>
