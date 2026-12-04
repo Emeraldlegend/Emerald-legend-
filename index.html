@@ -4841,6 +4841,328 @@ function remoteStatusTick(r, P) {
   stRender(P.st, P.stCache, P.bfL.map(([k, t, v]) => [k, t - age, v]));
 }
 
+
+/* ---------- High Priest looks (นักบุญแห่งแสง): seraph light — white-gold winged orbs, halos, drifting feathers,
+   a lance of dawn light, a sanctuary of light pillars and an angel spreading great wings for the resurrection ---------- */
+const SAINT = hdr(2.8, 2.3, 1.2), SAINT_W = hdr(2.9, 2.8, 2.4), SAINT_HEAL = hdr(1.4, 2.8, 1.6);
+const isSaint = () => pl.cls === 'cleric' && pl.path === 0;
+// one feather: a curved shaft with soft vanes
+const featherTex = starCanvasTex(64, (x, S) => {
+  x.translate(S / 2, S / 2); x.rotate(-0.6);
+  const v = x.createLinearGradient(0, -26, 0, 26); v.addColorStop(0, 'rgba(255,255,255,0.95)'); v.addColorStop(1, 'rgba(255,255,255,0.35)');
+  x.fillStyle = v; x.beginPath(); x.moveTo(0, -27); x.bezierCurveTo(11, -18, 10, 10, 1, 24); x.lineTo(-1, 24); x.bezierCurveTo(-10, 10, -11, -18, 0, -27); x.fill();
+  x.strokeStyle = 'rgba(255,255,255,0.5)'; x.lineWidth = 1; for (let i = -20; i < 20; i += 4) { x.beginPath(); x.moveTo(0, i); x.lineTo(8, i - 5); x.moveTo(0, i); x.lineTo(-8, i - 5); x.stroke(); }
+  x.strokeStyle = 'rgba(255,255,255,1)'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(0, -26); x.quadraticCurveTo(1.5, 0, 0, 29); x.stroke();
+});
+// an angel wing: rows of long feathers fanned out from the shoulder (left edge of the texture)
+const wingTex = starCanvasTex(256, (x, S) => {
+  const feather = (ax, ay, ang, len, wid, a) => {
+    x.save(); x.translate(ax, ay); x.rotate(ang);
+    const g = x.createLinearGradient(0, 0, len, 0); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(0.8, `rgba(255,255,255,${a * 0.8})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.beginPath(); x.moveTo(0, -wid * 0.4); x.quadraticCurveTo(len * 0.6, -wid, len, 0); x.quadraticCurveTo(len * 0.6, wid * 0.7, 0, wid * 0.4); x.fill();
+    x.strokeStyle = `rgba(255,255,255,${a})`; x.lineWidth = 1.2; x.beginPath(); x.moveTo(0, 0); x.lineTo(len * 0.95, 0); x.stroke(); x.restore();
+  };
+  // leading edge: an arch rising from the shoulder (left middle) out to the wing tip (upper right)
+  const arch = t => [8 + t * S * 0.6, S * 0.46 - Math.sin(t * Math.PI * 0.8) * S * 0.3 + t * S * 0.04];
+  for (let i = 0; i < 16; i++) { const t = 0.35 + i / 15 * 0.65, [ax, ay] = arch(t); feather(ax - 6, ay + 4, 1.3 - t * 0.95, S * (0.24 + t * 0.2), 16, 0.55); }  // primaries
+  for (let i = 0; i < 14; i++) { const t = 0.05 + i / 13 * 0.55, [ax, ay] = arch(t); feather(ax, ay + 2, 1.45 - t * 0.9, S * (0.3 + t * 0.12), 15, 0.6); }  // secondaries
+  for (let i = 0; i < 16; i++) { const t = i / 15 * 0.9, [ax, ay] = arch(t); feather(ax, ay, 1.0 - t * 0.6, S * 0.13, 11, 0.8); }                             // coverts
+  x.strokeStyle = 'rgba(255,255,255,0.95)'; x.lineWidth = 3; x.beginPath(); for (let i = 0; i <= 20; i++) { const [ax, ay] = arch(i / 20 * 0.92); i ? x.lineTo(ax, ay) : x.moveTo(ax, ay); } x.stroke();
+});
+const FEATHER = makePool(260, 0.55, featherTex);
+{ const _u = updateStarFx; updateStarFx = function (dt) { _u(dt); poolTick(FEATHER, dt, 0); }; }
+const feathers = (x, y, z, n = 1, spd = 1, life = 1.6, grav = 0.25, spread = 0.3) => poolAdd(FEATHER, x, y, z, Math.random() < 0.7 ? SAINT_W : SAINT, n, spd, life, grav, spread);
+const saintSpark = (x, y, z, n = 1, spd = 1.2, life = 0.7, grav = -0.6, spread = 0.15) => poolAdd(SPK, x, y, z, Math.random() < 0.55 ? SAINT_W : SAINT, n, spd, life, grav, spread);
+const haloGeo = new THREE.TorusGeometry(1, 0.045, 6, 48);
+const SAINT_RING = (() => { const m = new THREE.MeshBasicMaterial({ color: SAINT, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }); m.userData.shared = true; return m; })();
+const SAINT_WING = (() => { const m = new THREE.MeshBasicMaterial({ map: wingTex, color: SAINT_W, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }); m.userData.shared = true; return m; })();
+const wingGeo = (() => { const g = new THREE.PlaneGeometry(1, 1); g.translate(0.5, 0, 0); return g; })();
+const camYaw = (x, z) => Math.atan2(camera.position.x - x, camera.position.z - z);
+function saintFlare(x, y, z, size = 3, dur = 0.45, col = SAINT_W) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: crossTex, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  s.position.set(x, y, z);
+  addEffect(s, dur, k => { s.scale.setScalar(size * (0.4 + k * 0.9)); s.material.opacity = 1 - k; s.material.rotation = k * 0.5; });
+}
+// a halo that floats, spins and fades
+function haloFx(x, y, z, r, dur, follow = null, tilt = 0.18) {
+  const m = new THREE.Mesh(haloGeo, fxMat(SAINT, 0.95)); m.rotation.x = Math.PI / 2 - tilt; m.position.set(x, y, z);
+  addEffect(m, dur, (k, ef) => {
+    if (follow) m.position.set(follow.x, y + Math.sin(ef.t * 2.5) * 0.06, follow.z);
+    m.scale.setScalar(r * Math.min(1, k * 8)); m.rotation.z += 0.03;
+    m.material.opacity = 0.95 * (k > 0.8 ? (1 - k) / 0.2 : 1) * (0.8 + 0.2 * Math.sin(ef.t * 7));
+  });
+}
+// a pair of angel wings, facing the camera, that unfold, beat and dissolve into feathers
+function angelWings(size, dur, follow = pl, y = 1.2, x0 = pl.x, z0 = pl.z) {
+  const wm = SAINT_WING.clone(); wm.userData = {}; const g = new THREE.Group(), L = new THREE.Mesh(wingGeo, wm), Rw = new THREE.Mesh(wingGeo, L.material);
+  Rw.scale.x = -1; g.add(L, Rw); g.scale.setScalar(size);
+  addEffect(g, dur, (k, ef) => {
+    const px = follow ? follow.x : x0, pz = follow ? follow.z : z0;
+    g.position.set(px, y, pz); g.rotation.y = camYaw(px, pz);
+    const open = Math.min(1, ef.t / 0.45), e = 1 - Math.pow(1 - open, 3), beat = Math.sin(ef.t * 3.2) * 0.12 * open;
+    L.rotation.z = -0.9 + e * 1.1 + beat; Rw.rotation.z = 0.9 - e * 1.1 - beat;
+    L.rotation.y = -0.25; Rw.rotation.y = 0.25; L.position.z = Rw.position.z = -0.15;
+    L.material.opacity = 0.95 * Math.min(1, ef.t * 6) * (k > 0.75 ? (1 - k) / 0.25 : 1);
+    if (k > 0.7 && Math.random() < 0.9) for (const s of [-1, 1]) feathers(px + s * rnd(0.3, size * 0.9) * Math.cos(g.rotation.y), y + rnd(-0.2, size * 0.6), pz - s * rnd(0.3, size * 0.9) * Math.sin(g.rotation.y), 1, 0.8, 1.6, 0.35, 0.2);
+    else if (Math.random() < 0.15) feathers(px, y + size * 0.3, pz, 1, 0.8, 1.6, 0.3, size * 0.6);
+  });
+}
+/* ---- basic attack: a little winged orb of light with two spinning halos ---- */
+const SAINT_CORE = glowSpriteMat(0xfff4d8, glowTex, 1), SAINT_GLOW = glowSpriteMat(0xffcf70, glowTex, 0.55), SAINT_STAR = glowSpriteMat(0xffffff, starTex, 0.95);
+const miniWingGeo = (() => { const g = new THREE.PlaneGeometry(0.7, 0.7); g.translate(0.35, 0.1, 0); return g; })();
+function makeSaintOrb() {
+  const g = new THREE.Group();
+  const glow = new THREE.Sprite(SAINT_GLOW); glow.scale.setScalar(1.6); g.add(glow);
+  const core = new THREE.Sprite(SAINT_CORE); core.scale.setScalar(0.75); g.add(core);
+  const star = new THREE.Sprite(SAINT_STAR); star.scale.setScalar(1.25); g.add(star);
+  const h1 = new THREE.Mesh(haloGeo, SAINT_RING), h2 = new THREE.Mesh(haloGeo, SAINT_RING);
+  h1.scale.setScalar(0.42); h2.scale.setScalar(0.3); h2.rotation.x = Math.PI / 2; g.add(h1, h2);
+  const wl = new THREE.Mesh(miniWingGeo, SAINT_WING), wr = new THREE.Mesh(miniWingGeo, SAINT_WING); wr.scale.x = -1;
+  wl.position.set(0.12, 0.1, -0.1); wr.position.set(-0.12, 0.1, -0.1); wl.rotation.x = wr.rotation.x = -1.2; g.add(wl, wr);
+  g.userData.saint = { h1, h2, wl, wr };
+  return g;
+}
+function saintTick(m, t) {
+  const u = m.userData.saint, p = m.position; if (!u) return;
+  u.h1.rotation.x = t * 9; u.h1.rotation.y = t * 5; u.h2.rotation.y = -t * 11;
+  const f = Math.sin(t * 28) * 0.55; u.wl.rotation.z = 0.3 + f; u.wr.rotation.z = -0.3 - f;
+  const bx = -Math.sin(m.rotation.y), bz = -Math.cos(m.rotation.y);
+  for (let i = 0; i < 2; i++) { const d = Math.random() * 1.6 * m.scale.x; saintSpark(p.x + bx * d, p.y + rnd(-0.15, 0.2), p.z + bz * d, 1, 0.3, 0.45, -0.4, 0.08); }
+  if (Math.random() < 0.18) feathers(p.x + bx * 0.5, p.y + 0.1, p.z + bz * 0.5, 1, 0.5, 1.0, 0.4, 0.1);
+}
+function saintPop(x, z, big = false) {
+  const m = new THREE.Mesh(haloGeo, fxMat(SAINT, 1)); m.rotation.x = Math.PI / 2; m.position.set(x, 0.9, z);
+  addEffect(m, 0.4, k => { m.scale.setScalar((big ? 1.4 : 0.9) * (0.3 + k)); m.material.opacity = 1 - k; m.position.y = 0.9 + k * 0.6; });
+  saintFlare(x, 0.9, z, big ? 2.6 : 1.8, 0.35); saintSpark(x, 0.9, z, big ? 14 : 8, 2.6, 0.5, 0.6);
+  feathers(x, 1, z, big ? 4 : 2, 1.4, 1.1, 0.4, 0.2);
+}
+/* ---- skill 1: lance of dawn — a white core inside a wide gold beam, halos rising along it ---- */
+function dawnLance(x, z, a, len = 11) {
+  const g = new THREE.Group(); g.position.set(x, 1, z); g.rotation.y = a;
+  const mk = (w, col, op) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(w, w, len, 14, 1, true), new THREE.MeshBasicMaterial({ map: beamTex, color: col, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); m.userData.ownGeo = true; m.rotation.x = Math.PI / 2; m.position.z = len / 2; g.add(m); return m; };
+  const outer = mk(0.55, SAINT, 0.7), inner = mk(0.2, SAINT_W, 1);
+  addEffect(g, 0.6, (k, ef) => {
+    const grow = Math.min(1, ef.t / 0.08), f = k > 0.35 ? (1 - k) / 0.65 : 1;
+    g.scale.set(1, 1, grow); outer.scale.set(1 + k * 0.9, 1, 1 + k * 0.9); inner.scale.set(1 - k * 0.6, 1, 1 - k * 0.6);
+    outer.material.opacity = 0.7 * f; inner.material.opacity = f; outer.rotation.y += 0.1;
+  });
+  const sx = Math.sin(a), sz = Math.cos(a);
+  angelWings(1.3, 0.8, pl, 1.3); haloFx(pl.x, 2.15, pl.z, 0.32, 0.9, pl);
+  runeCircle(x, z, 1.8, SAINT, 0.8); saintFlare(x + sx * 0.8, 1, z + sz * 0.8, 3, 0.35);
+  for (let k = 1; k <= 5; k++) schedule(k * 0.035, () => {
+    const px = x + sx * k * 2, pz = z + sz * k * 2;
+    const h = new THREE.Mesh(haloGeo, fxMat(SAINT, 0.9)); h.rotation.set(0, a, 0); h.position.set(px, 1, pz);
+    addEffect(h, 0.5, kk => { h.scale.setScalar(0.5 + kk * 0.9); h.material.opacity = 0.9 * (1 - kk); });
+    saintSpark(px, 1, pz, 6, 1.8, 0.6, -0.8, 0.3); feathers(px, 1.1, pz, 2, 1.2, 1.4, 0.35, 0.3);
+  });
+  saintFlare(x + sx * len, 1, z + sz * len, 3.5, 0.45); saintSpark(x + sx * len, 1, z + sz * len, 14, 3, 0.6, 0.5);
+}
+function healMotes(n = 18) {
+  for (let i = 0; i < n; i++) { const an = Math.random() * TAU, r = rnd(0.3, 0.9); poolAdd(SPK, pl.x + Math.cos(an) * r, rnd(0.1, 0.6), pl.z + Math.sin(an) * r, Math.random() < 0.5 ? SAINT_HEAL : SAINT_W, 1, 0.3, 1.0, -1.6, 0.05); }
+}
+/* ---- skill 2: sanctuary — a gold sigil, a ring of light pillars, a halo overhead, feathers drifting down ---- */
+function sanctuary(x, z, R, dur) {
+  runeCircle(x, z, R, SAINT, dur); runeCircle(x, z, R * 0.55, SAINT_W, dur);
+  haloFx(x, 3.2, z, 1.3, dur, null, 0.05);
+  const g = new THREE.Group(); g.position.set(x, 0, z);
+  const N = 8, geo = new THREE.CylinderGeometry(0.16, 0.22, 3.4, 10, 1, true);
+  const cols = Array.from({ length: N }, (_, i) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: beamTex, color: i % 2 ? SAINT : SAINT_W, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); const an = i / N * TAU; m.position.set(Math.cos(an) * R, 1.7, Math.sin(an) * R); g.add(m); return m; });
+  cols[0].userData.ownGeo = true;
+  const rim = new THREE.Mesh(ringGeo, fxMat(SAINT, 0.7)); rim.rotation.x = -Math.PI / 2; rim.position.y = 0.07; rim.scale.setScalar(R); g.add(rim);
+  addEffect(g, dur, (k, ef) => {
+    const f = k > 0.92 ? (1 - k) / 0.08 : Math.min(1, ef.t / 0.3);
+    cols.forEach((c, i) => { c.material.opacity = (0.45 + 0.25 * Math.sin(ef.t * 4 + i)) * f; c.scale.y = Math.min(1, ef.t * 3 + i * 0.05); });
+    rim.material.opacity = 0.7 * f;
+    if (Math.random() < 0.55 * f) { const an = Math.random() * TAU, r = Math.sqrt(Math.random()) * R; feathers(x + Math.cos(an) * r, rnd(2.6, 3.6), z + Math.sin(an) * r, 1, 0.15, 2.4, 0.22, 0.05); }
+    if (Math.random() < 0.6 * f) { const an = Math.random() * TAU, r = Math.sqrt(Math.random()) * R; saintSpark(x + Math.cos(an) * r, 0.1, z + Math.sin(an) * r, 1, 0.2, 1.0, -1.2, 0); }
+  });
+  ringFx(x, z, SAINT_W, 0.3, R + 0.4, 0.6); saintFlare(x, 1.2, z, 4, 0.5);
+}
+/* ---- skill 3: guiding lights — six winged orbs bloom from a halo behind the priest ---- */
+function guidingCast(x, z, a) {
+  haloFx(x, 1.6, z, 1.1, 0.5, pl, 1.2); angelWings(1.1, 0.6, pl, 1.3);
+  for (let i = 0; i < 6; i++) { const an = a + (i - 2.5) * 0.35; saintSpark(x + Math.sin(an) * 0.8, 1, z + Math.cos(an) * 0.8, 4, 1.5, 0.4, 0); }
+  feathers(x, 1.4, z, 8, 2, 1.4, 0.35, 0.4);
+}
+/* ---- ultimate: divine resurrection — great wings unfold behind the priest under a pillar of dawn ---- */
+function seraphDescent(x, z) {
+  skyBeam(x, z, 2.2, SAINT, 1.6); skyBeam(x, z, 0.9, SAINT_W, 1.3);
+  angelWings(3.2, 3.0, pl, 1.4); haloFx(x, 2.4, z, 0.45, 3.0, pl);
+  runeCircle(x, z, 7, SAINT, 2.2); runeCircle(x, z, 4.2, SAINT_W, 2.0);
+  [0, 0.12, 0.24].forEach((d, i) => schedule(d, () => { ringFx(x, z, i === 1 ? SAINT_W : SAINT, 0.5, 6.5 + i, 0.8); }));
+  const dome = new THREE.Mesh(sphGeo, fxMat(SAINT_W, 0.5)); dome.position.set(x, 0, z);
+  addEffect(dome, 0.7, k => { dome.scale.set(0.5 + k * 6.5, (0.5 + k * 6.5) * 0.55, 0.5 + k * 6.5); dome.material.opacity = 0.5 * (1 - k); });
+  saintFlare(x, 2, z, 9, 0.7);
+  for (let i = 0; i < 40; i++) { const an = i / 40 * TAU; feathers(x + Math.cos(an) * 0.6, rnd(0.6, 2.6), z + Math.sin(an) * 0.6, 1, 6, 2.0, 0.6, 0.1); }
+  saintSpark(x, 1, z, 70, 7, 1.1, 0.8, 0.6); glint(x, 1.6, z, SAINT_W, 8, 3, 0.6, 0); healMotes(40);
+}
+function graceAura(dur) {
+  const g = new THREE.Group();
+  const rim = new THREE.Mesh(ringGeo, fxMat(SAINT_HEAL, 0.6)); rim.rotation.x = -Math.PI / 2; rim.position.y = 0.06; rim.scale.setScalar(1.1); g.add(rim);
+  const h = new THREE.Mesh(haloGeo, fxMat(SAINT, 0.9)); h.rotation.x = Math.PI / 2 - 0.2; h.scale.setScalar(0.34); g.add(h);
+  addEffect(g, dur, (k, ef) => {
+    g.position.set(pl.x, 0, pl.z); h.position.y = 2.15 + Math.sin(ef.t * 2.5) * 0.06; h.rotation.z += 0.04;
+    const f = k > 0.93 ? (1 - k) / 0.07 : Math.min(1, k * 20); rim.material.opacity = (0.45 + 0.2 * Math.sin(ef.t * 5)) * f; h.material.opacity = 0.9 * f;
+    if (Math.random() < 0.5 * f) { const an = Math.random() * TAU; poolAdd(SPK, pl.x + Math.cos(an) * 0.9, 0.1, pl.z + Math.sin(an) * 0.9, Math.random() < 0.5 ? SAINT_HEAL : SAINT_W, 1, 0.2, 1.0, -1.5, 0); }
+    if (Math.random() < 0.08 * f) feathers(pl.x, 2.3, pl.z, 1, 0.4, 1.8, 0.25, 0.4);
+  });
+}
+
+
+/* ---------- Assassin looks.
+   Shadow Blade (นักฆ่าเงา): a blood moon — black-violet shadow with crimson edges, X cuts, crescent slashes, shadow smoke.
+   Phantom Ninja (นินจาลวงตา): phantom mist — indigo and cyan illusions, sakura petals, a steel shuriken and mist puffs. ---------- */
+const SH_RED = hdr(2.6, 0.15, 0.35), SH_VIO = hdr(1.3, 0.2, 2.5), SH_PINK = hdr(2.8, 0.7, 1.3);
+const PH_CY = hdr(0.5, 2.0, 2.8), PH_IN = hdr(0.9, 0.6, 2.8), SAKURA = hdr(2.8, 1.25, 1.8);
+const isShadowBlade = () => pl.cls === 'assassin' && pl.path === 0;
+const isNinja = () => pl.cls === 'assassin' && pl.path === 1;
+const shadeSmoke = (x, y, z, n = 1, spd = 0.6, life = 1.0, spread = 0.3) => poolAdd(SMOKE, x, y, z, [hdr(0.12, 0.02, 0.2), hdr(0.06, 0.02, 0.1), hdr(0.2, 0.03, 0.12)][(Math.random() * 3) | 0], n, spd, life, -0.7, spread);
+const mist = (x, y, z, n = 1, spd = 0.8, life = 1.2, spread = 0.4) => poolAdd(SMOKE, x, y, z, [hdr(0.55, 0.62, 0.75), hdr(0.42, 0.5, 0.7), hdr(0.6, 0.6, 0.72)][(Math.random() * 3) | 0], n, spd, life, -0.4, spread);
+const petals = (x, y, z, n = 1, spd = 1.2, life = 1.6, grav = 0.35, spread = 0.3) => poolAdd(LEAF, x, y, z, Math.random() < 0.6 ? SAKURA : hdr(2.8, 1.9, 2.3), n, spd, life, grav, spread);
+const redSpark = (x, y, z, n = 1, spd = 2, life = 0.5, grav = 0.8, spread = 0.12) => poolAdd(SPK, x, y, z, Math.random() < 0.6 ? SH_RED : SH_PINK, n, spd, life, grav, spread);
+const cySpark = (x, y, z, n = 1, spd = 2, life = 0.5, grav = 0.5, spread = 0.12) => poolAdd(SPK, x, y, z, Math.random() < 0.6 ? PH_CY : hdr(2.2, 2.6, 2.9), n, spd, life, grav, spread);
+// a thin crescent moon
+const crescentTex = starCanvasTex(128, (x, S) => {
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(S / 2, S / 2, S * 0.46, 0, TAU); x.fill();
+  x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(S * 0.62, S * 0.42, S * 0.42, 0, TAU); x.fill();
+  x.globalCompositeOperation = 'source-over';
+});
+// two crossing blade strokes
+const xCutTex = starCanvasTex(128, (x, S) => {
+  const stroke = (a) => { x.save(); x.translate(S / 2, S / 2); x.rotate(a); const g = x.createLinearGradient(-S / 2, 0, S / 2, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(-S * 0.48, 0); x.quadraticCurveTo(0, -S * 0.1, S * 0.48, 0); x.quadraticCurveTo(0, S * 0.06, -S * 0.48, 0); x.fill(); x.restore(); };
+  stroke(0.78); stroke(-0.78);
+});
+function spriteFlash(tex, col, x, y, z, size, dur, rot = 0, spin = 0, grow = 0.5) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, rotation: rot }));
+  s.position.set(x, y, z);
+  addEffect(s, dur, k => { s.scale.setScalar(size * (1 + k * grow) * Math.min(1, k * 12)); s.material.opacity = k < 0.3 ? 1 : (1 - k) / 0.7; s.material.rotation = rot + spin * k; });
+  return s;
+}
+const xCut = (x, z, size = 1.6, col = SH_RED, y = 1) => { spriteFlash(xCutTex, col, x, y, z, size, 0.35, Math.random() * 0.6 - 0.3, 0, 0.3); };
+const moonSlash = (x, z, size, col = SH_RED, y = 1, rot = Math.random() * TAU) => spriteFlash(crescentTex, col, x, y, z, size, 0.4, rot, 1.4, 0.35);
+function shadeLine(x1, z1, x2, z2, a = SH_VIO, b = SH_RED) {
+  boltLine(x1, z1, x2, z2, a, 0.28, 0.9, 0.35, false); boltLine(x1, z1, x2, z2, b, 0.07, 0.9, 0.3, false);
+  const d = Math.hypot(x2 - x1, z2 - z1), n = Math.max(2, Math.round(d * 1.2));
+  for (let i = 0; i <= n; i++) { const t = i / n; shadeSmoke(x1 + (x2 - x1) * t, 0.7, z1 + (z2 - z1) * t, 1, 0.4, 0.8, 0.2); }
+}
+/* ===== Shadow Blade ===== */
+function shadowSlash(x, z, ang, r, arc) {
+  sweepFx(x, z, ang - 0.15, r * 1.1, arc, SH_RED, { tilt: 0.45, dur: 0.22, inner: 0.82, y: 0.85 });
+  sweepFx(x, z, ang + 0.15, r * 1.05, arc, SH_VIO, { tilt: -0.45, dur: 0.25, inner: 0.7, y: 0.75 });
+  for (let i = 0; i < 4; i++) { const a = ang + rnd(-arc / 2, arc / 2), d = r * rnd(0.6, 1); redSpark(x + Math.sin(a) * d, 0.85, z + Math.cos(a) * d, 2, 1.8, 0.35); }
+  shadeSmoke(x + Math.sin(ang) * r * 0.6, 0.6, z + Math.cos(ang) * r * 0.6, 1, 0.5, 0.7, 0.3);
+}
+function shadowImpact(x, z) { xCut(x, z, 1.5); redSpark(x, 0.9, z, 8, 3, 0.4); shadeSmoke(x, 0.8, z, 1, 0.6, 0.6, 0.2); }
+// skill 1: a ring of shadow blades fanning out, a crimson sigil under the feet
+function bladeFan(x, z) {
+  runeCircle(x, z, 2.6, SH_VIO, 0.7); ringFx(x, z, SH_RED, 0.3, 3.2, 0.35);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; const m = new THREE.Mesh(streakGeo, streakMat(i % 2 ? 0xff3a6a : 0x9a40ff, 0.9)); m.position.set(x, 0.85, z); m.rotation.y = a + Math.PI;
+    addEffect(m, 0.3, k => { m.scale.set(0.18, 1, 1.2 + k * 3); m.position.set(x + Math.sin(a) * k * 2.5, 0.85, z + Math.cos(a) * k * 2.5); m.visible = k < 0.9; }); }
+  shadeSmoke(x, 0.5, z, 8, 2.2, 0.9, 0.5); redSpark(x, 0.9, z, 14, 4, 0.45);
+}
+function bladeTick(m) { const p = m.position; if (Math.random() < 0.7) redSpark(p.x, p.y, p.z, 1, 0.2, 0.3, 0, 0.05); if (Math.random() < 0.25) shadeSmoke(p.x, p.y, p.z, 1, 0.1, 0.4, 0.05); }
+// skill 2: shadow step — vanish in smoke, a shadow line through the target, an X cut and a crescent
+function shadowStepOut(x, z) { runeCircle(x, z, 1.4, SH_VIO, 0.5); shadeSmoke(x, 0.6, z, 10, 1.6, 1.0, 0.4); spriteFlash(crescentTex, SH_VIO, x, 1, z, 2.2, 0.35, 0, -2); }
+function shadowStepIn(ox, oz, e) {
+  shadeLine(ox, oz, pl.x, pl.z);
+  xCut(e.x, e.z, 3.2, SH_RED, 1.1); moonSlash(e.x, e.z, 3.4, SH_PINK, 1.1);
+  ringFx(e.x, e.z, SH_RED, 0.2, 2, 0.3); redSpark(e.x, 1, e.z, 20, 5, 0.5); shadeSmoke(e.x, 0.8, e.z, 6, 1.5, 0.9, 0.4);
+}
+// skill 3: execution — a blood crescent, a vertical red cut; a low target gets a falling blood moon
+function execCut(x, z, low) {
+  xCut(x, z, low ? 4 : 2.6, SH_RED, 1.1); moonSlash(x, z, low ? 4.2 : 2.8, SH_RED, 1.2, 2.4);
+  const v = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 1), fxMat(SH_RED, 1)); v.userData.ownGeo = true; v.position.set(x, 1.5, z); v.rotation.y = camYaw(x, z);
+  addEffect(v, 0.35, k => { v.scale.set(1 - k, 3.5 * Math.min(1, k * 6), 1); v.material.opacity = 1 - k; });
+  redSpark(x, 1, z, low ? 34 : 16, low ? 6 : 4, 0.6); shadeSmoke(x, 0.8, z, low ? 10 : 4, 1.6, 1.0, 0.4);
+  if (low) {
+    const moon = spriteFlash(crescentTex, SH_RED, x, 6, z, 5, 0.7, 0.6, 0.5, -0.4);
+    addEffect(null, 0.7, k => { moon.position.y = 6 - k * 5; });
+    ringFx(x, z, SH_RED, 0.3, 3.4, 0.5); ringFx(x, z, SH_VIO, 0.2, 2.4, 0.4); redCracks(x, z, 2.6, 1.0); bloodFlame(x, 0.3, z, 10, 1.6, 0.6, 0.6);
+  }
+}
+// ultimate: a blood moon rises, the assassin flickers between targets on shadow lines, then a full-circle crescent
+function bloodMoonRise(x, z, dur) {
+  const g = new THREE.Group();
+  const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: crescentTex, color: SH_RED, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, rotation: 0.5 }));
+  const halo = new THREE.Sprite(freshSprite(0xff2050, glowTex, 0.5)); g.add(halo, moon);
+  addEffect(g, dur, (k, ef) => {
+    const f = Math.min(1, ef.t / 0.3) * (k > 0.8 ? (1 - k) / 0.2 : 1);
+    g.position.set(x, 4.5 + Math.min(1, ef.t / 0.4) * 2, z - 1.5); moon.scale.setScalar(4.5); halo.scale.setScalar(7);
+    moon.material.opacity = f; halo.material.opacity = 0.5 * f;
+  });
+  runeCircle(x, z, 6, SH_VIO, dur); runeCircle(x, z, 3.6, SH_RED, dur * 0.9);
+  shadeSmoke(x, 0.4, z, 16, 3, 1.2, 1.2);
+}
+function blinkCut(ox, oz, e) { shadeLine(ox, oz, pl.x, pl.z); xCut(e.x, e.z, 2.8, Math.random() < 0.5 ? SH_RED : SH_PINK, 1.1); redSpark(e.x, 1, e.z, 12, 4, 0.45); }
+function moonFinale(x, z) {
+  for (let i = 0; i < 3; i++) sweepFx(x, z, i * 2.1, 4.2 - i * 0.4, TAU * 0.98, [SH_RED, SH_VIO, SH_PINK][i], { tilt: 0.12 * (i - 1), dur: 0.35 + i * 0.06, inner: 0.75, y: 0.7 + i * 0.15 });
+  redCracks(x, z, 4.6, 1.3); ringFx(x, z, SH_RED, 0.4, 5, 0.5);
+  moonSlash(x, z, 6, SH_RED, 1.5); xCut(x, z, 5, SH_PINK, 1.2);
+  redSpark(x, 1, z, 50, 7, 0.7); shadeSmoke(x, 0.5, z, 18, 3.5, 1.3, 1.2);
+}
+/* ===== Phantom Ninja ===== */
+function phantomSlash(x, z, ang, r, arc) {
+  sweepFx(x, z, ang, r * 1.1, arc * 1.05, PH_CY, { tilt: -0.2, dur: 0.24, inner: 0.8, y: 0.85 });
+  sweepFx(x, z, ang + 0.2, r * 0.95, arc * 0.9, PH_IN, { tilt: 0.3, dur: 0.28, inner: 0.65, y: 0.7 });
+  petals(x + Math.sin(ang) * r * 0.7, 0.9, z + Math.cos(ang) * r * 0.7, 2, 1.4, 1.2, 0.35, 0.3);
+  for (let i = 0; i < 3; i++) { const a = ang + rnd(-arc / 2, arc / 2); cySpark(x + Math.sin(a) * r, 0.85, z + Math.cos(a) * r, 2, 1.5, 0.35); }
+}
+function phantomImpact(x, z) { xCut(x, z, 1.3, PH_CY); cySpark(x, 0.9, z, 6, 2.6, 0.4); petals(x, 1, z, 2, 1.5, 1.0); }
+// a puff of mist with a seal and petals — clones appear and vanish in it
+function mistPoof(x, z, big = false) {
+  mist(x, 0.5, z, big ? 16 : 10, big ? 2.2 : 1.6, 1.1, 0.4); mist(x, 1.2, z, big ? 8 : 5, 1.2, 1.0, 0.3);
+  runeCircle(x, z, big ? 2 : 1.3, PH_CY, 0.8); ringFx(x, z, PH_IN, 0.2, big ? 2.4 : 1.6, 0.35);
+  petals(x, 1, z, big ? 10 : 6, 2, 1.4); cySpark(x, 1, z, 8, 2.5, 0.5, -0.3);
+}
+// smoke bomb: a rolling cloud, a ring of wind, petals scattering
+function smokeBomb(x, z) {
+  mist(x, 0.4, z, 50, 4, 1.8, 1.2); mist(x, 1.2, z, 20, 2.5, 1.6, 0.8);
+  ringFx(x, z, PH_CY, 0.3, 4.2, 0.5); ringFx(x, z, PH_IN, 0.2, 3.2, 0.45);
+  petals(x, 1, z, 24, 4, 2, 0.3, 0.4); cySpark(x, 0.6, z, 18, 4, 0.5);
+  spriteFlash(crescentTex, PH_CY, x, 1, z, 3, 0.4, 0, 3);
+}
+function mistTrail(dur) {
+  addEffect(null, dur, (k, ef) => { if (Math.random() < 0.5) mist(pl.x, rnd(0.2, 1.2), pl.z, 1, 0.3, 0.9, 0.25); if (Math.random() < 0.12) petals(pl.x, 1, pl.z, 1, 0.6, 1.2); });
+}
+// a steel four-point shuriken with a cyan edge, spinning flat, a wind ring around it
+const shuriGeo = (() => {
+  const s = new THREE.Shape(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, r = i % 2 ? 0.13 : 0.5; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } s.closePath();
+  const h = new THREE.Path(); h.absarc(0, 0, 0.06, 0, TAU, true); s.holes.push(h);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.02, bevelSegments: 1 }); g.rotateX(-Math.PI / 2); g.center(); return g;
+})();
+const SHURI_MAT = (() => { const m = new THREE.MeshStandardMaterial({ color: 0xaac4dc, emissive: 0x2a6aff, emissiveIntensity: 0.45, metalness: 0.9, roughness: 0.25, flatShading: true, envMap: envTex, envMapIntensity: 1.6 }); m.userData.shared = true; return m; })();
+const SHURI_RING = (() => { const m = new THREE.MeshBasicMaterial({ color: PH_CY, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }); m.userData.shared = true; return m; })();
+const shuriRingGeo = new THREE.RingGeometry(0.52, 0.6, 32, 1, 0, Math.PI * 1.3);
+function makeShuriken() {
+  const g = new THREE.Group(), spin = new THREE.Group(); g.add(spin);
+  spin.add(new THREE.Mesh(shuriGeo, SHURI_MAT));
+  const ring = new THREE.Mesh(shuriRingGeo, SHURI_RING); ring.rotation.x = -Math.PI / 2; spin.add(ring);
+  const glow = new THREE.Sprite(glowSpriteMat(0x5ad0ff, glowTex, 0.5)); glow.scale.setScalar(1.2); g.add(glow);
+  g.userData.spin = spin; return g;
+}
+function shuriTick(m, t) {
+  if (m.userData.spin) m.userData.spin.rotation.y = -t * 26;
+  const p = m.position; cySpark(p.x + rnd(-0.3, 0.3), p.y, p.z + rnd(-0.3, 0.3), 1, 0.3, 0.3, 0, 0.1);
+  if (Math.random() < 0.2) petals(p.x, p.y, p.z, 1, 0.5, 1.0); if (Math.random() < 0.15) mist(p.x, p.y, p.z, 1, 0.2, 0.5, 0.1);
+}
+function shuriPop(x, z) { xCut(x, z, 1.8, PH_CY); cySpark(x, 0.9, z, 10, 3.5, 0.45); petals(x, 1, z, 3, 2, 1.1); }
+// ultimate: a wide indigo seal, a spiral of petals, clones bursting from mist; then a phantom aura while evasion lasts
+function phantomSeal(x, z) {
+  runeCircle(x, z, 5, PH_IN, 1.6); runeCircle(x, z, 3, PH_CY, 1.4);
+  skyBeam(x, z, 1.2, PH_IN, 0.9);
+  [0, 0.12].forEach((d, i) => schedule(d, () => ringFx(x, z, i ? PH_CY : PH_IN, 0.4, 5 + i, 0.6)));
+  for (let i = 0; i < 36; i++) { const a = i / 36 * TAU * 2, r = 0.5 + i / 36 * 4; schedule(i * 0.012, () => petals(x + Math.cos(a) * r, 0.4 + i * 0.03, z + Math.sin(a) * r, 1, 1.2, 1.6, 0.3, 0.1)); }
+  mist(x, 0.5, z, 30, 3.5, 1.6, 1);
+}
+function phantomAura(dur) {
+  addEffect(null, dur, (k, ef) => {
+    const f = k > 0.9 ? (1 - k) / 0.1 : 1;
+    if (Math.random() < 0.6 * f) { const a = ef.t * 4 + Math.random() * 0.4; petals(pl.x + Math.cos(a) * 1.1, 0.5 + Math.sin(ef.t * 3) * 0.3, pl.z + Math.sin(a) * 1.1, 1, 0.3, 1.0, 0.1, 0.05); }
+    if (Math.random() < 0.4 * f) mist(pl.x + rnd(-0.6, 0.6), 0.2, pl.z + rnd(-0.6, 0.6), 1, 0.3, 0.9, 0.1);
+    if (Math.random() < 0.3 * f) cySpark(pl.x + rnd(-0.5, 0.5), rnd(0.3, 1.6), pl.z + rnd(-0.5, 0.5), 1, 0.2, 0.5, -0.5, 0);
+  });
+}
+
 const crystIceGeo = new THREE.OctahedronGeometry(1, 0);
 function crystalSeal(e, dur) {
   const g = new THREE.Group();
@@ -6378,13 +6700,13 @@ function makeProjCol(kind, c) {
 function spawnProj(kind, ang, dmg, o = {}) {
   if (o.leaf || o.jade) o.col = LEAF_ARROW_COL;
   if (o.basic && !o.col && BASIC_FX[pl.cls]) o.col = BASIC_FX[pl.cls];
-  const def = PROJ[kind], m = o.jade ? makeJadeArrow() : o.leaf ? makeLeafArrow() : o.star ? makeCrystalStar(o.star.pair, o.star.size, true) : o.col ? makeProjCol(kind, o.col) : makeProj(kind);
-  if (o.basic && !o.star && !o.leaf && !o.jade) addBasicHalo(m, kind, pl.cls);
+  const def = PROJ[kind], m = o.shuri ? makeShuriken() : o.saint ? makeSaintOrb() : o.jade ? makeJadeArrow() : o.leaf ? makeLeafArrow() : o.star ? makeCrystalStar(o.star.pair, o.star.size, true) : o.col ? makeProjCol(kind, o.col) : makeProj(kind);
+  if (o.basic && !o.star && !o.leaf && !o.jade && !o.saint) addBasicHalo(m, kind, pl.cls);
   if (o.scale) m.scale.setScalar(o.scale);
   const dx = Math.sin(ang), dz = Math.cos(ang);
   m.position.set(pl.x + dx * 0.5, 0.8, pl.z + dz * 0.5); m.rotation.y = ang; scene.add(m);
   projectiles.push({ m, kind, dx, dz, ang, speed: def.speed * (o.speed || 1), life: def.life * (o.life || 1) * (o.sk ? 1 : BASIC_REACH), kb: o.knock || 0, r: def.r * Math.max(1, (o.scale || 1) * 0.7), dmg, pierce: o.pierce || 0,
-    splash: def.splash || 0, basic: !!o.basic, homing: o.homing ?? def.homing ?? 0, hit: new Set(), col: o.col || projMats(pl.cls).col, star: o.star || null, leaf: !!o.leaf, jade: !!o.jade, sk: !!o.sk, crit: !!o.crit, st: o.st || null, spin: kind === 'dagger' && (o.scale || 1) > 2 });
+    splash: def.splash || 0, basic: !!o.basic, homing: o.homing ?? def.homing ?? 0, hit: new Set(), col: o.col || projMats(pl.cls).col, star: o.star || null, leaf: !!o.leaf, jade: !!o.jade, saint: !!o.saint, shade: !!o.shade, shuri: !!o.shuri, sk: !!o.sk, crit: !!o.crit, st: o.st || null, spin: kind === 'dagger' && (o.scale || 1) > 2 });
   netAttack({ k: ATK_K[kind], x: m.position.x, z: m.position.z, a: ang, d: dmg });
 }
 function updateProjectiles(dt) {
@@ -6399,6 +6721,9 @@ function updateProjectiles(dt) {
     if (p.spin) p.m.rotation.y += dt * 20;
     if (p.leaf) leafTick(p.m, p.life);
     if (p.jade) jadeTick(p.m, p.life);
+    if (p.saint) saintTick(p.m, p.life);
+    if (p.shade) bladeTick(p.m);
+    if (p.shuri) shuriTick(p.m, p.life);
     if (p.star) starTick(p.m, dt, p.star.size > 0.4);
     else if (Math.random() < (p.basic ? 0.9 : 0.5)) burst(p.m.position.x, 0.8, p.m.position.z, p.col, 1, p.basic ? 0.6 : 0.4, 0.3, 0);
     if (p.basic && p.m.userData.halo && p.kind !== 'arrow') p.m.userData.halo.scale.setScalar(0.42 * (1 + Math.sin(p.life * 40) * 0.18));
@@ -6411,6 +6736,9 @@ function updateProjectiles(dt) {
           damageEnemy(e, p.dmg, p.crit, p.dx * p.kb, p.dz * p.kb);   // only skill shots that ask for it push
           if (p.leaf) leafPop(e.x, e.z);
           if (p.jade) jadePop(e.x, e.z);
+          if (p.saint) saintPop(e.x, e.z, !p.basic);
+          if (p.shade) xCut(e.x, e.z, 1.4);
+          if (p.shuri) shuriPop(e.x, e.z);
           if (p.star) starPop(e.x, e.z, p.star.size > 0.4);
           else if (p.basic) basicImpact(pl.cls, p.kind, e.x, e.z);
           if (p.st) applyStatus(e, p.st);
@@ -6687,18 +7015,18 @@ function basicAttack() {
   if (isHammer()) { pl.facing = ang; schedule(RH.T1 + RH.T2, () => hammerSmash(ang)); return; }
   if (C.attack === 'arrow') { spawnProj('arrow', ang, S.atk, { basic: 1, leaf: isBeast(), jade: isSharp() }); if (isBeast() || isSharp()) bowWind(pl.x, pl.z, ang); SFX.shoot(); }
   else if (C.attack === 'orb') { spawnProj('orb', ang, S.atk, { basic: 1, star: isChrono() ? STAR_BASIC : null }); SFX.orb(); }
-  else if (C.attack === 'bolt') { spawnProj('bolt', ang, S.atk, { pierce: 1, basic: 1 }); SFX.bolt(); }
+  else if (C.attack === 'bolt') { spawnProj('bolt', ang, S.atk, { pierce: 1, basic: 1, saint: isSaint() }); SFX.bolt(); }
   else {
     const m = C.melee;
     classSlashFx(pl.cls, pl.x, pl.z, ang, m.r, m.arc);
-    if (isBerserk()) bloodSlash(pl.x, pl.z, ang, m.r, m.arc); else if (isPaladin()) azureSlash(pl.x, pl.z, ang, m.r, m.arc);
+    if (isBerserk()) bloodSlash(pl.x, pl.z, ang, m.r, m.arc); else if (isPaladin()) azureSlash(pl.x, pl.z, ang, m.r, m.arc); else if (isShadowBlade()) shadowSlash(pl.x, pl.z, ang, m.r, m.arc); else if (isNinja()) phantomSlash(pl.x, pl.z, ang, m.r, m.arc);
     netAttack({ k: 4, x: pl.x, z: pl.z, a: ang, r: m.r, w: m.arc, d: S.atk });
     let hit = false;
     for (const e of [...enemies]) {
       const dx = e.x - pl.x, dz = e.z - pl.z, d = Math.hypot(dx, dz) || 0.001;
       if (d > m.r + e.r) continue;
       if (Math.abs(angDiff(Math.atan2(dx, dz), ang)) > m.arc / 2 && d > e.r + 0.5) continue;
-      if (rollHit(e)) { damageEnemy(e, S.atk, false, 0, 0); if (!hit || pl.cls !== 'knight') { basicImpact(pl.cls, 'melee', e.x, e.z); if (isBerserk()) bloodImpact(e.x, e.z); else if (isPaladin()) azureImpact(e.x, e.z); } hit = true; }
+      if (rollHit(e)) { damageEnemy(e, S.atk, false, 0, 0); if (!hit || pl.cls !== 'knight') { basicImpact(pl.cls, 'melee', e.x, e.z); if (isBerserk()) bloodImpact(e.x, e.z); else if (isPaladin()) azureImpact(e.x, e.z); else if (isShadowBlade()) shadowImpact(e.x, e.z); else if (isNinja()) phantomImpact(e.x, e.z); } hit = true; }
     }
     SFX.slash(); if (hit && pl.cls !== 'knight') shake(0.06);
   }
@@ -6878,11 +7206,11 @@ function allyVisual(kind, src) {
     beastDetailBear(built); seal = allySeal('bs', [0.6, 2.8, 1.4], 0.7);
   } else {
     const g0 = src.clone(); g0.position.set(0, 0, 0); g0.rotation.set(0, 0, 0); g0.visible = true;
-    const gm = ghostMat('clone', 0x1a0c2a, 0x8a3aff);
+    const gm = ghostMat('clone', 0x0c1a2e, 0x3ab8ff);
     g0.traverse(o => { if (o.isMesh) o.material = gm; else if (o.isPoints || o.isSprite || o.isLine) o.visible = false; });
     built = { g: new THREE.Group() }; built.g.add(g0);
-    const band = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.02, 6, 32), allyGlow('cbd', [2.0, 0.6, 2.8], 0.9)); band.position.y = (1.85 + 0.14) * 0.55;   // body rig is scaled 0.55 band.rotation.x = Math.PI / 2;
-    const ribbon = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.4), allyGlow('cbd', [2.0, 0.6, 2.8], 0.9)); ribbon.position.set(0.06, (1.85 - 0.1) * 0.55, -0.38); ribbon.rotation.set(0.5, 0, 0.2);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.02, 6, 32), allyGlow('cbd', [0.6, 2.0, 2.8], 0.9)); band.position.y = (1.85 + 0.14) * 0.55;   // body rig is scaled 0.55 band.rotation.x = Math.PI / 2;
+    const ribbon = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.4), allyGlow('cbd', [0.6, 2.0, 2.8], 0.9)); ribbon.position.set(0.06, (1.85 - 0.1) * 0.55, -0.38); ribbon.rotation.set(0.5, 0, 0.2);
     built.g.add(band, ribbon); built.ribbon = ribbon;
     seal = allySeal('cs', [1.6, 0.4, 2.8], 0.9);
   }
@@ -7307,17 +7635,17 @@ const PATHS = {
       why: 'LUK เพิ่มโอกาสคริและแรงคริ · AGI ตีเร็วและหลบเก่ง · STR เพิ่ม ATK',
       skills: [
         { name: 'พายุมีดบิน', desc: 'ปามีดอาบยาพิษ 12 เล่มรอบตัว พิษกัดกร่อน 4 วิ', mp: 18, cd: 5, icon: 'knives',
-          fn: P => { for (let i = 0; i < 12; i++) spawnProj('dagger', i / 12 * TAU, P * 1.1, { pierce: 2, sk: true, st: { dot: [P * 0.3, 4] }, col: hdr(0.8, 2.6, 0.4) }); pl.spin = 0.25; SFX.skill(); } },
+          fn: P => { bladeFan(pl.x, pl.z); for (let i = 0; i < 12; i++) spawnProj('dagger', i / 12 * TAU, P * 1.1, { pierce: 2, sk: true, st: { dot: [P * 0.3, 4] }, col: i % 2 ? SH_PINK : SH_VIO, shade: true }); pl.spin = 0.25; SFX.skill(); } },
         { name: 'จู่โจมเงา', desc: 'พุ่งทะลุไปหลังศัตรู ฟันการันตีคริติคอล', mp: 22, cd: 6, icon: 'shadow',
-          fn: P => { const e = nearestEnemy(13), c = col(); if (!e) { const a = pl.facing; pl.x += Math.sin(a) * 5; pl.z += Math.cos(a) * 5; collide(pl, 0.42); return; } blinkTo(e); pl.invuln = Math.max(pl.invuln, 0.5); slashFx(pl.x, pl.z, pl.aimAngle, 2.2, 2.0, c); burst(pl.x, 0.8, pl.z, c, 24, 4); damageEnemy(e, P * 4.5, true); SFX.skill(); shake(0.2); } },
+          fn: P => { const e = nearestEnemy(13), c = col(); if (!e) { const a = pl.facing; pl.x += Math.sin(a) * 5; pl.z += Math.cos(a) * 5; collide(pl, 0.42); return; } const ox = pl.x, oz = pl.z; shadowStepOut(ox, oz); blinkTo(e); pl.invuln = Math.max(pl.invuln, 0.5); shadowStepIn(ox, oz, e); damageEnemy(e, P * 4.5, true); SFX.skill(); shake(0.2); } },
         { name: 'รอยแผลประหาร', desc: 'ฟันเป้าใกล้สุด ถ้าเลือดเหลือต่ำกว่า 35% ดาเมจ x3 และติดคริ', mp: 24, cd: 8, icon: 'dagger',
-          fn: P => { const e = nearestEnemy(9), c = hdr(2.8, 0.2, 0.4); if (!e) { floatText(pl.x, 1.9, pl.z, 'ไม่มีเป้าหมาย', 'info'); return; } blinkTo(e, 0.6); const low = e.hp < e.maxHp * 0.35; slashFx(pl.x, pl.z, pl.aimAngle, 2.4, 2.6, c); slashFx(pl.x, pl.z, pl.aimAngle + 0.6, 2.2, 2.2, c); if (low) floatText(e.x, e.y + (e.boss ? 5 : e.barY + 0.8), e.z, 'ประหาร!', 'crit'); damageEnemy(e, P * (low ? 7.5 : 2.8), low); burst(e.x, 1, e.z, c, 20, 5); shake(low ? 0.35 : 0.12); SFX.crit(); } },
+          fn: P => { const e = nearestEnemy(9), c = hdr(2.8, 0.2, 0.4); if (!e) { floatText(pl.x, 1.9, pl.z, 'ไม่มีเป้าหมาย', 'info'); return; } const ox = pl.x, oz = pl.z; blinkTo(e, 0.6); shadeLine(ox, oz, pl.x, pl.z); const low = e.hp < e.maxHp * 0.35; shadowSlash(pl.x, pl.z, pl.aimAngle, 2.4, 2.6); execCut(e.x, e.z, low); if (low) floatText(e.x, e.y + (e.boss ? 5 : e.barY + 0.8), e.z, 'ประหาร!', 'crit'); damageEnemy(e, P * (low ? 7.5 : 2.8), low); shake(low ? 0.35 : 0.12); SFX.crit(); } },
         { name: 'ร้อยเงาสังหาร', desc: 'อันติเมท: วาร์ปฟันศัตรูสูงสุด 8 ตัวติดคริทุกครั้ง อมตะระหว่างใช้', mp: 60, cd: 45, icon: 'shadow', ult: true,
           fn: P => {
             const c = hdr(2.8, 0.3, 0.6), list = enemies.filter(e => e.alive && Math.hypot(e.x - pl.x, e.z - pl.z) < 11).sort((a, b) => Math.hypot(a.x - pl.x, a.z - pl.z) - Math.hypot(b.x - pl.x, b.z - pl.z)).slice(0, 8);
-            pl.invuln = Math.max(pl.invuln, list.length * 0.13 + 0.7); SFX.skill();
-            list.forEach((e, k) => schedule(k * 0.13, () => { if (!e.alive) return; blinkTo(e, 0.5); slashFx(pl.x, pl.z, pl.aimAngle, 2.4, 2.6, c); damageEnemy(e, P * 3.2, true); burst(e.x, 1, e.z, c, 16, 5); SFX.slash(); }));
-            schedule(list.length * 0.13 + 0.1, () => { aoe(pl.x, pl.z, 4, P * 2, { knock: 8 }); ringFx(pl.x, pl.z, c, 0.4, 4.5, 0.5); burst(pl.x, 1, pl.z, c, 40, 6); shake(0.4); SFX.boom(); });
+            pl.invuln = Math.max(pl.invuln, list.length * 0.13 + 0.7); bloodMoonRise(pl.x, pl.z, list.length * 0.13 + 1.0); SFX.skill();
+            list.forEach((e, k) => schedule(k * 0.13, () => { if (!e.alive) return; const ox = pl.x, oz = pl.z; blinkTo(e, 0.5); blinkCut(ox, oz, e); shadowSlash(pl.x, pl.z, pl.aimAngle, 2.4, 2.6); damageEnemy(e, P * 3.2, true); SFX.slash(); }));
+            schedule(list.length * 0.13 + 0.1, () => { aoe(pl.x, pl.z, 4, P * 2, { knock: 8 }); moonFinale(pl.x, pl.z); shake(0.4); SFX.boom(); });
           } },
       ] },
     { th: 'นินจาลวงตา', en: 'Phantom Ninja', tag: 'เอาตัวรอด · หลบหลีก', stats: ['agi', 'str', 'luk'],
@@ -7326,13 +7654,13 @@ const PATHS = {
       why: 'AGI เพิ่มการหลบหลีกและความเร็ว · STR เพิ่มพลังโจมตีของคุณและร่างแยก · LUK เพิ่มคริ',
       skills: [
         { name: 'แยกร่างเงา', desc: 'สร้างร่างแยกช่วยฟันนาน 6.5 วิ', mp: 26, cd: 12, icon: 'shadow', ai: 'buff',
-          fn: P => { const a = pl.facing + Math.PI / 2; spawnAlly('clone', pl.x + Math.sin(a) * 1.2, pl.z + Math.cos(a) * 1.2, 6.5, P * 0.75); SFX.skill(); } },
+          fn: P => { const a = pl.facing + Math.PI / 2, cx = pl.x + Math.sin(a) * 1.2, cz = pl.z + Math.cos(a) * 1.2; mistPoof(cx, cz); mistPoof(pl.x, pl.z); spawnAlly('clone', cx, cz, 6.5, P * 0.75); SFX.skill(); } },
         { name: 'ระเบิดควันล่องหน', desc: 'ล่องหน 3 วิ วิ่งเร็วขึ้น 40% ศัตรูรอบตัวช้าลง และการโจมตีถัดไปติดคริ', mp: 24, cd: 12, icon: 'knives', ai: 'def',
-          fn: P => { aoe(pl.x, pl.z, 4, P * 0.6, { slow: 3 }); buff('invis', 3, 1); buff('spd', 3, 0.4); buff('amb', 4, 1); for (let k = 0; k < 3; k++) burst(pl.x, 0.6 + k * 0.3, pl.z, hdr(0.5, 0.5, 0.6), 30, 3, 1.2, -0.3); ringFx(pl.x, pl.z, hdr(0.8, 0.8, 1.0), 0.3, 4, 0.5); SFX.dash(); } },
+          fn: P => { aoe(pl.x, pl.z, 4, P * 0.6, { slow: 3 }); buff('invis', 3, 1); buff('spd', 3, 0.4); buff('amb', 4, 1); smokeBomb(pl.x, pl.z); mistTrail(3); SFX.dash(); } },
         { name: 'ดาวกระจายพายุ', desc: 'ปาดาวกระจายยักษ์ 3 ลูกทะลุศัตรู', mp: 20, cd: 6, icon: 'star',
-          fn: P => { const a = aimAngleNow(), c = hdr(1.6, 0.6, 2.8); for (let i = -1; i <= 1; i++) spawnProj('dagger', a + i * 0.25, P * 1.7, { pierce: 5, sk: true, scale: 2.6, life: 2.4, speed: 0.8, col: c }); SFX.shoot(); } },
+          fn: P => { const a = aimAngleNow(), c = hdr(1.6, 0.6, 2.8); for (let i = -1; i <= 1; i++) spawnProj('dagger', a + i * 0.25, P * 1.7, { pierce: 5, sk: true, scale: 2.6, life: 2.4, speed: 0.8, col: c, shuri: true }); SFX.shoot(); } },
         { name: 'พันร่างมายา', desc: 'อันติเมท: ร่างแยก 4 ร่างล้อมรอบ 8 วิ หลบหลีก +30% และวิ่งเร็วขึ้น', mp: 65, cd: 50, icon: 'shadow', ult: true, ai: 'buff',
-          fn: P => { for (let k = 0; k < 4; k++) { const a = k / 4 * TAU; spawnAlly('clone', pl.x + Math.sin(a) * 1.8, pl.z + Math.cos(a) * 1.8, 8, P * 0.9); } buff('eva', 8, 0.3); buff('spd', 8, 0.2); pillarFx(pl.x, pl.z, hdr(1.6, 0.5, 2.8), 1.4, 7, 0.8); shake(0.3); SFX.boom(); } },
+          fn: P => { phantomSeal(pl.x, pl.z); for (let k = 0; k < 4; k++) { const a = k / 4 * TAU, cx = pl.x + Math.sin(a) * 1.8, cz = pl.z + Math.cos(a) * 1.8; schedule(k * 0.08, () => mistPoof(cx, cz, true)); spawnAlly('clone', cx, cz, 8, P * 0.9); } buff('eva', 8, 0.3); buff('spd', 8, 0.2); phantomAura(8); shake(0.3); SFX.boom(); } },
       ] },
   ],
   cleric: [
@@ -7343,13 +7671,13 @@ const PATHS = {
       basicMag: true,
       skills: [
         { name: 'ลำแสงชำระล้าง', desc: 'ยิงลำแสงทองทะลุแนวยาว และฟื้นเลือดตัวเอง 12%', mp: 24, cd: 6, icon: 'light', mag: true,
-          fn: P => { const a = aimAngleNow(), c = hdr(2.8, 2.4, 1.0), ex = pl.x + Math.sin(a) * 11, ez = pl.z + Math.cos(a) * 11; boltLine(pl.x, pl.z, ex, ez, c, 0.35, 0.9, 0.35, false); for (let k = 1; k <= 5; k++) pillarFx(pl.x + Math.sin(a) * k * 2, pl.z + Math.cos(a) * k * 2, c, 0.5, 3, 0.4); lineHit(pl.x, pl.z, a, 11, 1, P * 2.3, { knock: 3 }); healSelf(0.12); SFX.bolt(); } },
+          fn: P => { const a = aimAngleNow(), c = hdr(2.8, 2.4, 1.0), ex = pl.x + Math.sin(a) * 11, ez = pl.z + Math.cos(a) * 11; dawnLance(pl.x, pl.z, a, 11); lineHit(pl.x, pl.z, a, 11, 1, P * 2.3, { knock: 3 }); healSelf(0.12); healMotes(16); SFX.bolt(); } },
         { name: 'วงเวทอวยพร', desc: 'กางวงเวท 6 วิ ยืนในวงจะฟื้นเลือดต่อเนื่อง และ ATK +25%', mp: 36, cd: 16, icon: 'heal', mag: true, ai: 'heal',
-          fn: P => { const x = pl.x, z = pl.z, c = hdr(2.6, 2.2, 1.0); runeDisc(x, z, 4.2, 6, c); ringFx(x, z, c, 0.3, 4.2, 0.6); SFX.heal(); for (let k = 1; k <= 12; k++) schedule(k * 0.5, () => { if (Math.hypot(pl.x - x, pl.z - z) < 4.2 && !pl.dead) { pl.hp = Math.min(S.maxHp, pl.hp + S.maxHp * 0.025); buff('atk', 0.7, 0.25); burst(pl.x, 0.3, pl.z, hdr(0.8, 2.6, 1.4), 3, 1.5, 0.8, -1.5); } if (k % 2 === 0) aoe(x, z, 4.2, P * 0.35, {}); }); } },
+          fn: P => { const x = pl.x, z = pl.z, c = hdr(2.6, 2.2, 1.0); sanctuary(x, z, 4.2, 6); SFX.heal(); for (let k = 1; k <= 12; k++) schedule(k * 0.5, () => { if (Math.hypot(pl.x - x, pl.z - z) < 4.2 && !pl.dead) { pl.hp = Math.min(S.maxHp, pl.hp + S.maxHp * 0.025); buff('atk', 0.7, 0.25); healMotes(4); } if (k % 2 === 0) aoe(x, z, 4.2, P * 0.35, {}); }); } },
         { name: 'ดวงแสงนำวิถี', desc: 'ปล่อยดวงแสง 6 ลูกพุ่งไล่ศัตรู', mp: 26, cd: 7, icon: 'pillar', mag: true,
-          fn: P => { const a = aimAngleNow(), c = hdr(2.8, 2.6, 1.4); for (let i = 0; i < 6; i++) spawnProj('bolt', a + (i - 2.5) * 0.35, P * 1.4, { sk: true, homing: 7, life: 1.6, col: c, scale: 1.3 }); SFX.bolt(); } },
+          fn: P => { const a = aimAngleNow(), c = hdr(2.8, 2.6, 1.4); guidingCast(pl.x, pl.z, a); for (let i = 0; i < 6; i++) spawnProj('bolt', a + (i - 2.5) * 0.35, P * 1.4, { sk: true, homing: 7, life: 1.6, col: c, scale: 1.3, saint: true }); SFX.bolt(); } },
         { name: 'เทพบัญชาฟื้นคืน', desc: 'อันติเมท: ฟื้นเลือดเต็ม อมตะ 2 วิ ฟื้นเลือดต่อเนื่อง 10 วิ และระเบิดแสงรอบตัว', mp: 70, cd: 60, icon: 'heal', mag: true, ult: true, ai: 'heal',
-          fn: P => { pl.hp = S.maxHp; floatText(pl.x, 2.1, pl.z, 'ฟื้นคืน!', 'heal'); buff('immune', 2, 1); buff('regen', 10, 0.04); const c = hdr(2.8, 2.6, 1.2); aoe(pl.x, pl.z, 6, P * 4, { knock: 10, stun: 1 }); pillarFx(pl.x, pl.z, c, 2.2, 14, 1.2); ringFx(pl.x, pl.z, c, 0.5, 7, 0.8); burst(pl.x, 1, pl.z, c, 80, 8, 1.2, -1); shake(0.5); SFX.heal(); SFX.boom(); } },
+          fn: P => { pl.hp = S.maxHp; floatText(pl.x, 2.1, pl.z, 'ฟื้นคืน!', 'heal'); buff('immune', 2, 1); buff('regen', 10, 0.04); aoe(pl.x, pl.z, 6, P * 4, { knock: 10, stun: 1 }); seraphDescent(pl.x, pl.z); graceAura(10); shake(0.5); SFX.heal(); SFX.boom(); } },
       ] },
     { th: 'ผู้พิพากษาเทพ', en: 'Inquisitor', tag: 'ดาเมจ · ประชิด', stats: ['str', 'vit', 'int'],
       blurb: 'นักบวชสายบู๊ ใช้คทาและค้อนศักดิ์สิทธิ์ทุบศัตรู เผาฝูงมอนรอบตัวด้วยไฟศักดิ์สิทธิ์',
@@ -11244,10 +11572,10 @@ function pvpHurt(r, raw) {
 const ghosts = [];
 function ghostProj(kind, cls, x, z, ang, pa = 0) {
   const def = PROJ[kind]; if (!def || !CLASSES[cls]) return;
-  const star = cls === 'mage' && pa === 1 && kind === 'orb', leaf = cls === 'hunter' && pa === 1 && kind === 'arrow', jade = cls === 'hunter' && pa !== 1 && kind === 'arrow';
-  const basic = !star && !leaf && !jade && kind !== 'dagger' && BASIC_FX[cls], m = jade ? makeJadeArrow() : leaf ? makeLeafArrow() : star ? makeCrystalStar(STAR_BASIC.pair, STAR_BASIC.size, true) : basic ? makeProjCol(kind, BASIC_FX[cls]) : makeProj(kind, cls);
+  const star = cls === 'mage' && pa === 1 && kind === 'orb', leaf = cls === 'hunter' && pa === 1 && kind === 'arrow', jade = cls === 'hunter' && pa !== 1 && kind === 'arrow', saint = cls === 'cleric' && pa === 0 && kind === 'bolt';
+  const basic = !star && !leaf && !jade && !saint && kind !== 'dagger' && BASIC_FX[cls], m = saint ? makeSaintOrb() : jade ? makeJadeArrow() : leaf ? makeLeafArrow() : star ? makeCrystalStar(STAR_BASIC.pair, STAR_BASIC.size, true) : basic ? makeProjCol(kind, BASIC_FX[cls]) : makeProj(kind, cls);
   if (basic) addBasicHalo(m, kind, cls); m.position.set(x, 0.8, z); m.rotation.y = ang; scene.add(m);
-  ghosts.push({ m, star, leaf, jade, dx: Math.sin(ang), dz: Math.cos(ang), speed: def.speed, life: def.life });
+  ghosts.push({ m, star, leaf, jade, saint, dx: Math.sin(ang), dz: Math.cos(ang), speed: def.speed, life: def.life });
 }
 function updateGhosts(dt) {
   for (let i = ghosts.length - 1; i >= 0; i--) {
@@ -11256,6 +11584,7 @@ function updateGhosts(dt) {
     if (g.star) starTick(g.m, dt, false);
     if (g.leaf) leafTick(g.m, g.life);
     if (g.jade) jadeTick(g.m, g.life);
+    if (g.saint) saintTick(g.m, g.life);
     if (g.life <= 0) { scene.remove(g.m); ghosts.splice(i, 1); }
   }
 }
