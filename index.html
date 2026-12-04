@@ -4416,6 +4416,93 @@ function doomSigil(x, z, R, dur) {
 }
 const isInquisitor = () => pl.cls === 'cleric' && pl.path === 1;
 
+
+/* ---------- Berserker looks (อัศวินคลั่ง): blood-red slashes trailing embers and black smoke, molten cracks,
+   a roaring shockwave, a blood tornado and a demon sigil with a crater of fire ---------- */
+const BLOOD = hdr(2.4, 0.22, 0.14), EMBER = hdr(2.6, 0.85, 0.2), BLOOD_DK = hdr(0.9, 0.05, 0.05);
+const SMOKE = makePool(240, 1.2, glowTex);
+SMOKE.pts.material.blending = THREE.NormalBlending; SMOKE.pts.material.opacity = 0.55;
+{ const _u = updateStarFx; updateStarFx = function (dt) { _u(dt); poolTick(SMOKE, dt, 0); }; }
+const rageSmoke = (x, y, z, n = 1, spd = 0.6, life = 1.2, spread = 0.3) => poolAdd(SMOKE, x, y, z, [hdr(0.18, 0.04, 0.04), hdr(0.1, 0.06, 0.06), hdr(0.25, 0.08, 0.05)][(Math.random() * 3) | 0], n, spd, life, -0.9, spread);
+const bloodFlame = (x, y, z, n = 1, spd = 0.7, life = 0.8, spread = 0.2) => poolAdd(FLAME, x, y, z, Math.random() < 0.55 ? hdr(2.6, 0.35, 0.12) : EMBER, n, spd, life, -2.4, spread);
+const embers = (x, y, z, n = 1, spd = 2, life = 0.7, spread = 0.2) => poolAdd(SPK, x, y, z, Math.random() < 0.5 ? EMBER : hdr(2.8, 1.6, 0.5), n, spd, life, 1.2, spread);
+const isBerserk = () => pl.cls === 'knight' && pl.path === 0;
+function redCracks(x, z, R, dur = 1.6) {
+  const m = new THREE.Mesh(discGeo, new THREE.MeshBasicMaterial({ map: crackTex, color: hdr(2.6, 0.5, 0.15), transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
+  m.rotation.x = -Math.PI / 2; m.rotation.z = Math.random() * TAU; m.position.set(x, 0.06, z);
+  addEffect(m, dur, k => { m.scale.setScalar(R * Math.min(1, k * 10)); m.material.opacity = k > 0.4 ? (1 - k) / 0.6 : 1; });
+}
+// basic swing: a dark-red crescent over the white one, embers thrown off along the arc
+function bloodSlash(x, z, ang, r, arc) {
+  sweepFx(x, z, ang, r * 1.18, arc * 1.15, BLOOD, { tilt: -0.1, dur: 0.3, inner: 0.55, y: 0.8 });
+  sweepFx(x, z, ang, r * 0.95, arc, BLOOD_DK, { tilt: 0.2, dur: 0.22, inner: 0.25, y: 0.6 });
+  for (let i = 0; i < 6; i++) { const a = ang + rnd(-arc / 2, arc / 2), d = r * rnd(0.6, 1.1); embers(x + Math.sin(a) * d, 0.8, z + Math.cos(a) * d, 2, 2.4, 0.5); }
+  rageSmoke(x + Math.sin(ang) * r * 0.7, 0.6, z + Math.cos(ang) * r * 0.7, 2, 0.6, 0.8, 0.5);
+}
+function bloodImpact(x, z) {
+  ringFx(x, z, BLOOD, 0.2, 1.6, 0.3); redCracks(x, z, 1.3, 0.7);
+  embers(x, 0.8, z, 10, 3, 0.5); bloodFlame(x, 0.3, z, 4, 1, 0.5, 0.3); rageSmoke(x, 0.6, z, 2, 0.8, 0.9, 0.3);
+}
+// a raging aura: a turning blood sigil underfoot, red flames licking up the body, smoke and embers
+function rageAura(dur, R = 1.7, big = false) {
+  const g = new THREE.Group();
+  const sig = new THREE.Mesh(discGeo, new THREE.MeshBasicMaterial({ map: runeCircleTex, color: BLOOD, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  sig.rotation.x = -Math.PI / 2; sig.position.y = 0.05; sig.scale.setScalar(R); g.add(sig);
+  const glow = new THREE.Sprite(glowSpriteMat(0xff3020, glowTex, 0.5)); glow.position.y = 1; glow.scale.setScalar(big ? 3.6 : 2.6); g.add(glow);
+  addEffect(g, dur, (k, ef) => {
+    g.position.set(pl.x, 0, pl.z); sig.rotation.z -= 0.02;
+    const f = k > 0.92 ? (1 - k) / 0.08 : Math.min(1, k * 15), pulse = 0.75 + 0.25 * Math.sin(ef.t * 9);
+    sig.material.opacity = 0.85 * f * pulse; glow.material.opacity = 0.5 * f * pulse;
+    for (let i = 0; i < (big ? 3 : 2); i++) { const a = Math.random() * TAU, r = rnd(0.25, 0.5); bloodFlame(pl.x + Math.cos(a) * r, rnd(0.1, 1.2), pl.z + Math.sin(a) * r, f, 0.4, 0.6, 0.05); }
+    if (Math.random() < 0.35 * f) rageSmoke(pl.x, 1.4, pl.z, 1, 0.4, 1.0, 0.4);
+    if (Math.random() < 0.5 * f) embers(pl.x + rnd(-R, R) * 0.6, 0.2, pl.z + rnd(-R, R) * 0.6, 1, 0.8, 0.8);
+  });
+}
+// the roar: dark-red shockwaves, the ground cracking under the knight
+function roarFx(x, z) {
+  [0, 0.12, 0.24].forEach((d, i) => schedule(d, () => { ringFx(pl.x, pl.z, i === 1 ? BLOOD_DK : BLOOD, 0.4, 4.5 + i, 0.5); }));
+  redCracks(x, z, 3.2, 1.4);
+  const wave = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1.4, 28, 1, true), new THREE.MeshBasicMaterial({ map: beamTex, color: BLOOD, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  wave.userData.ownGeo = true; wave.position.set(x, 0.7, z);
+  addEffect(wave, 0.5, k => { wave.scale.set(0.5 + k * 4.5, 1 - k * 0.5, 0.5 + k * 4.5); wave.material.opacity = 0.6 * (1 - k); });
+  embers(x, 0.8, z, 30, 5, 0.8); rageSmoke(x, 0.5, z, 10, 2.5, 1.2, 1); bloodFlame(x, 0.3, z, 12, 2, 0.6, 0.8);
+}
+// blood tornado: a spinning funnel of red wind around the knight while he whirls
+const funnelTex = starCanvasTex(256, (x, S) => {
+  for (let i = 0; i < 9; i++) { const y0 = Math.random() * S; x.strokeStyle = `rgba(255,255,255,${0.4 + Math.random() * 0.6})`; x.lineWidth = 3 + Math.random() * 6; x.beginPath(); x.moveTo(0, y0); x.bezierCurveTo(S * 0.3, y0 - 40, S * 0.7, y0 + 40, S, y0); x.stroke(); }
+});
+funnelTex.wrapS = funnelTex.wrapT = THREE.RepeatWrapping;
+function bloodTornado(dur) {
+  const geo = new THREE.CylinderGeometry(3.2, 1.2, 2.6, 28, 1, true), mats = [BLOOD, BLOOD_DK].map(c => new THREE.MeshBasicMaterial({ map: funnelTex, color: c, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  const a = new THREE.Mesh(geo, mats[0]), b = new THREE.Mesh(geo, mats[1]); b.scale.set(0.8, 0.9, 0.8);
+  const g = new THREE.Group(); g.add(a, b); a.userData.ownGeo = true;
+  addEffect(g, dur, (k, ef) => {
+    g.position.set(pl.x, 1.3, pl.z); a.rotation.y -= 0.35; b.rotation.y -= 0.5;
+    const f = Math.min(1, k * 8) * (k > 0.85 ? (1 - k) / 0.15 : 1); mats[0].opacity = 0.75 * f; mats[1].opacity = 0.6 * f;
+    for (let i = 0; i < 3; i++) { const an = Math.random() * TAU; embers(pl.x + Math.cos(an) * 3, rnd(0.3, 2.4), pl.z + Math.sin(an) * 3, f, 3, 0.4); }
+    if (Math.random() < 0.5) rageSmoke(pl.x + rnd(-2.5, 2.5), 0.4, pl.z + rnd(-2.5, 2.5), 1, 1.5, 0.8, 0.3);
+  });
+}
+// the war-demon leap: a red trail into the air, then a crater of fire and a demon sigil
+function demonCrater(x, z, R) {
+  runeCircle(x, z, R, BLOOD, 2.2); runeCircle(x, z, R * 0.6, EMBER, 1.8);
+  redCracks(x, z, R + 1, 2.2); rockChips(x, z, 16, 7);
+  skyBeam(x, z, 1.6, hdr(2.0, 0.3, 0.15), 1.2);
+  [0, 0.1, 0.2].forEach((d, i) => schedule(d, () => ringFx(x, z, i === 1 ? EMBER : BLOOD, 0.5, R + 1.5 + i, 0.7)));
+  for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, r = R * rnd(0.5, 1); bloodFlame(x + Math.cos(a) * r, 0.2, z + Math.sin(a) * r, 5, 1.2, 1.0, 0.2); }
+  embers(x, 0.8, z, 50, 7, 1.0, 0.6); rageSmoke(x, 0.6, z, 22, 3.5, 1.6, 1.5);
+  burst(x, 0.3, z, hdr(0.5, 0.42, 0.34), 24, 6, 0.9, 4);
+}
+function leapTrail(dur = 0.45) {
+  const R = [new WindRibbon(hdr(2.2, 0.3, 0.15), 20, 0.2), new WindRibbon(hdr(2.4, 0.9, 0.2), 20, 0.1)], up = new V3(0, 1, 0);
+  addEffect(null, dur + 0.4, (k, ef) => {
+    const on = ef.t < dur;
+    R.forEach((r, i) => { if (on) r.push(new V3(pl.x, 0.6 + i * 0.6 + Math.sin(ef.t / dur * Math.PI) * 2.5, pl.z), up); else r.fade(1 / 60); });
+    if (on) { embers(pl.x, 1, pl.z, 2, 1, 0.5); rageSmoke(pl.x, 1, pl.z, 1, 0.3, 0.8, 0.2); }
+    if (k >= 0.999) R.forEach(r => r.dispose());
+  });
+}
+
 const crystIceGeo = new THREE.OctahedronGeometry(1, 0);
 function crystalSeal(e, dur) {
   const g = new THREE.Group();
@@ -6264,13 +6351,14 @@ function basicAttack() {
   else {
     const m = C.melee;
     classSlashFx(pl.cls, pl.x, pl.z, ang, m.r, m.arc);
+    if (isBerserk()) bloodSlash(pl.x, pl.z, ang, m.r, m.arc);
     netAttack({ k: 4, x: pl.x, z: pl.z, a: ang, r: m.r, w: m.arc, d: S.atk });
     let hit = false;
     for (const e of [...enemies]) {
       const dx = e.x - pl.x, dz = e.z - pl.z, d = Math.hypot(dx, dz) || 0.001;
       if (d > m.r + e.r) continue;
       if (Math.abs(angDiff(Math.atan2(dx, dz), ang)) > m.arc / 2 && d > e.r + 0.5) continue;
-      if (rollHit(e)) { damageEnemy(e, S.atk, false, 0, 0); if (!hit || pl.cls !== 'knight') basicImpact(pl.cls, 'melee', e.x, e.z); hit = true; }
+      if (rollHit(e)) { damageEnemy(e, S.atk, false, 0, 0); if (!hit || pl.cls !== 'knight') { basicImpact(pl.cls, 'melee', e.x, e.z); if (isBerserk()) bloodImpact(e.x, e.z); } hit = true; }
     }
     SFX.slash(); if (hit && pl.cls !== 'knight') shake(0.06);
   }
@@ -6778,17 +6866,17 @@ const PATHS = {
       skills: [
         { name: 'คลื่นดาบเพลิง', desc: 'ฟาดดาบปล่อยคลื่นไฟไปด้านหน้า เผาศัตรูต่อเนื่อง 3 วิ', mp: 20, cd: 6, icon: 'smash',
           fn: P => {
-            const a = aimAngleNow(), c = hdr(2.8, 0.9, 0.2), hit = new Set(), ox = pl.x, oz = pl.z; slashFx(pl.x, pl.z, a, 2.8, 2.4, c); SFX.slash(); shake(0.15);
-            for (let k = 1; k <= 6; k++) schedule(k * 0.06, () => { const px = ox + Math.sin(a) * k * 1.3, pz = oz + Math.cos(a) * k * 1.3; pillarFx(px, pz, c, 0.6 + k * 0.08, 2.6, 0.45); burst(px, 0.4, pz, c, 8, 3, 0.6, -1); aoe(px, pz, 1.5 + k * 0.1, P * 2.2, { knock: 5, skip: hit, dot: [P * 0.25, 3] }); });
+            const a = aimAngleNow(), c = hdr(2.8, 0.9, 0.2), hit = new Set(), ox = pl.x, oz = pl.z; slashFx(pl.x, pl.z, a, 2.8, 2.4, c); bloodSlash(pl.x, pl.z, a, 3.2, 2.6); SFX.slash(); shake(0.15);
+            for (let k = 1; k <= 6; k++) schedule(k * 0.06, () => { const px = ox + Math.sin(a) * k * 1.3, pz = oz + Math.cos(a) * k * 1.3; sweepFx(px, pz, a, 1.6 + k * 0.15, 2.2, k % 2 ? BLOOD : EMBER, { tilt: 0, dur: 0.3, inner: 0.6, y: 0.5 }); redCracks(px, pz, 1.4 + k * 0.1, 1.2); bloodFlame(px, 0.2, pz, 10, 1.2, 0.9, 0.7); embers(px, 0.5, pz, 6, 2.5, 0.6); rageSmoke(px, 0.4, pz, 2, 0.8, 1, 0.5); aoe(px, pz, 1.5 + k * 0.1, P * 2.2, { knock: 5, skip: hit, dot: [P * 0.25, 3] }); });
           } },
         { name: 'คำรามคลั่ง', desc: 'แลกเลือด 8% เพิ่ม ATK +50% นาน 6 วิ', mp: 25, cd: 15, icon: 'whirl', ai: 'buff',
-          fn: () => { pl.hp = Math.max(1, pl.hp - S.maxHp * 0.08); buff('atk', 6, 0.5); const c = hdr(2.8, 0.4, 0.3); ringFx(pl.x, pl.z, c, 0.4, 4, 0.5); pillarFx(pl.x, pl.z, c, 1, 4, 0.6); burst(pl.x, 1, pl.z, c, 30, 5); floatText(pl.x, 2.3, pl.z, 'คลั่ง!', 'crit'); shake(0.3); SFX.boom(); } },
+          fn: () => { pl.hp = Math.max(1, pl.hp - S.maxHp * 0.08); buff('atk', 6, 0.5); roarFx(pl.x, pl.z); rageAura(6, 1.7); floatText(pl.x, 2.3, pl.z, 'คลั่ง!', 'crit'); shake(0.3); SFX.boom(); } },
         { name: 'หมุนดาบโลหิต', desc: 'หมุนตัวฟันรอบทิศ 6 ครั้ง', mp: 28, cd: 9, icon: 'whirl',
-          fn: P => { pl.spin = 1.45; const c = hdr(2.8, 0.3, 0.3); SFX.skill(); for (let k = 0; k < 6; k++) schedule(k * 0.24, () => { aoe(pl.x, pl.z, 3.2, P * 0.9, { knock: 3 }); ringFx(pl.x, pl.z, c, 0.5, 3.4, 0.3); SFX.slash(); }); } },
+          fn: P => { pl.spin = 1.45; const c = hdr(2.8, 0.3, 0.3); SFX.skill(); bloodTornado(1.5); for (let k = 0; k < 6; k++) schedule(k * 0.24, () => { aoe(pl.x, pl.z, 3.2, P * 0.9, { knock: 3 }); ringFx(pl.x, pl.z, c, 0.5, 3.4, 0.3); sweepFx(pl.x, pl.z, k * 1.9, 3.2, Math.PI * 1.6, k % 2 ? BLOOD : BLOOD_DK, { tilt: 0.15 * (k % 2 ? 1 : -1), dur: 0.26, inner: 0.5, y: 0.7 }); embers(pl.x, 0.8, pl.z, 8, 4, 0.5, 1.5); SFX.slash(); }); } },
         { name: 'ปีศาจสงคราม', desc: 'อันติเมท: กระโดดทุบพื้นจนศัตรูมึนงง แล้วคลั่ง 15 วิ (STR AGI VIT +50%)', mp: 55, cd: 50, icon: 'smash', ult: true,
           fn: P => {
-            const t = aimPoint(10), c = hdr(2.8, 0.6, 0.2); pl.invuln = Math.max(pl.invuln, 1); telegraph(t.x, t.z, 5, 0.4, c); burst(pl.x, 0.6, pl.z, c, 24, 5); SFX.dash();
-            schedule(0.4, () => { pl.x = t.x; pl.z = t.z; collide(pl, 0.42); aoe(pl.x, pl.z, 5, P * 6, { knock: 12, stun: 1.2 }); ringFx(pl.x, pl.z, c, 0.5, 6, 0.7); pillarFx(pl.x, pl.z, c, 2, 8, 0.8); burst(pl.x, 0.5, pl.z, c, 70, 9, 1); shake(0.8); SFX.boom(); buff('stat', 15, 0.5); recalc(); floatText(pl.x, 2.4, pl.z, 'STR AGI VIT +50%', 'crit'); });
+            const t = aimPoint(10), c = hdr(2.8, 0.6, 0.2); pl.invuln = Math.max(pl.invuln, 1); telegraph(t.x, t.z, 5, 0.4, c); runeCircle(t.x, t.z, 5.2, BLOOD, 0.6); leapTrail(0.4); embers(pl.x, 0.6, pl.z, 16, 3, 0.6); rageSmoke(pl.x, 0.4, pl.z, 8, 2, 1, 0.6); SFX.dash();
+            schedule(0.4, () => { pl.x = t.x; pl.z = t.z; collide(pl, 0.42); aoe(pl.x, pl.z, 5, P * 6, { knock: 12, stun: 1.2 }); demonCrater(pl.x, pl.z, 5); shake(0.8); SFX.boom(); rageAura(15, 2.2, true); buff('stat', 15, 0.5); recalc(); floatText(pl.x, 2.4, pl.z, 'STR AGI VIT +50%', 'crit'); });
           } },
       ] },
     { th: 'องครักษ์ศักดิ์สิทธิ์', en: 'Paladin', tag: 'แทงก์ · เอาตัวรอด', stats: ['vit', 'str', 'dex'],
