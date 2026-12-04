@@ -3512,6 +3512,332 @@ function updateParticles(dt) {
     pcol[j] = pbase[j] * k; pcol[j + 1] = pbase[j + 1] * k; pcol[j + 2] = pbase[j + 2] * k;
   }
   pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
+  updateStarFx(dt);
+}
+
+/* ---------- crystal-star look for the Chronomancer (จอมเวทเหมันต์-กาลเวลา) ----------
+   Faceted pink/cyan crystal stars that always face the camera, a comet streak and a dense glitter trail behind
+   each one, pink aim rings, a star-filled swirl for the black hole, a crystal clock for haste and a snowstorm
+   for the time stop. */
+const STAR_PAL = [hdr(2.6, 2.6, 2.6), hdr(1.1, 2.5, 2.8), hdr(0.4, 2.2, 2.8), hdr(2.8, 1.0, 2.3), hdr(2.8, 0.45, 2.0), hdr(2.8, 2.3, 0.8), hdr(1.7, 1.0, 2.8)];
+const STAR_CY = [0x8ff6ff, 0x2fa9d8], STAR_PK = [0xff6ee0, 0xb02fc8];
+const STAR_PINK_RING = hdr(2.8, 0.6, 2.2), STAR_ICE = hdr(1.4, 2.6, 2.8);
+const starPal = () => STAR_PAL[(Math.random() * STAR_PAL.length) | 0];
+function starCanvasTex(size, draw) {
+  const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const starTex = starCanvasTex(64, (x, S) => {
+  const gr = x.createRadialGradient(32, 32, 0, 32, 32, 30); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gr; x.beginPath(); x.arc(32, 32, 30, 0, 7); x.fill();
+  x.fillStyle = '#fff'; x.beginPath();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, q = i % 2 ? 3.5 : 31; x.lineTo(32 + Math.cos(a) * q, 32 + Math.sin(a) * q); }
+  x.closePath(); x.fill();
+});
+const glowTex = starCanvasTex(64, x => { const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); });
+// comet tail: bright at the star (top of the texture), fading and narrowing toward the end
+const streakTex = starCanvasTex(128, (x, S) => {
+  for (let y = 0; y < S; y++) {
+    const f = y / S, w = Math.min(0.48, (1 - f) * 0.45 + 0.04), a = Math.pow(1 - f, 1.6);
+    const gr = x.createLinearGradient(0, 0, S, 0); gr.addColorStop(0.5 - w, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, `rgba(255,255,255,${a})`); gr.addColorStop(0.5 + w, 'rgba(255,255,255,0)');
+    x.fillStyle = gr; x.fillRect(0, y, S, 1);
+  }
+});
+// six-armed snowflake with side branches
+const snowTex = starCanvasTex(128, (x, S) => {
+  const c = S / 2; x.strokeStyle = '#fff'; x.lineCap = 'round'; x.shadowColor = '#bff'; x.shadowBlur = 6;
+  for (let i = 0; i < 6; i++) {
+    x.save(); x.translate(c, c); x.rotate(i * Math.PI / 3);
+    x.lineWidth = 6; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -56); x.stroke();
+    x.lineWidth = 4; [[-18, 12], [-32, 14], [-44, 10]].forEach(([y, L]) => { x.beginPath(); x.moveTo(0, y); x.lineTo(-L, y - L); x.moveTo(0, y); x.lineTo(L, y - L); x.stroke(); });
+    x.restore();
+  }
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(c, c, 8, 0, 7); x.fill();
+});
+// purple/pink swirl with dark gaps, star specks along the arms
+const swirlTex = starCanvasTex(512, (x, S) => {
+  const c = S / 2;
+  const bg = x.createRadialGradient(c, c, 0, c, c, c); bg.addColorStop(0, 'rgba(10,0,25,1)'); bg.addColorStop(0.25, 'rgba(40,6,80,.85)'); bg.addColorStop(0.7, 'rgba(90,30,170,.35)'); bg.addColorStop(1, 'rgba(90,30,170,0)');
+  x.fillStyle = bg; x.fillRect(0, 0, S, S);
+  for (let arm = 0; arm < 5; arm++) {
+    for (let k = 0; k < 3; k++) {
+      x.beginPath();
+      for (let i = 0; i <= 120; i++) { const f = i / 120, a = arm * Math.PI * 2 / 5 + f * 5.2 + k * 0.12, r = c * (0.08 + f * 0.9); x.lineTo(c + Math.cos(a) * r, c + Math.sin(a) * r); }
+      x.strokeStyle = k === 1 ? 'rgba(255,150,240,.9)' : 'rgba(170,90,255,.7)'; x.lineWidth = k === 1 ? 7 : 14; x.lineCap = 'round'; x.stroke();
+    }
+  }
+  for (let i = 0; i < 180; i++) {
+    const f = Math.random(), arm = (Math.random() * 5) | 0, a = arm * Math.PI * 2 / 5 + f * 5.2 + (Math.random() - 0.5) * 0.4, r = c * (0.1 + f * 0.88);
+    x.fillStyle = ['#ffffff', '#ffb3f5', '#a8f6ff', '#ffe58a'][i % 4]; x.globalAlpha = 0.5 + Math.random() * 0.5;
+    x.beginPath(); x.arc(c + Math.cos(a) * r, c + Math.sin(a) * r, 1 + Math.random() * 2.5, 0, 7); x.fill();
+  }
+  x.globalAlpha = 1;
+});
+// a crystal clock face for haste
+const clockTex = starCanvasTex(512, (x, S) => {
+  const c = S / 2; x.strokeStyle = '#e8fdff'; x.fillStyle = '#e8fdff'; x.shadowColor = '#5ff2ff'; x.shadowBlur = 10;
+  x.lineWidth = 6; x.beginPath(); x.arc(c, c, c - 10, 0, 7); x.stroke();
+  x.lineWidth = 2; x.beginPath(); x.arc(c, c, c - 40, 0, 7); x.stroke(); x.beginPath(); x.arc(c, c, c * 0.42, 0, 7); x.stroke();
+  for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2, L = i % 5 ? 10 : 24; x.lineWidth = i % 5 ? 2 : 5; x.beginPath(); x.moveTo(c + Math.cos(a) * (c - 14), c + Math.sin(a) * (c - 14)); x.lineTo(c + Math.cos(a) * (c - 14 - L), c + Math.sin(a) * (c - 14 - L)); x.stroke(); }
+  x.font = 'bold 34px serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((n, i) => { const a = i / 12 * Math.PI * 2 - Math.PI / 2; x.fillText(n, c + Math.cos(a) * (c - 70), c + Math.sin(a) * (c - 70)); });
+});
+// a giant frost sigil for the time stop
+const frostSigilTex = starCanvasTex(512, (x, S) => {
+  const c = S / 2; x.strokeStyle = '#dffcff'; x.shadowColor = '#5ff2ff'; x.shadowBlur = 12; x.lineCap = 'round';
+  x.lineWidth = 5; x.beginPath(); x.arc(c, c, c - 8, 0, 7); x.stroke(); x.lineWidth = 2; x.beginPath(); x.arc(c, c, c - 26, 0, 7); x.stroke();
+  for (let i = 0; i < 6; i++) {
+    x.save(); x.translate(c, c); x.rotate(i * Math.PI / 3);
+    x.lineWidth = 7; x.beginPath(); x.moveTo(0, -20); x.lineTo(0, -(c - 30)); x.stroke();
+    x.lineWidth = 4; [[-70, 34], [-120, 44], [-170, 34]].forEach(([y, L]) => { x.beginPath(); x.moveTo(0, y); x.lineTo(-L, y - L); x.moveTo(0, y); x.lineTo(L, y - L); x.stroke(); });
+    x.restore();
+  }
+  x.lineWidth = 3; x.beginPath(); for (let i = 0; i <= 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6; x.lineTo(c + Math.cos(a) * c * 0.38, c + Math.sin(a) * c * 0.38); } x.stroke();
+});
+
+/* particle pools: small glitter, big glints and snow, each a single Points draw */
+function makePool(max, size, tex) {
+  const P = { max, pos: new Float32Array(max * 3).fill(-999), col: new Float32Array(max * 3), vel: new Float32Array(max * 3), life: new Float32Array(max), maxl: new Float32Array(max), base: new Float32Array(max * 3), grav: new Float32Array(max), ph: new Float32Array(max), i: 0 };
+  P.geo = new THREE.BufferGeometry();
+  P.geo.setAttribute('position', new THREE.BufferAttribute(P.pos, 3)); P.geo.setAttribute('color', new THREE.BufferAttribute(P.col, 3));
+  P.pts = new THREE.Points(P.geo, new THREE.PointsMaterial({ size, map: tex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  P.pts.frustumCulled = false; scene.add(P.pts);
+  return P;
+}
+const SPK = makePool(900, 0.3, starTex), GLINT = makePool(220, 0.85, starTex), SNOW = makePool(500, 0.5, snowTex);
+let sT = 0;
+function poolAdd(P, x, y, z, c, n, spd, life, grav, spread = 0.12) {
+  if (GFX.fx < 1) { n = n * GFX.fx; }
+  n = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0);
+  for (let k = 0; k < n; k++) {
+    const i = P.i, cc = c || starPal(); P.i = (P.i + 1) % P.max;
+    P.pos[i * 3] = x + rnd(-spread, spread); P.pos[i * 3 + 1] = y + rnd(-spread, spread); P.pos[i * 3 + 2] = z + rnd(-spread, spread);
+    const th = Math.random() * TAU, s = spd * (0.3 + Math.random() * 0.7);
+    P.vel[i * 3] = Math.cos(th) * s; P.vel[i * 3 + 1] = rnd(0.1, 1) * s; P.vel[i * 3 + 2] = Math.sin(th) * s;
+    P.life[i] = P.maxl[i] = life * (0.6 + Math.random() * 0.7); P.ph[i] = Math.random() * TAU;
+    P.base[i * 3] = cc.r; P.base[i * 3 + 1] = cc.g; P.base[i * 3 + 2] = cc.b; P.grav[i] = grav;
+  }
+}
+const sparkle = (x, y, z, col = null, n = 1, spd = 0.8, life = 0.8, grav = -0.6, spread = 0.12) => poolAdd(SPK, x, y, z, col, n, spd, life, grav, spread);
+const glint = (x, y, z, col = null, n = 1, spd = 0.5, life = 0.6, grav = -0.3, spread = 0.2) => poolAdd(GLINT, x, y, z, col, n, spd, life, grav, spread);
+const snowfx = (x, y, z, n = 1, spd = 0.6, life = 1.6, grav = 0.8, spread = 0.3) => poolAdd(SNOW, x, y, z, Math.random() < 0.5 ? STAR_ICE : STAR_PAL[0], n, spd, life, grav, spread);
+function poolTick(P, dt, twk) {
+  const damp = Math.pow(0.35, dt);
+  for (let i = 0; i < P.max; i++) {
+    if (P.life[i] <= 0) continue;
+    P.life[i] -= dt; const j = i * 3;
+    if (P.life[i] <= 0) { P.pos[j + 1] = -999; P.col[j] = P.col[j + 1] = P.col[j + 2] = 0; continue; }
+    P.vel[j + 1] -= P.grav[i] * dt; P.vel[j] *= damp; P.vel[j + 2] *= damp;
+    P.pos[j] += P.vel[j] * dt; P.pos[j + 1] += P.vel[j + 1] * dt; P.pos[j + 2] += P.vel[j + 2] * dt;
+    if (P.pos[j + 1] < 0.03) { P.pos[j + 1] = 0.03; P.vel[j + 1] = 0; }
+    const k = P.life[i] / P.maxl[i], tw = twk ? k * (0.35 + 0.65 * Math.abs(Math.sin(sT * twk + P.ph[i]))) : Math.min(1, k * 2.5);
+    P.col[j] = P.base[j] * tw; P.col[j + 1] = P.base[j + 1] * tw; P.col[j + 2] = P.base[j + 2] * tw;
+  }
+  P.geo.attributes.position.needsUpdate = true; P.geo.attributes.color.needsUpdate = true;
+}
+function updateStarFx(dt) { sT += dt; poolTick(SPK, dt, 16); poolTick(GLINT, dt, 9); poolTick(SNOW, dt, 0); }
+
+/* the crystal star itself */
+const crystalGeo = (() => {
+  const sh = new THREE.Shape();
+  for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + Math.PI / 2, q = i % 2 ? 0.42 : 1; i ? sh.lineTo(Math.cos(a) * q, Math.sin(a) * q) : sh.moveTo(Math.cos(a) * q, Math.sin(a) * q); }
+  sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.26, bevelSize: 0.14, bevelSegments: 1 });
+  g.center(); return g;
+})();
+const starCrystalMats = {};
+function starCrystalMat(hex, glow = 0.7) {
+  const key = hex + ':' + glow;
+  return starCrystalMats[key] || (starCrystalMats[key] = (() => {
+    const m = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: glow, metalness: 0.15, roughness: 0.12, flatShading: true, envMap: envTex, envMapIntensity: 1.6 });
+    m.userData.shared = true; return m;
+  })());
+}
+const spriteMats = {};
+const freshSprite = (hex, tex = glowTex, op = 1) => new THREE.SpriteMaterial({ map: tex, color: new THREE.Color(hex).multiplyScalar(1.5), transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending });
+function glowSpriteMat(hex, tex = glowTex, op = 0.75) {
+  const key = hex + (tex === glowTex ? 'g' : tex === starTex ? 's' : 'o') + op;
+  return spriteMats[key] || (spriteMats[key] = (() => { const m = new THREE.SpriteMaterial({ map: tex, color: new THREE.Color(hex).multiplyScalar(1.5), transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending }); m.userData.shared = true; return m; })());
+}
+const streakGeo = (() => { const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); g.translate(0, 0, -0.5); return g; })();
+const streakMats = {};
+function streakMat(hex, op) { const key = hex + ':' + op; return streakMats[key] || (streakMats[key] = (() => { const m = new THREE.MeshBasicMaterial({ map: streakTex, color: new THREE.Color(hex).multiplyScalar(1.4), transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }); m.userData.shared = true; return m; })()); }
+function makeCrystalStar(pair, size = 1, streak = false) {
+  const g = new THREE.Group(), spin = new THREE.Group();
+  const a = new THREE.Mesh(crystalGeo, starCrystalMat(pair[0])), b = new THREE.Mesh(crystalGeo, starCrystalMat(pair[1], 0.5));
+  b.scale.setScalar(0.62); b.rotation.z = Math.PI / 5; b.position.z = -0.12;
+  const core = new THREE.Sprite(glowSpriteMat(0xffffff, glowTex, 0.9)); core.scale.setScalar(0.9); core.position.z = 0.25;
+  spin.add(b, a, core);
+  const halo = new THREE.Sprite(glowSpriteMat(pair[0], glowTex, 0.7)); halo.scale.setScalar(3.4);
+  const rays = new THREE.Sprite(glowSpriteMat(pair[0], starTex, 0.85)); rays.scale.setScalar(3.0);
+  g.add(halo, rays, spin);
+  if (streak) {
+    const outer = new THREE.Mesh(streakGeo, streakMat(pair[0], 0.85)), inner = new THREE.Mesh(streakGeo, streakMat(0xffffff, 0.8));
+    outer.scale.set(1.5, 1, 4.2); inner.scale.set(0.55, 1, 3.0); outer.position.y = inner.position.y = -0.05;
+    g.add(outer, inner);
+  }
+  g.scale.setScalar(size); g.userData.spin = spin; g.userData.rays = rays; g.userData.ang = Math.random() * TAU;
+  return g;
+}
+const _bq = new THREE.Quaternion(), _bz = new THREE.Quaternion(), _Z = new THREE.Vector3(0, 0, 1);
+// keep the faceted face toward the camera, spinning about the view axis, and shed glitter behind
+function starTick(m, dt, big) {
+  const s = m.userData.spin;
+  if (s) { m.userData.ang -= dt * 7; _bq.copy(m.quaternion).invert().multiply(camera.quaternion); s.quaternion.copy(_bq).multiply(_bz.setFromAxisAngle(_Z, m.userData.ang)); }
+  if (m.userData.rays) m.userData.rays.material.rotation = -m.userData.ang * 0.5;
+  const p = m.position, sc = m.scale.x, back = m.rotation.y + Math.PI;
+  const bx = Math.sin(back), bz = Math.cos(back);
+  for (let i = 0; i < (big ? 3 : 2); i++) {
+    const d = Math.random() * 1.4 * sc * 2, side = rnd(-0.5, 0.5) * sc * 2;
+    sparkle(p.x + bx * d + bz * side, p.y + rnd(-0.3, 0.3) * sc * 2, p.z + bz * d - bx * side, null, big ? 3 : 2, 0.5, big ? 1.0 : 0.7, -0.25, 0.05);
+  }
+  glint(p.x + bx * rnd(0.3, 2.2) * sc * 2, p.y + rnd(-0.2, 0.3), p.z + bz * rnd(0.3, 2.2) * sc * 2, null, big ? 0.9 : 0.4, 0.3, 0.55, -0.1, 0.25);
+}
+function starPop(x, z, big) {
+  sparkle(x, 1, z, null, big ? 34 : 16, big ? 3.4 : 2.2, 0.8, 1.2, 0.2);
+  glint(x, 1, z, null, big ? 6 : 3, 1.6, 0.5, 0.5);
+  ringFx(x, z, STAR_PINK_RING, 0.15, big ? 1.6 : 0.9, 0.35);
+  if (big) snowfx(x, 1.4, z, 6, 1.4, 1.2, 0.6, 0.4);
+}
+const isChrono = () => pl.cls === 'mage' && pl.path === 1;
+const STAR_BASIC = { pair: STAR_PK, size: 0.24 }, STAR_SPEAR = { pair: STAR_CY, size: 0.46 };
+// a visual-only star flying the same line (the pink one trailing the cyan spear)
+function starFollower(pair, size, x, z, ang, speed, life, delay) {
+  schedule(delay, () => {
+    const m = makeCrystalStar(pair, size, true), dx = Math.sin(ang), dz = Math.cos(ang); m.position.set(x, 1.0, z); m.rotation.y = ang;
+    let last = 0;
+    addEffect(m, life, (k, ef) => { const dt = ef.t - last; last = ef.t; m.position.x = x + dx * speed * ef.t; m.position.z = z + dz * speed * ef.t; starTick(m, dt, true); });
+  });
+}
+function aimRing(x, z, r, dur = 0.8) {
+  const g = new THREE.Group(); g.position.set(x, 0.06, z);
+  const rim = new THREE.Mesh(ringGeo, fxMat(STAR_PINK_RING, 0.95)), rim2 = new THREE.Mesh(ringGeo, fxMat(hdr(2.8, 1.6, 2.6), 0.6)), fill = new THREE.Mesh(discGeo, fxMat(STAR_PINK_RING, 0.16));
+  [rim, rim2, fill].forEach(m => { m.rotation.x = -Math.PI / 2; g.add(m); });
+  const stars = []; for (let i = 0; i < 4; i++) { const s = new THREE.Sprite(freshSprite(0xff9ae9, starTex, 0.9)); s.scale.setScalar(0.55); g.add(s); stars.push(s); }
+  addEffect(g, dur, (k, ef) => {
+    const s = Math.min(1, k * 6) * r, f = 1 - Math.max(0, k - 0.6) / 0.4;
+    rim.scale.setScalar(s); rim2.scale.setScalar(s * 0.82); fill.scale.setScalar(s);
+    rim.material.opacity = 0.95 * f; rim2.material.opacity = 0.6 * f; fill.material.opacity = 0.16 * f;
+    stars.forEach((st, i) => { const a = i / 4 * TAU + ef.t * 3; st.position.set(Math.cos(a) * s, 0.15, Math.sin(a) * s); st.material.opacity = 0.9 * f; });
+  });
+}
+// black hole: a turning star-filled swirl, orbiting rocks and crystals sucked inward, glitter along the arms
+const debrisGeo = new THREE.DodecahedronGeometry(0.16, 0);
+const debrisMat = (() => { const m = new THREE.MeshStandardMaterial({ color: 0x3a2a55, roughness: 0.8, flatShading: true }); m.userData.shared = true; return m; })();
+function swirlMat(op) { return new THREE.MeshBasicMaterial({ map: swirlTex, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide }); }
+function starVortex(x, z, r, dur) {
+  const g = new THREE.Group(); g.position.set(x, 0, z);
+  const disc1 = new THREE.Mesh(discGeo, swirlMat(0.95)), disc2 = new THREE.Mesh(discGeo, swirlMat(0.6));
+  const glowD = new THREE.Mesh(discGeo, fxMat(hdr(1.6, 0.5, 2.8), 0.35));
+  [disc1, disc2, glowD].forEach((m, i) => { m.rotation.x = -Math.PI / 2; m.position.y = 0.05 + i * 0.02; g.add(m); });
+  const rim = new THREE.Mesh(ringGeo, fxMat(hdr(2.6, 0.9, 2.8), 0.9)); rim.rotation.x = -Math.PI / 2; rim.position.y = 0.1; g.add(rim);
+  const items = [];
+  for (let i = 0; i < 22; i++) {
+    const crystal = i % 3 === 0, m = crystal ? makeCrystalStar(i % 2 ? STAR_PK : STAR_CY, 0.14) : new THREE.Mesh(debrisGeo, debrisMat);
+    if (!crystal) m.scale.setScalar(rnd(0.6, 1.5));
+    g.add(m); items.push({ m, crystal, a: Math.random() * TAU, r: r * rnd(0.3, 1), h: rnd(0.1, 1.2), spin: rnd(-4, 4) });
+  }
+  let last = 0;
+  addEffect(g, dur, (k, ef) => {
+    const dt = ef.t - last; last = ef.t;
+    const grow = Math.min(1, k * 5), fade = k > 0.88 ? (1 - k) / 0.12 : 1, s = r * grow;
+    disc1.scale.setScalar(s); disc2.scale.setScalar(s * 0.75); glowD.scale.setScalar(s * 1.1); rim.scale.setScalar(s * 1.02);
+    disc1.rotation.z += dt * 3.2; disc2.rotation.z -= dt * 5; rim.rotation.z += dt;
+    disc1.material.opacity = 0.95 * fade; disc2.material.opacity = 0.6 * fade; glowD.material.opacity = (0.3 + 0.1 * Math.sin(ef.t * 10)) * fade; rim.material.opacity = 0.9 * fade;
+    for (const it of items) {
+      it.a += dt * (1.5 + 4 * (1 - it.r / r)); it.r -= dt * (0.8 + (1 - it.r / r) * 2.5); it.h = Math.max(0.15, it.h - dt * 0.3);
+      if (it.r < 0.25) { it.r = r * rnd(0.8, 1.05); it.h = rnd(0.2, 1.3); }
+      it.m.position.set(Math.cos(it.a) * it.r, it.h + Math.sin(ef.t * 3 + it.a) * 0.1, Math.sin(it.a) * it.r);
+      if (it.crystal) { it.m.scale.setScalar(0.14 * fade * grow); starTick(it.m, dt, false); }
+      else { it.m.rotation.x += dt * it.spin; it.m.rotation.y += dt * it.spin; it.m.visible = fade > 0.1; }
+    }
+    for (let arm = 0; arm < 5; arm++) { const f = Math.random(), a = arm * TAU / 5 + f * 5.2 - ef.t * 3.2, rr = 0.2 + f * s; sparkle(x + Math.cos(a) * rr, 0.2 + Math.random() * 0.5, z + Math.sin(a) * rr, null, fade * 1.2, 0.15, 0.5, -0.5, 0.05); }
+    if (Math.random() < 0.5 * fade) glint(x + rnd(-s, s) * 0.6, rnd(0.3, 1.6), z + rnd(-s, s) * 0.6, null, 1, 0.2, 0.5, 0);
+  });
+}
+function starShards(x, z, n = 14, y = 1) {
+  for (let i = 0; i < n; i++) {
+    const m = makeCrystalStar(i % 2 ? STAR_PK : STAR_CY, rnd(0.14, 0.24)), a = Math.random() * TAU, v = rnd(4, 9), vy = rnd(3, 7);
+    m.position.set(x, y, z); let last = 0;
+    addEffect(m, 1.0, (k, ef) => { const t = ef.t, dt = t - last; last = t; m.position.set(x + Math.cos(a) * v * t, Math.max(0.2, y + vy * t - 7 * t * t), z + Math.sin(a) * v * t); starTick(m, dt, false); m.scale.setScalar(m.scale.x * 0.985); });
+  }
+  sparkle(x, y, z, null, 50, 5, 1.0, 1.2, 0.4); glint(x, y, z, null, 10, 3, 0.6, 0.5, 0.4);
+  const flash = new THREE.Sprite(freshSprite(0xff9ae9, glowTex, 1)); flash.position.set(x, y, z);
+  addEffect(flash, 0.45, k => { flash.scale.setScalar(2 + k * 9); flash.material.opacity = 1 - k; });
+}
+// haste: a crystal clock face on the ground turning under the caster, twelve stars around it, hands whirling
+function starClock(dur = 2) {
+  const g = new THREE.Group(), R = 2.3;
+  const face = new THREE.Mesh(discGeo, new THREE.MeshBasicMaterial({ map: clockTex, color: hdr(1.3, 2.2, 2.6), transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  face.rotation.x = -Math.PI / 2; face.position.y = 0.05; face.scale.setScalar(R); g.add(face);
+  const stars = [];
+  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, m = makeCrystalStar(i % 3 ? STAR_CY : STAR_PK, i % 3 ? 0.11 : 0.18); m.position.set(Math.cos(a) * R * 1.05, 0.45, Math.sin(a) * R * 1.05); g.add(m); stars.push(m); }
+  const handM = fxMat(hdr(2.4, 2.8, 2.8), 0.95), h1 = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.04, 1.9), handM), h2 = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.04, 1.2), handM);
+  h1.userData.ownGeo = h2.userData.ownGeo = true;
+  const p1 = new THREE.Group(), p2 = new THREE.Group(); h1.position.z = 0.95; h2.position.z = 0.6; p1.add(h1); p2.add(h2); p1.position.y = p2.position.y = 0.12; g.add(p1, p2);
+  let last = 0;
+  addEffect(g, dur, (k, ef) => {
+    const dt = ef.t - last; last = ef.t;
+    g.position.set(pl.x, 0.02, pl.z); const s = Math.min(1, k * 6) * (k > 0.85 ? (1 - k) / 0.15 : 1); g.scale.setScalar(Math.max(0.01, s));
+    face.rotation.z += dt * 0.8; p1.rotation.y = -ef.t * 14; p2.rotation.y = -ef.t * 3.5;
+    stars.forEach(m => starTick(m, dt * 0.3, false));
+    if (Math.random() < 0.9) { const a = Math.random() * TAU; sparkle(pl.x + Math.cos(a) * R, 0.4, pl.z + Math.sin(a) * R, null, 2, 0.4, 1.0, -1.8); }
+    if (Math.random() < 0.3) glint(pl.x + rnd(-1, 1), rnd(0.5, 2), pl.z + rnd(-1, 1), null, 1, 0.3, 0.6, -0.8);
+  });
+}
+// time stop: a frost sigil, crystal spikes erupting in rings, a snowstorm of big flakes, and every enemy sealed in crystal
+const crystSpikeGeo = new THREE.ConeGeometry(0.24, 1, 5);
+function frostSigil(x, z, R, dur = 2.2) {
+  const m = new THREE.Mesh(discGeo, new THREE.MeshBasicMaterial({ map: frostSigilTex, color: hdr(1.2, 2.4, 2.8), transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  m.rotation.x = -Math.PI / 2; m.position.set(x, 0.06, z);
+  addEffect(m, dur, k => { const s = R * (1 - Math.pow(1 - Math.min(1, k * 3), 3)); m.scale.setScalar(Math.max(0.01, s)); m.rotation.z += 0.01; m.material.opacity = 0.95 * (k > 0.6 ? (1 - k) / 0.4 : 1); });
+}
+const bigFlakeMat = () => new THREE.SpriteMaterial({ map: snowTex, color: hdr(1.6, 2.6, 2.8), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+function bigFlakes(x, z, R, n = 14) {
+  for (let i = 0; i < n; i++) schedule(i * 0.06, () => {
+    const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * R, sp = new THREE.Sprite(bigFlakeMat()), sz = rnd(0.9, 1.9), rot = rnd(-3, 3);
+    const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; sp.position.set(px, 0.3, pz);
+    addEffect(sp, 1.8, (k, ef) => { sp.position.y = 0.3 + k * 3.2; sp.scale.setScalar(sz * Math.min(1, k * 5)); sp.material.rotation += rot * 0.016; sp.material.opacity = k > 0.6 ? (1 - k) / 0.4 : 1; });
+  });
+}
+function snowstorm(x, z, R, dur = 3.5) {
+  addEffect(null, dur, k => {
+    const n = 7 * (k > 0.8 ? (1 - k) / 0.2 : 1);
+    for (let i = 0; i < n; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * R; snowfx(x + Math.cos(a) * r, rnd(3, 6), z + Math.sin(a) * r, 1, 0.4, 2.4, 1.2, 0.1); }
+  });
+}
+function crystalSpikes(x, z, R) {
+  [0.25, 0.5, 0.75, 1].forEach((f, w) => schedule(w * 0.12, () => {
+    const n = Math.round(10 + f * 20), r = R * f;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * TAU + w * 0.3, h = rnd(0.9, 2.0) * (1.25 - f * 0.4), cluster = 1 + (i % 2);
+      for (let c = 0; c < cluster; c++) {
+        const m = new THREE.Mesh(crystSpikeGeo, starCrystalMat(i % 4 ? STAR_CY[0] : STAR_PK[0], 0.45)), hh = h * (c ? 0.6 : 1);
+        m.position.set(x + Math.cos(a) * r + (c ? rnd(-0.3, 0.3) : 0), 0, z + Math.sin(a) * r + (c ? rnd(-0.3, 0.3) : 0)); m.rotation.set(rnd(-0.3, 0.3), Math.random() * TAU, rnd(-0.3, 0.3));
+        addEffect(m, 1.5, k => { const up = k < 0.12 ? k / 0.12 : k > 0.7 ? (1 - k) / 0.3 : 1; m.scale.set(1, Math.max(0.01, hh * up), 1); m.position.y = hh * up * 0.5 - 0.05; });
+      }
+      if (i % 2 === 0) { sparkle(x + Math.cos(a) * r, 0.7, z + Math.sin(a) * r, null, 3, 1, 0.9, -0.4); snowfx(x + Math.cos(a) * r, 0.5, z + Math.sin(a) * r, 1, 1.2, 1.2, -0.3); }
+    }
+    ringFx(x, z, STAR_ICE, r * 0.9, r * 1.05, 0.5);
+  }));
+}
+const crystIceGeo = new THREE.OctahedronGeometry(1, 0);
+function crystalSeal(e, dur) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: 0x9ff8ff, emissive: 0x2fa9d8, emissiveIntensity: 0.4, transparent: true, opacity: 0.55, roughness: 0.05, metalness: 0.1, flatShading: true, depthWrite: false, envMap: envTex });
+  const main = new THREE.Mesh(crystIceGeo, mat); g.add(main);
+  const subs = [];
+  for (let i = 0; i < 4; i++) { const s = new THREE.Mesh(crystIceGeo, mat); const a = i / 4 * TAU + 0.4; s.position.set(Math.cos(a) * 0.75, -0.35, Math.sin(a) * 0.75); s.scale.set(0.3, 0.55, 0.3); s.rotation.z = Math.cos(a) * 0.5; s.rotation.x = Math.sin(a) * 0.5; g.add(s); subs.push(s); }
+  const flake = new THREE.Sprite(bigFlakeMat()); g.add(flake);
+  const h = e.boss ? 3.4 : Math.max(1.2, (e.barY || 1.4) * 0.9), w = e.boss ? 1.8 : Math.max(0.6, e.r * 1.4);
+  addEffect(g, dur, (k, ef) => {
+    if (!e.alive) { g.visible = false; return; }
+    const s = k < 0.08 ? k / 0.08 : k > 0.9 ? (1 - k) / 0.1 : 1;
+    g.position.set(e.x, h * 0.5, e.z); g.scale.set(w * s, h * 0.55 * s, w * s); main.rotation.y += 0.004;
+    flake.position.set(0, 1.35, 0); flake.scale.set(0.9 / w, 0.9 / (h * 0.55), 1); flake.material.rotation += 0.03;
+    if (Math.random() < 0.35) sparkle(e.x + rnd(-w, w) * 0.6, rnd(0.2, h), e.z + rnd(-w, w) * 0.6, null, 1, 0.2, 0.7, 0);
+    if (Math.random() < 0.08) glint(e.x + rnd(-w, w) * 0.5, rnd(0.4, h), e.z + rnd(-w, w) * 0.5, STAR_PAL[0], 1, 0, 0.5, 0);
+  });
 }
 
 /* =====================================================================
@@ -5028,13 +5354,13 @@ function makeProjCol(kind, c) {
 }
 function spawnProj(kind, ang, dmg, o = {}) {
   if (o.basic && !o.col && BASIC_FX[pl.cls]) o.col = BASIC_FX[pl.cls];
-  const def = PROJ[kind], m = o.col ? makeProjCol(kind, o.col) : makeProj(kind);
-  if (o.basic) addBasicHalo(m, kind, pl.cls);
+  const def = PROJ[kind], m = o.star ? makeCrystalStar(o.star.pair, o.star.size, true) : o.col ? makeProjCol(kind, o.col) : makeProj(kind);
+  if (o.basic && !o.star) addBasicHalo(m, kind, pl.cls);
   if (o.scale) m.scale.setScalar(o.scale);
   const dx = Math.sin(ang), dz = Math.cos(ang);
   m.position.set(pl.x + dx * 0.5, 0.8, pl.z + dz * 0.5); m.rotation.y = ang; scene.add(m);
   projectiles.push({ m, kind, dx, dz, ang, speed: def.speed * (o.speed || 1), life: def.life * (o.life || 1) * (o.sk ? 1 : BASIC_REACH), kb: o.knock || 0, r: def.r * Math.max(1, (o.scale || 1) * 0.7), dmg, pierce: o.pierce || 0,
-    splash: def.splash || 0, basic: !!o.basic, homing: o.homing ?? def.homing ?? 0, hit: new Set(), col: o.col || projMats(pl.cls).col, sk: !!o.sk, crit: !!o.crit, st: o.st || null, spin: kind === 'dagger' && (o.scale || 1) > 2 });
+    splash: def.splash || 0, basic: !!o.basic, homing: o.homing ?? def.homing ?? 0, hit: new Set(), col: o.col || projMats(pl.cls).col, star: o.star || null, sk: !!o.sk, crit: !!o.crit, st: o.st || null, spin: kind === 'dagger' && (o.scale || 1) > 2 });
   netAttack({ k: ATK_K[kind], x: m.position.x, z: m.position.z, a: ang, d: dmg });
 }
 function updateProjectiles(dt) {
@@ -5047,7 +5373,8 @@ function updateProjectiles(dt) {
     }
     p.m.position.x += p.dx * p.speed * dt; p.m.position.z += p.dz * p.speed * dt;
     if (p.spin) p.m.rotation.y += dt * 20;
-    if (Math.random() < (p.basic ? 0.9 : 0.5)) burst(p.m.position.x, 0.8, p.m.position.z, p.col, 1, p.basic ? 0.6 : 0.4, 0.3, 0);
+    if (p.star) starTick(p.m, dt, p.star.size > 0.4);
+    else if (Math.random() < (p.basic ? 0.9 : 0.5)) burst(p.m.position.x, 0.8, p.m.position.z, p.col, 1, p.basic ? 0.6 : 0.4, 0.3, 0);
     if (p.basic && p.m.userData.halo && p.kind !== 'arrow') p.m.userData.halo.scale.setScalar(0.42 * (1 + Math.sin(p.life * 40) * 0.18));
     let dead = p.life <= 0;
     if (!dead) for (const e of enemies) {
@@ -5056,7 +5383,8 @@ function updateProjectiles(dt) {
         p.hit.add(e);
         if (p.sk || rollHit(e)) {
           damageEnemy(e, p.dmg, p.crit, p.dx * p.kb, p.dz * p.kb);   // only skill shots that ask for it push
-          if (p.basic) basicImpact(pl.cls, p.kind, e.x, e.z);
+          if (p.star) starPop(e.x, e.z, p.star.size > 0.4);
+          else if (p.basic) basicImpact(pl.cls, p.kind, e.x, e.z);
           if (p.st) applyStatus(e, p.st);
           if (p.splash) { aoe(p.m.position.x, p.m.position.z, p.splash, p.dmg * 0.6, { skip: p.hit, knock: 3 }); ringFx(p.m.position.x, p.m.position.z, p.col, 0.3, p.splash, 0.35); burst(p.m.position.x, 0.8, p.m.position.z, p.col, 14, 4); }
         }
@@ -5330,7 +5658,7 @@ function basicAttack() {
   pl.attackAnim = 1; pl.alt = !pl.alt;
   if (isHammer()) { pl.facing = ang; schedule(RH.T1 + RH.T2, () => hammerSmash(ang)); return; }
   if (C.attack === 'arrow') { spawnProj('arrow', ang, S.atk, { basic: 1 }); SFX.shoot(); }
-  else if (C.attack === 'orb') { spawnProj('orb', ang, S.atk, { basic: 1 }); SFX.orb(); }
+  else if (C.attack === 'orb') { spawnProj('orb', ang, S.atk, { basic: 1, star: isChrono() ? STAR_BASIC : null }); SFX.orb(); }
   else if (C.attack === 'bolt') { spawnProj('bolt', ang, S.atk, { pierce: 1, basic: 1 }); SFX.bolt(); }
   else {
     const m = C.melee;
@@ -5913,18 +6241,29 @@ const PATHS = {
       why: 'INT เพิ่ม MATK · DEX ลดคูลดาวน์ซึ่งเป็นหัวใจของสายนี้ · VIT เพิ่มความอึด',
       skills: [
         { name: 'หอกน้ำแข็ง', desc: 'ยิงหอกน้ำแข็งทะลุ 3 ตัว ทำให้ศัตรูเดินช้า 3 วิ', mp: 18, cd: 4, icon: 'frost', mag: true,
-          fn: P => { const a = aimAngleNow(), c = hdr(0.8, 2.2, 2.8); spawnProj('bolt', a, P * 2.4, { pierce: 3, sk: true, st: { slow: 3 }, col: c, scale: 1.8, homing: 0, speed: 1.2 }); burst(pl.x, 1, pl.z, c, 12, 3); SFX.orb(); } },
+          fn: P => {
+            const a = aimAngleNow(), t = aimPoint(12), sp = PROJ.bolt.speed * 1.2;
+            aimRing(t.x, t.z, 1.1, 0.8);
+            spawnProj('bolt', a, P * 2.4, { pierce: 3, sk: true, st: { slow: 3 }, star: STAR_SPEAR, homing: 0, speed: 1.2 });
+            starFollower(STAR_PK, 0.38, pl.x + Math.sin(a) * 0.5, pl.z + Math.cos(a) * 0.5, a, sp, PROJ.bolt.life * 0.9, 0.07);
+            sparkle(pl.x, 1, pl.z, null, 24, 2.4, 0.7, 0.5); glint(pl.x, 1, pl.z, null, 4, 1.5, 0.5, 0); SFX.orb();
+          } },
         { name: 'หลุมดำดูดกลืน', desc: 'ดึงมอนสเตอร์รอบจุดมารวมกันตรงกลาง แล้วระเบิด', mp: 36, cd: 12, icon: 'orb', mag: true,
           fn: P => {
-            const t = aimPoint(13), c = hdr(1.4, 0.5, 2.8); holeFx(t.x, t.z, 2.7); SFX.skill();
+            const t = aimPoint(13), c = hdr(1.4, 0.5, 2.8); aimRing(t.x, t.z, 2.6, 0.6); holeFx(t.x, t.z, 2.7); starVortex(t.x, t.z, 4.5, 2.6); SFX.skill();
             aoe(t.x, t.z, 6.5, P * 0.6, { pull: 2.5, slow: 3 });
             for (let k = 1; k <= 4; k++) schedule(k * 0.5, () => aoe(t.x, t.z, 3, P * 0.5, { pull: 0.6 }));
-            schedule(2.6, () => { aoe(t.x, t.z, 4, P * 2.4, { knock: 10 }); ringFx(t.x, t.z, c, 0.4, 5, 0.6); burst(t.x, 1, t.z, c, 50, 7, 0.8); shake(0.4); SFX.boom(); });
+            schedule(2.6, () => { aoe(t.x, t.z, 4, P * 2.4, { knock: 10 }); ringFx(t.x, t.z, c, 0.4, 5, 0.6); ringFx(t.x, t.z, STAR_PINK_RING, 0.3, 5.5, 0.7); burst(t.x, 1, t.z, c, 30, 7, 0.8); starShards(t.x, t.z, 16); shake(0.4); SFX.boom(); });
           } },
         { name: 'เร่งกาลเวลา', desc: 'ลดคูลดาวน์สกิลอื่นทันที 50% คูลดาวน์เดินเร็ว 2 เท่า และวิ่งเร็วขึ้น 25% นาน 6 วิ', mp: 30, cd: 20, icon: 'whirl', ai: 'buff',
-          fn: () => { for (let j = 0; j < 4; j++) if (j !== 2) pl.cd[j] *= 0.5; buff('haste', 6, 1); buff('spd', 6, 0.25); const c = hdr(0.6, 2.0, 2.8); ringFx(pl.x, pl.z, c, 0.3, 3, 0.5); ringFx(pl.x, pl.z, c, 2.5, 0.3, 0.5); burst(pl.x, 1, pl.z, c, 30, 4); SFX.heal(); } },
+          fn: () => { for (let j = 0; j < 4; j++) if (j !== 2) pl.cd[j] *= 0.5; buff('haste', 6, 1); buff('spd', 6, 0.25); const c = hdr(0.6, 2.0, 2.8); ringFx(pl.x, pl.z, c, 0.3, 3, 0.5); starClock(2); sparkle(pl.x, 1, pl.z, null, 24, 2.5, 1, -0.8); SFX.heal(); } },
         { name: 'หยุดกาลเวลา', desc: 'อันติเมท: แช่แข็งศัตรูทั้งหมดในรัศมีกว้าง 4 วิ (บอสสั้นลง) แล้วเดินช้าต่อ', mp: 70, cd: 55, icon: 'frost', mag: true, ult: true,
-          fn: P => { const c = hdr(0.8, 2.2, 2.8); aoe(pl.x, pl.z, 13, P * 3, { stun: 4, slow: 7 }); ringFx(pl.x, pl.z, c, 0.4, 13, 0.9); ringFx(pl.x, pl.z, hdr(2.4, 2.6, 2.8), 0.2, 9, 1.2); pillarFx(pl.x, pl.z, c, 1.4, 10, 1); burst(pl.x, 1, pl.z, c, 80, 10, 1); shake(0.5); SFX.boom(); } },
+          fn: P => {
+            const c = hdr(0.8, 2.2, 2.8);
+            for (const e of enemies) if (e.alive && Math.hypot(e.x - pl.x, e.z - pl.z) < 13 + e.r) crystalSeal(e, e.boss ? 1.6 : 4);
+            aoe(pl.x, pl.z, 13, P * 3, { stun: 4, slow: 7 }); ringFx(pl.x, pl.z, c, 0.4, 13, 0.9); ringFx(pl.x, pl.z, STAR_PINK_RING, 0.2, 11, 1.1);
+            crystalSpikes(pl.x, pl.z, 12); frostSigil(pl.x, pl.z, 13); bigFlakes(pl.x, pl.z, 10, 16); snowstorm(pl.x, pl.z, 11, 3.8); pillarFx(pl.x, pl.z, c, 1.4, 10, 1); burst(pl.x, 1, pl.z, c, 40, 10, 1); sparkle(pl.x, 1.2, pl.z, null, 60, 6, 1.2, 0.8); shake(0.5); SFX.boom();
+          } },
       ] },
   ],
   assassin: [
@@ -9864,16 +10203,18 @@ function pvpHurt(r, raw) {
   }
 }
 const ghosts = [];
-function ghostProj(kind, cls, x, z, ang) {
+function ghostProj(kind, cls, x, z, ang, pa = 0) {
   const def = PROJ[kind]; if (!def || !CLASSES[cls]) return;
-  const basic = kind !== 'dagger' && BASIC_FX[cls], m = basic ? makeProjCol(kind, BASIC_FX[cls]) : makeProj(kind, cls);
+  const star = cls === 'mage' && pa === 1 && kind === 'orb';
+  const basic = !star && kind !== 'dagger' && BASIC_FX[cls], m = star ? makeCrystalStar(STAR_BASIC.pair, STAR_BASIC.size, true) : basic ? makeProjCol(kind, BASIC_FX[cls]) : makeProj(kind, cls);
   if (basic) addBasicHalo(m, kind, cls); m.position.set(x, 0.8, z); m.rotation.y = ang; scene.add(m);
-  ghosts.push({ m, dx: Math.sin(ang), dz: Math.cos(ang), speed: def.speed, life: def.life });
+  ghosts.push({ m, star, dx: Math.sin(ang), dz: Math.cos(ang), speed: def.speed, life: def.life });
 }
 function updateGhosts(dt) {
   for (let i = ghosts.length - 1; i >= 0; i--) {
     const g = ghosts[i]; g.life -= dt;
     g.m.position.x += g.dx * g.speed * dt; g.m.position.z += g.dz * g.speed * dt;
+    if (g.star) starTick(g.m, dt, false);
     if (g.life <= 0) { scene.remove(g.m); ghosts.splice(i, 1); }
   }
 }
@@ -9885,7 +10226,7 @@ function remoteAttack(r, a) {
   const col = projMats(r.cls).col;
   if (k >= 0 && k <= 3) {
     const kind = K_ATK[k], def = PROJ[kind];
-    ghostProj(kind, r.cls, x, z, ang);
+    ghostProj(kind, r.cls, x, z, ang, num(r.g && r.g.pa));
     if (canPvp(r)) {
       const dx = Math.sin(ang), dz = Math.cos(ang), L = def.speed * def.life;
       const along = clamp((pl.x - x) * dx + (pl.z - z) * dz, 0, L);
