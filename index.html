@@ -3821,6 +3821,369 @@ function crystalSpikes(x, z, R) {
     ringFx(x, z, STAR_ICE, r * 0.9, r * 1.05, 0.5);
   }));
 }
+
+/* ---------- Beast Tamer looks (ผู้ฝึกสัตว์ป่า): violet crystal wolves out of a rune portal, a jade spirit bear
+   under a pillar of light with whirling leaves, a teal spirit eagle trailing green wind ribbons ---------- */
+// a ring of runes around a sigil, drawn once per colour
+const runeCircleTex = starCanvasTex(512, (x, S) => {
+  const c = S / 2; x.strokeStyle = '#fff'; x.fillStyle = '#fff'; x.lineCap = 'round';
+  x.lineWidth = 6; x.beginPath(); x.arc(c, c, c - 8, 0, 7); x.stroke();
+  x.lineWidth = 3; x.beginPath(); x.arc(c, c, c - 58, 0, 7); x.stroke(); x.beginPath(); x.arc(c, c, c * 0.46, 0, 7); x.stroke();
+  // rune glyphs between the two outer rings
+  x.lineWidth = 3.5;
+  for (let i = 0; i < 28; i++) {
+    const a = i / 28 * Math.PI * 2; x.save(); x.translate(c + Math.cos(a) * (c - 33), c + Math.sin(a) * (c - 33)); x.rotate(a + Math.PI / 2);
+    const k = (i * 7) % 5; x.beginPath();
+    if (k === 0) { x.moveTo(-8, 10); x.lineTo(0, -10); x.lineTo(8, 10); x.moveTo(-5, 3); x.lineTo(5, 3); }
+    else if (k === 1) { x.moveTo(0, -10); x.lineTo(0, 10); x.moveTo(0, -4); x.lineTo(8, -10); x.moveTo(0, 2); x.lineTo(8, -4); }
+    else if (k === 2) { x.moveTo(-7, -10); x.lineTo(7, 10); x.moveTo(7, -10); x.lineTo(-7, 10); }
+    else if (k === 3) { x.moveTo(-6, 10); x.lineTo(-6, -10); x.lineTo(6, -2); x.lineTo(-6, 4); }
+    else { x.arc(0, 0, 7, 0.5, 5.8); x.moveTo(0, -10); x.lineTo(0, 10); }
+    x.stroke(); x.restore();
+  }
+  // six-point star and paw marks inside
+  x.lineWidth = 4; for (let t = 0; t < 2; t++) { x.beginPath(); for (let i = 0; i <= 3; i++) { const a = (i / 3) * Math.PI * 2 + t * Math.PI / 3 - Math.PI / 2; x.lineTo(c + Math.cos(a) * c * 0.62, c + Math.sin(a) * c * 0.62); } x.stroke(); }
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6, px = c + Math.cos(a) * c * 0.3, py = c + Math.sin(a) * c * 0.3; x.beginPath(); x.arc(px, py + 4, 7, 0, 7); x.fill(); [-8, 0, 8].forEach(o => { x.beginPath(); x.arc(px + o, py - 7, 3, 0, 7); x.fill(); }); }
+});
+const leafTex = starCanvasTex(64, x => {
+  x.fillStyle = '#fff'; x.beginPath(); x.moveTo(32, 4); x.quadraticCurveTo(58, 30, 32, 60); x.quadraticCurveTo(6, 30, 32, 4); x.fill();
+  x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 2; x.beginPath(); x.moveTo(32, 8); x.lineTo(32, 56); x.stroke();
+});
+// jade bear hide with pale swirling tattoos (used as both colour and glow map)
+const tattooTex = starCanvasTex(256, (x, S) => {
+  x.fillStyle = '#0f3d27'; x.fillRect(0, 0, S, S);
+  x.strokeStyle = '#7dffbf'; x.lineCap = 'round';
+  for (let i = 0; i < 14; i++) {
+    const cx = (i * 73) % S, cy = (i * 131) % S, r0 = 10 + (i % 3) * 8; x.lineWidth = 3 + (i % 2);
+    x.beginPath(); for (let t = 0; t < 4.2 * Math.PI; t += 0.2) { const r = r0 + t * 2.6; x.lineTo(cx + Math.cos(t) * r, cy + Math.sin(t) * r * 0.8); } x.stroke();
+  }
+});
+tattooTex.wrapS = tattooTex.wrapT = THREE.RepeatWrapping; tattooTex.repeat.set(2, 2);
+const LEAF = makePool(240, 0.42, leafTex);
+LEAF.pts.material.blending = THREE.NormalBlending;
+const leafCol = () => [hdr(0.35, 0.9, 0.35), hdr(0.5, 1.0, 0.45), hdr(0.25, 0.75, 0.4)][(Math.random() * 3) | 0];
+const leaves = (x, y, z, n = 1, spd = 1.2, life = 1.6, grav = 0.4, spread = 0.4) => poolAdd(LEAF, x, y, z, leafCol(), n, spd, life, grav, spread);
+// leaves are opaque, not glowing: tick them with a plain fade
+const _ustar = updateStarFx;
+updateStarFx = function (dt) { _ustar(dt); poolTick(LEAF, dt, 0); };
+
+function runeCircle(x, z, r, col, dur, follow = null) {
+  const m = new THREE.Mesh(discGeo, new THREE.MeshBasicMaterial({ map: runeCircleTex, color: col, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  m.rotation.x = -Math.PI / 2; m.position.set(x, 0.05, z);
+  addEffect(m, dur, k => {
+    if (follow) m.position.set(follow.x, 0.05, follow.z);
+    const s = r * (1 - Math.pow(1 - Math.min(1, k * 4), 3)); m.scale.setScalar(Math.max(0.01, s)); m.rotation.z += 0.012;
+    m.material.opacity = 0.9 * (k > 0.75 ? (1 - k) / 0.25 : 1);
+  });
+}
+function portalFx(x, z, r, dur) {
+  const m = new THREE.Mesh(discGeo, new THREE.MeshBasicMaterial({ map: swirlTex, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide }));
+  m.rotation.x = -Math.PI / 2; m.position.set(x, 0.07, z);
+  addEffect(m, dur, k => { const s = r * Math.min(1, k * 5) * (k > 0.7 ? (1 - k) / 0.3 : 1); m.scale.setScalar(Math.max(0.01, s)); m.rotation.z -= 0.08; });
+}
+// a soft beam from the sky
+const beamTex = starCanvasTex(64, (x, S) => { const g = x.createLinearGradient(0, 0, S, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, S, S); });
+function skyBeam(x, z, r, col, dur) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.15, 14, 20, 1, true), new THREE.MeshBasicMaterial({ map: beamTex, color: col, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  m.userData.ownGeo = true; m.position.set(x, 7, z);
+  addEffect(m, dur, k => { const f = k < 0.15 ? k / 0.15 : k > 0.6 ? (1 - k) / 0.4 : 1; m.material.opacity = 0.55 * f; m.scale.set(1 + k * 0.3, 1, 1 + k * 0.3); m.rotation.y += 0.02; });
+}
+// wind ribbon: a strip that follows a moving point and fades along its length
+class WindRibbon {
+  constructor(col, n = 26, w = 0.16) {
+    this.n = n; this.w = w; this.pts = [];
+    const geo = new THREE.BufferGeometry(); this.pos = new Float32Array(n * 2 * 3); this.colA = new Float32Array(n * 2 * 3);
+    geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(this.colA, 3));
+    const idx = []; for (let i = 0; i < n - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } geo.setIndex(idx);
+    this.c = new THREE.Color(col);
+    this.mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    this.mesh.frustumCulled = false; this.mesh.userData.ownGeo = true; scene.add(this.mesh);
+  }
+  push(p, up) { this.pts.unshift([p.x, p.y, p.z, up.x, up.y, up.z]); if (this.pts.length > this.n) this.pts.pop(); this.rebuild(); }
+  rebuild() {
+    const L = this.pts.length;
+    for (let i = 0; i < this.n; i++) {
+      const q = this.pts[Math.min(i, L - 1)], f = 1 - i / this.n, w = this.w * (0.3 + f), j = i * 6;
+      this.pos[j] = q[0] - q[3] * w; this.pos[j + 1] = q[1] - q[4] * w; this.pos[j + 2] = q[2] - q[5] * w;
+      this.pos[j + 3] = q[0] + q[3] * w; this.pos[j + 4] = q[1] + q[4] * w; this.pos[j + 5] = q[2] + q[5] * w;
+      const a = i < L ? f * f : 0;
+      for (const o of [0, 3]) { this.colA[j + o] = this.c.r * a; this.colA[j + o + 1] = this.c.g * a; this.colA[j + o + 2] = this.c.b * a; }
+    }
+    this.mesh.geometry.attributes.position.needsUpdate = true; this.mesh.geometry.attributes.color.needsUpdate = true;
+  }
+  fade(dt) { for (let k = Math.max(1, Math.round(dt * 90)); k > 0 && this.pts.length; k--) this.pts.pop(); if (this.pts.length) this.rebuild(); else this.mesh.visible = false; }
+  dispose() { scene.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
+}
+// teal spirit eagle: the same eagle model with glassy teal materials
+const SPIRIT_EAGLE_MAT = (() => { const m = new THREE.MeshStandardMaterial({ color: 0x2fd6b8, emissive: 0x139e86, emissiveIntensity: 0.7, roughness: 0.25, metalness: 0.1, flatShading: true, transparent: true, opacity: 0.9, envMap: envTex }); m.userData.shared = true; return m; })();
+const SPIRIT_EAGLE_TIP = (() => { const m = new THREE.MeshStandardMaterial({ color: 0x9fffe6, emissive: 0x3fd6a8, emissiveIntensity: 0.6, roughness: 0.2, flatShading: true, transparent: true, opacity: 0.85, side: THREE.DoubleSide }); m.userData.shared = true; return m; })();
+function spiritEagle(E) {
+  if (E.spirit) return E;
+  E.g.traverse(o => { if (o.isMesh) { o.userData.mat0 = o.material; o.material = o.material.side === THREE.DoubleSide ? SPIRIT_EAGLE_TIP : SPIRIT_EAGLE_MAT; } });
+  E.spirit = true; return E;
+}
+const _wp = new V3(), _wu = new V3(0, 1, 0);
+function eagleTrails(E, dt, on) {
+  if (!E.trails) E.trails = [new WindRibbon(hdr(0.5, 1.6, 0.9)), new WindRibbon(hdr(0.5, 1.6, 0.9)), new WindRibbon(hdr(0.7, 1.4, 1.2), 30, 0.09)];
+  E.trails.forEach((t, i) => {
+    if (!on) { t.fade(dt); return; }
+    t.mesh.visible = true;
+    if (i < 2) { E.wings[i].children[0].localToWorld(_wp.set(0.55, 0, 0)); } else E.tail.localToWorld(_wp.set(0, 0, -0.15));
+    t.push(_wp, _wu);
+  });
+  if (on && Math.random() < 0.5) leaves(E.g.position.x, E.g.position.y, E.g.position.z, 1, 0.8, 1.2, 0.6, 0.2);
+  if (on && Math.random() < 0.6) sparkle(E.g.position.x, E.g.position.y, E.g.position.z, hdr(0.6, 2.0, 1.4), 1, 0.4, 0.5, 0);
+}
+// a second spirit eagle that circles the hunter while the first one strikes
+function eagleEscort(dur = 2.2) {
+  const E = spiritEagle(makeEagle()); E.g.scale.setScalar(2.4); scene.add(E.g);
+  let last = 0;
+  addEffect(null, dur, (k, ef) => {
+    const dt = ef.t - last; last = ef.t; const a = ef.t * 3.2, R = 2.6 + Math.sin(ef.t * 2) * 0.4;
+    const x = pl.x + Math.cos(a) * R, z = pl.z + Math.sin(a) * R, y = 1.6 + Math.sin(ef.t * 3) * 0.4;
+    E.g.position.set(x, y, z); E.g.lookAt(pl.x + Math.cos(a + 0.3) * R, y, pl.z + Math.sin(a + 0.3) * R); E.g.rotateZ(-0.5);
+    E.t += dt; eaglePose(E, 'out', Math.sin(E.t * 18) * 0.6);
+    eagleTrails(E, dt, k < 0.92);
+    if (k >= 0.999) { E.trails.forEach(t => t.dispose()); scene.remove(E.g); }
+  });
+}
+
+const WOLF_CRYSTAL = (() => { const m = new THREE.MeshStandardMaterial({ color: 0x7a4fe0, emissive: 0x3c1490, emissiveIntensity: 0.6, roughness: 0.2, metalness: 0.15, flatShading: true, transparent: true, opacity: 0.9, envMap: envTex }); m.userData.shared = true; return m; })();
+const BEAR_SPIRIT = (() => { const m = new THREE.MeshStandardMaterial({ color: 0xbfffdc, map: tattooTex, emissive: 0xffffff, emissiveMap: tattooTex, emissiveIntensity: 0.45, roughness: 0.35, metalness: 0.05, flatShading: true, transparent: true, opacity: 0.92 }); m.userData.shared = true; return m; })();
+const HUNT_GREEN = hdr(0.5, 1.9, 1.0), HUNT_PURPLE = hdr(1.3, 0.5, 2.2);
+function wolfSummonFx(x, z) {
+  runeCircle(x, z, 1.7, HUNT_PURPLE, 1.8); portalFx(x, z, 1.35, 1.3);
+  sparkle(x, 0.6, z, hdr(1.6, 0.7, 2.4), 18, 2, 0.8, -0.5, 0.4); glint(x, 0.8, z, hdr(1.8, 1.0, 2.4), 3, 1, 0.5, 0);
+}
+function bearSummonFx(x, z, dur = 3.2) {
+  runeCircle(x, z, 3.8, HUNT_GREEN, dur); runeCircle(x, z, 2.4, hdr(0.8, 1.8, 1.2), dur * 0.8);
+  skyBeam(x, z, 1.4, hdr(0.5, 1.7, 0.9), 2.2);
+  [0, 0.25, 0.5].forEach(d => schedule(d, () => ringFx(x, z, HUNT_GREEN, 0.5, 5, 0.8)));
+  // leaves and green sparks whirling up around the bear
+  addEffect(null, dur, (k, ef) => {
+    const f = k > 0.75 ? (1 - k) / 0.25 : 1;
+    for (let i = 0; i < 2; i++) { const a = ef.t * 4 + i * Math.PI + Math.random() * 0.4, r = 2.4 + Math.random() * 0.8, y = (ef.t * 2 + i) % 4; leaves(x + Math.cos(a) * r, 0.3 + y, z + Math.sin(a) * r, f * 0.9, 0.4, 1.0, -0.2, 0.15); }
+    if (Math.random() < f) sparkle(x + rnd(-2.5, 2.5), rnd(0.2, 3), z + rnd(-2.5, 2.5), HUNT_GREEN, 1, 0.5, 0.8, -1);
+  });
+}
+
+/* ---------- more muscle and detail on the summons ---------- */
+const WOLF_SHARD = (() => { const m = new THREE.MeshStandardMaterial({ color: 0xc8a8ff, emissive: 0x7a3fe0, emissiveIntensity: 0.7, roughness: 0.15, metalness: 0.2, flatShading: true, envMap: envTex }); m.userData.shared = true; return m; })();
+const BEAR_CLAW = (() => { const m = new THREE.MeshStandardMaterial({ color: 0xe8fff0, emissive: 0x3fd690, emissiveIntensity: 0.6, roughness: 0.2, flatShading: true }); m.userData.shared = true; return m; })();
+const muscleGeo = new THREE.IcosahedronGeometry(1, 1), shardGeo = new THREE.ConeGeometry(1, 1, 4), clawGeo = new THREE.ConeGeometry(1, 1, 5);
+function bulk(par, mat, r, x, y, z, sx = 1, sy = 1, sz = 1) { const m = new THREE.Mesh(muscleGeo, mat); m.position.set(x, y, z); m.scale.set(r * sx, r * sy, r * sz); m.castShadow = true; par.add(m); return m; }
+function crystShard(par, mat, r, h, x, y, z, rx = 0, rz = 0) { const m = new THREE.Mesh(shardGeo, mat); m.position.set(x, y, z); m.scale.set(r, h, r); m.rotation.set(rx, 0, rz); par.add(m); return m; }
+// wolf: deep chest, heavy shoulders and haunches, thick forelegs, a crest of crystal along the back
+function beastDetailWolf(b, L = 1.1, legL = 0.34) {
+  const B = b.body, by = legL + 0.22, M = WOLF_CRYSTAL;
+  bulk(B, M, 0.25, 0, by - 0.03, 0.3 * L, 1.15, 1.05, 0.95);                 // chest
+  [-1, 1].forEach(s => {
+    bulk(B, M, 0.15, s * 0.17, by + 0.07, 0.26 * L, 1, 1.1, 1.2);            // shoulders
+    bulk(B, M, 0.16, s * 0.15, by + 0.02, -0.27 * L, 0.95, 1.15, 1.15);      // haunches
+    for (let i = 0; i < 3; i++) crystShard(B, WOLF_SHARD, 0.035, 0.16 + i * 0.04, s * (0.12 + i * 0.03), by + 0.2, 0.26 * L - i * 0.05, -0.4, -s * (0.6 + i * 0.2));
+  });
+  for (let i = 0; i < 7; i++) crystShard(B, WOLF_SHARD, 0.04, 0.2 + Math.sin(i / 6 * Math.PI) * 0.16, 0, by + 0.24, (0.32 - i * 0.1) * L, -0.55, 0);
+  b.legs.forEach((lg, i) => {
+    bulk(lg, M, 0.1, 0, -0.07, 0, i < 2 ? 1.15 : 1.05, 1.5, 1.15);             // upper-leg muscle
+    for (let c = -1; c <= 1; c++) crystShard(lg, WOLF_SHARD, 0.018, 0.07, c * 0.04, -legL + 0.02, 0.1, Math.PI / 2 + 0.3, 0);   // claws
+  });
+  // heavier jaw and brow
+  bulk(b.head, M, 0.11, 0, -0.12, 0.2, 1.2, 0.6, 1.4);
+  [-1, 1].forEach(s => crystShard(b.head, WOLF_SHARD, 0.03, 0.12, s * 0.12, 0.17, 0.12, -0.9, -s * 0.3));
+}
+// bear: shoulder hump, massive forearms, glowing claws, chest plate of jade
+function beastDetailBear(b, legL = 0.3) {
+  const B = b.body, by = legL + 0.22, M = BEAR_SPIRIT;
+  bulk(B, M, 0.26, 0, by + 0.16, 0.18, 1.2, 0.85, 1.0);                      // shoulder hump
+  bulk(B, M, 0.26, 0, by - 0.05, 0.3, 1.1, 1.0, 0.85);                        // chest
+  [-1, 1].forEach(s => bulk(B, M, 0.17, s * 0.16, by + 0.02, -0.26, 1, 1.1, 1.1));
+  b.legs.forEach((lg, i) => {
+    bulk(lg, M, 0.11, 0, -0.08, 0, i < 2 ? 1.3 : 1.1, 1.5, 1.2);
+    if (i < 2) for (let c = -1; c <= 1; c++) { const cl = new THREE.Mesh(clawGeo, BEAR_CLAW); cl.scale.set(0.022, 0.09, 0.022); cl.position.set(c * 0.045, -legL + 0.0, 0.13); cl.rotation.x = Math.PI / 2 + 0.5; lg.add(cl); }
+  });
+  for (let i = 0; i < 5; i++) crystShard(B, allyGlow('bsp', [0.5, 2.6, 1.4], 0.85), 0.04, 0.18, (i - 2) * 0.07, by + 0.36, 0.12 - Math.abs(i - 2) * 0.04, -0.3, (i - 2) * 0.25);
+}
+// a wolf lunges as it bites
+function wolfLunge(a, dt) {
+  const p = a.parts; if (!a.lunge || !p.body) return;
+  a.lunge = Math.max(0, a.lunge - dt); const k = 1 - a.lunge / 0.28, f = Math.sin(k * Math.PI);
+  p.body.position.z = f * 0.28; p.body.position.y += f * 0.08; p.body.rotation.x = -f * 0.25; if (p.head) p.head.rotation.x = f * 0.35;
+}
+// the bear rears up on its hind legs, then slams the ground: the earth cracks and rocks fly
+const crackTex = starCanvasTex(256, (x, S) => {
+  const c = S / 2; x.strokeStyle = '#fff'; x.lineCap = 'round';
+  for (let i = 0; i < 11; i++) {
+    let a = i / 11 * Math.PI * 2 + Math.random() * 0.3, r = 10, px = c, py = c; x.lineWidth = 5; x.beginPath(); x.moveTo(px, py);
+    while (r < c - 6) { r += 14 + Math.random() * 10; a += (Math.random() - 0.5) * 0.5; px = c + Math.cos(a) * r; py = c + Math.sin(a) * r; x.lineTo(px, py); x.lineWidth = Math.max(1.5, 5 - r / 30); }
+    x.stroke();
+  }
+});
+const rockMat = (() => { const m = new THREE.MeshStandardMaterial({ color: 0x6a5a44, roughness: 0.9, flatShading: true }); m.userData.shared = true; return m; })();
+function groundShatter(x, z, R = 3) {
+  const m = new THREE.Mesh(discGeo, new THREE.MeshBasicMaterial({ map: crackTex, color: hdr(0.5, 1.6, 0.9), transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }));
+  m.rotation.x = -Math.PI / 2; m.rotation.z = Math.random() * TAU; m.position.set(x, 0.06, z);
+  addEffect(m, 1.6, k => { m.scale.setScalar(R * Math.min(1, k * 8)); m.material.opacity = 0.95 * (k > 0.5 ? (1 - k) / 0.5 : 1); });
+  for (let i = 0; i < 12; i++) {
+    const r = new THREE.Mesh(debrisGeo, rockMat), a = Math.random() * TAU, v = rnd(2, 5), vy = rnd(3, 6), s = rnd(0.8, 2.2), sx = rnd(-6, 6);
+    r.scale.setScalar(s); r.position.set(x, 0.2, z);
+    addEffect(r, 1.0, (k, ef) => { const t = ef.t; r.position.set(x + Math.cos(a) * v * t, Math.max(0.1, 0.2 + vy * t - 9 * t * t), z + Math.sin(a) * v * t); r.rotation.x += 0.2; r.rotation.y += sx * 0.02; r.scale.setScalar(s * (k > 0.7 ? (1 - k) / 0.3 : 1)); });
+  }
+  burst(x, 0.3, z, hdr(0.55, 0.48, 0.36), 26, 5, 0.8, 4);
+  ringFx(x, z, HUNT_GREEN, 0.4, R + 0.6, 0.5); ringFx(x, z, hdr(0.6, 0.55, 0.45), 0.2, R * 0.8, 0.6);
+  leaves(x, 0.4, z, 10, 3, 1.2, 1.2, 0.6); shake(0.25);
+}
+function bearSlamAnim(a, dt) {
+  const p = a.parts, S = a.slam; if (!S || !p.body) return;
+  S.t += dt; const T = S.t;
+  let th;
+  if (T < 0.34) th = -0.95 * Math.sin(T / 0.34 * Math.PI / 2);                 // rise on hind legs
+  else if (T < 0.46) th = -0.95 + (T - 0.34) / 0.12 * 1.1;                    // slam down
+  else th = 0.15 * Math.max(0, 1 - (T - 0.46) / 0.25);                       // settle
+  const zp = -0.25;
+  p.body.rotation.x = th; p.body.position.y = zp * Math.sin(th); p.body.position.z = zp - zp * Math.cos(th);
+  const arm = T < 0.34 ? -1.4 * (T / 0.34) : T < 0.46 ? -1.4 + (T - 0.34) / 0.12 * 1.7 : 0.3 * Math.max(0, 1 - (T - 0.46) / 0.25);
+  if (p.legs) { p.legs[0].rotation.x = arm; p.legs[1].rotation.x = arm; }
+  if (!S.hit && T >= 0.46) { S.hit = true; S.onHit(); }
+  if (T > 0.75) { a.slam = null; p.body.rotation.x = 0; p.body.position.z = 0; }
+}
+// two more spirit eagles dive on the other targets while the hunter's own eagle takes the first
+function spiritStrike(tg, onHit, delay, side) {
+  schedule(delay, () => {
+    const E = spiritEagle(makeEagle()); E.g.scale.setScalar(2.4); scene.add(E.g);
+    const from = new V3(pl.x + side * 1.6, 3.4, pl.z - 0.6), mid = new V3(), prev = from.clone(), back = new V3();
+    let hit = false, last = 0;
+    addEffect(null, 1.25, (k, ef) => {
+      const dt = ef.t - last; last = ef.t; const T = ef.t;
+      const to = tg.e && tg.e.alive ? new V3(tg.e.x, 0.6, tg.e.z) : new V3(tg.x, 0.6, tg.z);
+      let p;
+      if (T < 0.5) { const e = Math.pow(T / 0.5, 1.6); mid.copy(from).lerp(to, 0.5); mid.y = 4.2; const u = 1 - e; p = new V3().addScaledVector(from, u * u).addScaledVector(mid, 2 * u * e).addScaledVector(to, e * e); eaglePose(E, 'dive'); }
+      else { if (!hit) { hit = true; onHit(to.x, to.z); back.set(to.x + side * 2, 4.5, to.z - 1.5); } const e = (T - 0.5) / 0.75; p = to.clone().lerp(back, 1 - (1 - e) * (1 - e)); eaglePose(E, 'out', Math.sin(T * 26) * 0.75); }
+      E.g.position.copy(p); if (p.distanceToSquared(prev) > 1e-6) E.g.lookAt(p.clone().multiplyScalar(2).sub(prev)); prev.copy(p);
+      eagleTrails(E, dt, k < 0.85);
+      if (k > 0.7) E.g.traverse(o => { if (o.isMesh) o.visible = Math.random() > (k - 0.7) * 3; });
+      if (k >= 0.999) { E.trails.forEach(t => t.dispose()); scene.remove(E.g); }
+    });
+  });
+}
+// Beast Tamer basic shot: a jade arrow wrapped in a spiral of wind sparks and falling leaves
+const isBeast = () => pl.cls === 'hunter' && pl.path === 1;
+const LEAF_ARROW_COL = hdr(0.45, 1.7, 0.85);
+function leafTick(m, t) {
+  const p = m.position, bx = -Math.sin(m.rotation.y), bz = -Math.cos(m.rotation.y);
+  if (m.userData.helix) m.userData.helix.rotation.z = t * 30;
+  // sparkles shed along two spiral strands
+  const sx = -bz, sz = bx;
+  for (const off of [0, Math.PI]) { const d = Math.random() * 2.4, a = t * 30 + off - d * 7.2, r = 0.1 + d * 0.1; sparkle(p.x + bx * d + sx * Math.cos(a) * r, p.y + Math.sin(a) * r, p.z + bz * d + sz * Math.cos(a) * r, off ? HUNT_GREEN : hdr(2.2, 2.4, 1.8), 1, 0.05, 0.4, 0, 0.01); }
+  for (let i = 0; i < 3; i++) { const d = Math.random() * 2.2; sparkle(p.x + bx * d + rnd(-0.15, 0.15), p.y + rnd(-0.15, 0.2), p.z + bz * d + rnd(-0.15, 0.15), Math.random() < 0.5 ? hdr(2.4, 2.0, 0.7) : HUNT_GREEN, 1, 0.35, 0.5, -0.4, 0.03); }
+  if (Math.random() < 0.6) { const d = rnd(0.5, 2.5); leaves(p.x + bx * d, p.y, p.z + bz * d, 1, 0.9, 0.9, 0.6, 0.25); }
+}
+function leafPop(x, z) { leaves(x, 0.9, z, 10, 2.6, 1.0, 1.4, 0.25); sparkle(x, 0.9, z, null, 16, 2.4, 0.5, 0.8); sparkle(x, 0.9, z, hdr(2.4, 2.0, 0.7), 8, 2, 0.5, 0.8); glint(x, 1, z, HUNT_GREEN, 2, 1, 0.4, 0); ringFx(x, z, HUNT_GREEN, 0.15, 1.2, 0.3); }
+
+/* ---------- vine trap: curling vines grow out of the ground, leaves unfurl, flowers open, and the rooted are bound ---------- */
+const VINE_MAT = (() => { const m = new THREE.MeshStandardMaterial({ color: 0x3f9a3c, emissive: 0x0e3a12, emissiveIntensity: 0.6, roughness: 0.55 }); m.userData.shared = true; return m; })();
+const VINE_LEAF = (() => { const m = new THREE.MeshStandardMaterial({ color: 0x5ccf4a, emissive: 0x15501a, emissiveIntensity: 0.5, roughness: 0.5, side: THREE.DoubleSide }); m.userData.shared = true; return m; })();
+const PETAL_MATS = [0xff8ad0, 0xfff2fb, 0xffd06a].map(c => { const m = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.25, roughness: 0.5, side: THREE.DoubleSide }); m.userData.shared = true; return m; });
+const vineLeafGeo = (() => { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(0.09, 0.08, 0, 0.22); sh.quadraticCurveTo(-0.09, 0.08, 0, 0); const g = new THREE.ShapeGeometry(sh, 6); return g; })();
+const petalGeo = (() => { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(0.07, 0.06, 0, 0.13); sh.quadraticCurveTo(-0.07, 0.06, 0, 0); return new THREE.ShapeGeometry(sh, 5); })();
+const budGeo = new THREE.SphereGeometry(0.035, 8, 6);
+function makeFlower(petal) {
+  const f = new THREE.Group();
+  for (let i = 0; i < 5; i++) { const p = new THREE.Mesh(petalGeo, petal); p.rotation.set(-1.1, i / 5 * TAU, 0, 'YXZ'); f.add(p); }
+  const c = new THREE.Mesh(budGeo, PETAL_MATS[2]); f.add(c); return f;
+}
+// a tapered tube along a curve; growth is shown by drawing more of it
+function vineTube(curve, r, seg = 40) {
+  const geo = new THREE.TubeGeometry(curve, seg, r, 6, false), pos = geo.attributes.position, C = new V3();
+  for (let i = 0; i <= seg; i++) {
+    curve.getPointAt(i / seg, C); const s = 1 - (i / seg) * 0.85;
+    for (let j = 0; j <= 6; j++) { const k = i * 7 + j; pos.setXYZ(k, C.x + (pos.getX(k) - C.x) * s, C.y + (pos.getY(k) - C.y) * s, C.z + (pos.getZ(k) - C.z) * s); }
+  }
+  pos.needsUpdate = true; geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, VINE_MAT); m.userData.ownGeo = true; m.castShadow = true;
+  m.userData.total = geo.index.count; geo.setDrawRange(0, 0);
+  return m;
+}
+function vineGroup(curves, dur, flowers = true) {
+  const g = new THREE.Group(), parts = [];
+  for (const { curve, r } of curves) {
+    const tube = vineTube(curve, r); g.add(tube);
+    const deco = [];
+    for (let f = 0.12; f < 0.95; f += rnd(0.07, 0.12)) {
+      const lf = new THREE.Mesh(vineLeafGeo, VINE_LEAF), p = curve.getPointAt(f), t = curve.getTangentAt(f);
+      lf.position.copy(p); lf.lookAt(p.clone().add(t)); lf.rotateZ(Math.random() * TAU); lf.rotateX(1.1); lf.scale.setScalar(0.001); g.add(lf);
+      deco.push({ m: lf, at: f, s: rnd(1.6, 2.6) });
+    }
+    if (flowers && Math.random() < 0.6) { const fl = makeFlower(PETAL_MATS[Math.random() < 0.6 ? 0 : 1]); fl.position.copy(curve.getPointAt(0.98)); fl.scale.setScalar(0.001); g.add(fl); deco.push({ m: fl, at: 0.97, s: rnd(2.2, 3.2), spin: true }); }
+    parts.push({ tube, deco });
+  }
+  addEffect(g, dur, (k, ef) => {
+    const grow = Math.min(1, ef.t / 0.55), shrink = k > 0.85 ? (1 - k) / 0.15 : 1, f = Math.min(grow, shrink);
+    for (const P of parts) {
+      P.tube.geometry.setDrawRange(0, Math.floor(P.tube.userData.total * f / 3) * 3);
+      for (const d of P.deco) { const on = Math.max(0, Math.min(1, (f - d.at) / 0.15)); d.m.scale.setScalar(Math.max(0.001, d.s * on)); if (d.spin) d.m.rotation.y += 0.01; }
+    }
+    if (grow < 1 && Math.random() < 0.6) leaves(g.position.x + rnd(-2, 2), 0.3, g.position.z + rnd(-2, 2), 1, 0.8, 1, 0.8);
+  });
+  return g;
+}
+// vines rising and curling over the trap area
+function vineFx(x, z, R, dur = 3.2) {
+  const curves = [];
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * TAU + rnd(-0.2, 0.2), r0 = R * rnd(0.35, 1), sx = Math.cos(a) * r0, sz = Math.sin(a) * r0, h = rnd(1.7, 3.0), curl = rnd(0.5, 1.1) * (Math.random() < 0.5 ? 1 : -1);
+    const pts = []; for (let k = 0; k <= 6; k++) { const t = k / 6, aa = a + Math.PI + curl * t * 3.2, rr = 0.15 + (1 - t) * 0.3 + t * 0.35; pts.push(new V3(sx + Math.cos(aa) * rr * t * 2.2, t * h + Math.sin(t * Math.PI) * 0.4, sz + Math.sin(aa) * rr * t * 2.2)); }
+    pts[0].y = -0.05; curves.push({ curve: new THREE.CatmullRomCurve3(pts), r: rnd(0.11, 0.17) });
+  }
+  // a few long runners crawling along the ground toward the middle
+  for (let i = 0; i < 5; i++) { const a = Math.random() * TAU, pts = []; for (let k = 0; k <= 5; k++) { const t = k / 5, rr = R * (1 - t * 0.85); pts.push(new V3(Math.cos(a + t * 1.2) * rr, 0.06 + Math.sin(t * Math.PI * 2) * 0.05, Math.sin(a + t * 1.2) * rr)); } curves.push({ curve: new THREE.CatmullRomCurve3(pts), r: 0.09 }); }
+  const g = vineGroup(curves, dur); g.position.set(x, 0, z);
+}
+// vines spiralling up around a rooted enemy
+function vineWrap(e, dur = 3) {
+  const h = e.boss ? 3.6 : Math.max(1.3, (e.barY || 1.2) * 1.05), rad = Math.max(0.45, e.r * 1.1), curves = [];
+  for (let v = 0; v < 3; v++) {
+    const a0 = v / 3 * TAU, pts = [];
+    for (let k = 0; k <= 10; k++) { const t = k / 10, a = a0 + t * TAU * 1.3, r = rad * (1.05 - t * 0.25); pts.push(new V3(Math.cos(a) * r, t * h, Math.sin(a) * r)); }
+    curves.push({ curve: new THREE.CatmullRomCurve3(pts), r: 0.1 });
+  }
+  const g = vineGroup(curves, dur, true); g.position.set(e.x, 0, e.z);
+}
+
+/* Beast Tamer basic shot, after the reference: a long jade light-arrow with stacked arrowhead chevrons,
+   a gold and green glitter stream with leaves, and spiral wind rings bursting off the bow */
+const chevGeo = (() => { const sh = new THREE.Shape(); sh.moveTo(0, 0.5); sh.lineTo(0.42, -0.25); sh.lineTo(0.3, -0.32); sh.lineTo(0, 0.18); sh.lineTo(-0.3, -0.32); sh.lineTo(-0.42, -0.25); sh.closePath(); const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); return g; })();
+const chevMats = [hdr(0.6, 2.2, 0.9), hdr(1.8, 2.4, 1.0), hdr(2.2, 2.2, 1.6)].map(c => { const m = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }); m.userData.shared = true; return m; });
+const shaftGeo = (() => { const g = new THREE.CylinderGeometry(0.035, 0.02, 1.6, 6); g.rotateX(Math.PI / 2); g.translate(0, 0, -0.6); return g; })();
+// twin wind spirals wrapped around the arrow's tail, turning as it flies
+const helixGeo = (() => {
+  const pts = []; for (let i = 0; i <= 60; i++) { const t = i / 60, a = t * TAU * 3, r = 0.08 + t * 0.26; pts.push(new V3(Math.cos(a) * r, Math.sin(a) * r, -t * 2.6)); }
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, 0.022, 4, false);
+})();
+const helixMats = [hdr(1.6, 2.2, 1.6), hdr(0.5, 2.0, 0.9)].map(c => { const m = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }); m.userData.shared = true; return m; });
+function makeLeafArrow() {
+  const g = new THREE.Group();
+  const shaft = new THREE.Mesh(shaftGeo, chevMats[2]); g.add(shaft);
+  [[0, 0.62, 0], [-0.32, 0.5, 1], [-0.62, 0.4, 0]].forEach(([z, s, mi]) => { const c = new THREE.Mesh(chevGeo, chevMats[mi]); c.position.z = z; c.scale.setScalar(s); g.add(c); const v = c.clone(); v.rotation.z = Math.PI / 2; g.add(v); });
+  const outer = new THREE.Mesh(streakGeo, streakMat(0x5cff8a, 0.9)), inner = new THREE.Mesh(streakGeo, streakMat(0xfff3a0, 0.85)), vert = new THREE.Mesh(streakGeo, streakMat(0x5cff8a, 0.6));
+  outer.scale.set(0.9, 1, 4.2); inner.scale.set(0.32, 1, 3.4); vert.scale.set(0.6, 1, 3.6); vert.rotation.z = Math.PI / 2;
+  outer.position.z = inner.position.z = vert.position.z = -0.1; g.add(outer, inner, vert);
+  const head = new THREE.Sprite(glowSpriteMat(0x8aff9a, glowTex, 0.85)); head.scale.setScalar(1.4); head.position.z = 0.1; g.add(head);
+  const spin = new THREE.Group(); g.add(spin); g.userData.helix = spin;
+  [0, Math.PI].forEach((r, i) => { const h = new THREE.Mesh(helixGeo, helixMats[i]); h.rotation.z = r; h.position.z = -0.15; spin.add(h); });
+  return g;
+}
+// wind rings spiralling off the bow on release
+function bowWind(x, z, ang) {
+  const dx = Math.sin(ang), dz = Math.cos(ang);
+  for (let i = 0; i < 5; i++) {
+    const m = new THREE.Mesh(i % 2 ? helixGeo : ringGeo, fxMat(i % 2 ? hdr(0.6, 2.0, 1.0) : hdr(1.6, 1.9, 1.6), 0.85)), d = 0.5 + i * 0.38, s0 = 0.3 + i * 0.1;
+    m.position.set(x + dx * d, 0.9, z + dz * d); m.lookAt(x + dx * 10, 0.9, z + dz * 10);
+    if (i % 2) { m.lookAt(x - dx * 10, 0.9, z - dz * 10); m.scale.set(1.6, 1.6, 0.35); }
+    addEffect(m, 0.45, k => { const s = s0 + k * 0.9; if (i % 2) m.scale.set(s * 2.4, s * 2.4, 0.35); else m.scale.setScalar(s); m.rotation.z += 0.4; m.material.opacity = 0.85 * (1 - k); });
+  }
+  sparkle(x + dx * 0.8, 0.9, z + dz * 0.8, hdr(2.4, 2.0, 0.8), 6, 1.6, 0.4, 0, 0.15);
+}
+
 const crystIceGeo = new THREE.OctahedronGeometry(1, 0);
 function crystalSeal(e, dur) {
   const g = new THREE.Group();
@@ -5353,14 +5716,15 @@ function makeProjCol(kind, c) {
   return g;
 }
 function spawnProj(kind, ang, dmg, o = {}) {
+  if (o.leaf) o.col = LEAF_ARROW_COL;
   if (o.basic && !o.col && BASIC_FX[pl.cls]) o.col = BASIC_FX[pl.cls];
-  const def = PROJ[kind], m = o.star ? makeCrystalStar(o.star.pair, o.star.size, true) : o.col ? makeProjCol(kind, o.col) : makeProj(kind);
-  if (o.basic && !o.star) addBasicHalo(m, kind, pl.cls);
+  const def = PROJ[kind], m = o.leaf ? makeLeafArrow() : o.star ? makeCrystalStar(o.star.pair, o.star.size, true) : o.col ? makeProjCol(kind, o.col) : makeProj(kind);
+  if (o.basic && !o.star && !o.leaf) addBasicHalo(m, kind, pl.cls);
   if (o.scale) m.scale.setScalar(o.scale);
   const dx = Math.sin(ang), dz = Math.cos(ang);
   m.position.set(pl.x + dx * 0.5, 0.8, pl.z + dz * 0.5); m.rotation.y = ang; scene.add(m);
   projectiles.push({ m, kind, dx, dz, ang, speed: def.speed * (o.speed || 1), life: def.life * (o.life || 1) * (o.sk ? 1 : BASIC_REACH), kb: o.knock || 0, r: def.r * Math.max(1, (o.scale || 1) * 0.7), dmg, pierce: o.pierce || 0,
-    splash: def.splash || 0, basic: !!o.basic, homing: o.homing ?? def.homing ?? 0, hit: new Set(), col: o.col || projMats(pl.cls).col, star: o.star || null, sk: !!o.sk, crit: !!o.crit, st: o.st || null, spin: kind === 'dagger' && (o.scale || 1) > 2 });
+    splash: def.splash || 0, basic: !!o.basic, homing: o.homing ?? def.homing ?? 0, hit: new Set(), col: o.col || projMats(pl.cls).col, star: o.star || null, leaf: !!o.leaf, sk: !!o.sk, crit: !!o.crit, st: o.st || null, spin: kind === 'dagger' && (o.scale || 1) > 2 });
   netAttack({ k: ATK_K[kind], x: m.position.x, z: m.position.z, a: ang, d: dmg });
 }
 function updateProjectiles(dt) {
@@ -5373,6 +5737,7 @@ function updateProjectiles(dt) {
     }
     p.m.position.x += p.dx * p.speed * dt; p.m.position.z += p.dz * p.speed * dt;
     if (p.spin) p.m.rotation.y += dt * 20;
+    if (p.leaf) leafTick(p.m, p.life);
     if (p.star) starTick(p.m, dt, p.star.size > 0.4);
     else if (Math.random() < (p.basic ? 0.9 : 0.5)) burst(p.m.position.x, 0.8, p.m.position.z, p.col, 1, p.basic ? 0.6 : 0.4, 0.3, 0);
     if (p.basic && p.m.userData.halo && p.kind !== 'arrow') p.m.userData.halo.scale.setScalar(0.42 * (1 + Math.sin(p.life * 40) * 0.18));
@@ -5383,6 +5748,7 @@ function updateProjectiles(dt) {
         p.hit.add(e);
         if (p.sk || rollHit(e)) {
           damageEnemy(e, p.dmg, p.crit, p.dx * p.kb, p.dz * p.kb);   // only skill shots that ask for it push
+          if (p.leaf) leafPop(e.x, e.z);
           if (p.star) starPop(e.x, e.z, p.star.size > 0.4);
           else if (p.basic) basicImpact(pl.cls, p.kind, e.x, e.z);
           if (p.st) applyStatus(e, p.st);
@@ -5657,7 +6023,7 @@ function basicAttack() {
   const C = CLASSES[pl.cls], ang = aimAngleNow();
   pl.attackAnim = 1; pl.alt = !pl.alt;
   if (isHammer()) { pl.facing = ang; schedule(RH.T1 + RH.T2, () => hammerSmash(ang)); return; }
-  if (C.attack === 'arrow') { spawnProj('arrow', ang, S.atk, { basic: 1 }); SFX.shoot(); }
+  if (C.attack === 'arrow') { spawnProj('arrow', ang, S.atk, { basic: 1, leaf: isBeast() }); if (isBeast()) bowWind(pl.x, pl.z, ang); SFX.shoot(); }
   else if (C.attack === 'orb') { spawnProj('orb', ang, S.atk, { basic: 1, star: isChrono() ? STAR_BASIC : null }); SFX.orb(); }
   else if (C.attack === 'bolt') { spawnProj('bolt', ang, S.atk, { pierce: 1, basic: 1 }); SFX.bolt(); }
   else {
@@ -5831,14 +6197,14 @@ function allyVisual(kind, src) {
   let built, seal;
   if (kind === 'wolf') {
     const fl = allyGlow('wfl', [1.9, 0.5, 2.8], 0.8);
-    built = makeQuad({ mat: ghostMat('wolf', 0x2a1840, 0x6a2bd0), ears: 'point', headR: 0.24, legL: 0.34, len: 1.1, tail: 0.6, tailR: 0.075, tailMat: fl, tailAng: 0.8,
+    built = makeQuad({ mat: WOLF_CRYSTAL, ears: 'point', headR: 0.24, legL: 0.34, len: 1.1, tail: 0.6, tailR: 0.075, tailMat: fl, tailAng: 0.8,
       mane: fl, spikes: allyGlow('wsp', [1.2, 0.4, 2.6], 0.9), glow: hdr(2.8, 0.9, 2.8), pawMat: allyGlow('wpw', [1.4, 0.5, 2.6], 0.75) });
     const hr = 0.24, H = built.head;
     const moon = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 6, 16, Math.PI * 1.2), allyGlow('wmn', [2.8, 2.4, 2.8], 0.95)); moon.position.set(0, hr * 0.5, hr * 0.86); moon.rotation.z = 0.9; H.add(moon);
     [-1, 1].forEach(s => { const f = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.07, 6), allyGlow('wfg', [2.8, 2.6, 2.8], 0.95)); f.position.set(s * 0.04, -hr * 0.52, hr * 1.12); f.rotation.x = Math.PI; H.add(f); });
-    seal = allySeal('ws', [1.6, 0.5, 2.8], 0.75);
+    beastDetailWolf(built); seal = allySeal('ws', [1.6, 0.5, 2.8], 0.75);
   } else if (kind === 'bear') {
-    built = makeQuad({ mat: ghostMat('bear', 0x1a6a40, 0x30ff9a), ears: 'round', headR: 0.3, legL: 0.3, tail: 0.12, tailR: 0.07, glow: hdr(1.0, 2.8, 1.8),
+    built = makeQuad({ mat: BEAR_SPIRIT, ears: 'round', headR: 0.3, legL: 0.3, tail: 0.12, tailR: 0.07, glow: hdr(1.0, 2.8, 1.8),
       horns: allyGlow('bhn', [1.6, 2.8, 1.2], 0.9), spikes: allyGlow('bsp', [0.5, 2.6, 1.4], 0.85), pawMat: allyGlow('bpw', [0.6, 2.8, 1.4], 0.8) });
     const by = 0.3 + 0.22;
     [-1, 1].forEach(s => {
@@ -5846,7 +6212,7 @@ function allyVisual(kind, src) {
       const dot = new THREE.Mesh(new THREE.OctahedronGeometry(0.035), allyGlow('brn', [0.8, 2.8, 1.6], 0.9)); dot.position.set(s * 0.3, by + 0.04, 0.22); built.body.add(dot);
     });
     const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.05), allyGlow('bgm', [2.2, 2.8, 1.6], 0.95)); gem.scale.y = 1.5; gem.position.set(0, 0.3 * 0.55, 0.3 * 0.86); built.head.add(gem);
-    seal = allySeal('bs', [0.6, 2.8, 1.4], 0.7);
+    beastDetailBear(built); seal = allySeal('bs', [0.6, 2.8, 1.4], 0.7);
   } else {
     const g0 = src.clone(); g0.position.set(0, 0, 0); g0.rotation.set(0, 0, 0); g0.visible = true;
     const gm = ghostMat('clone', 0x1a0c2a, 0x8a3aff);
@@ -5948,7 +6314,7 @@ function updateAllies(dt) {
     if (e) {
       const dx = e.x - a.x, dz = e.z - a.z, d = Math.hypot(dx, dz) || 0.01;
       a.g.rotation.y = lerpAngle(a.g.rotation.y, Math.atan2(dx, dz), 1 - Math.exp(-dt * 12));
-      if (d > e.r + a.range) { mx = dx / d; mz = dz / d; } else if (a.atkCd <= 0) { a.atkCd = a.rate; allyHit(a, e); }
+      if (d > e.r + a.range) { mx = dx / d; mz = dz / d; } else if (a.atkCd <= 0 && !a.slam) { a.atkCd = a.rate; if (a.kind === 'bear') { const ry = a.g.rotation.y; a.slam = { t: 0, hit: false, onHit: () => { const fx = a.x + Math.sin(ry) * 1.5, fz = a.z + Math.cos(ry) * 1.5; groundShatter(fx, fz, 3); if (e.pvp || e.alive) allyHit(a, e); } }; } else { a.lunge = 0.28; allyHit(a, e); } }
     } else {
       const dx = pl.x - a.x, dz = pl.z - a.z, d = Math.hypot(dx, dz) || 0.01;
       if (d > 3) { mx = dx / d; mz = dz / d; a.g.rotation.y = lerpAngle(a.g.rotation.y, Math.atan2(dx, dz), 1 - Math.exp(-dt * 10)); }
@@ -5956,6 +6322,7 @@ function updateAllies(dt) {
     const moving = !!(mx || mz);
     if (moving) { a.x += mx * a.speed * dt; a.z += mz * a.speed * dt; collide(a, 0.4); }
     allyTick(a, dt, moving);
+    if (a.kind === 'bear') bearSlamAnim(a, dt); else if (a.kind === 'wolf') wolfLunge(a, dt);
     a.g.position.set(a.x, a.y, a.z);
     a.g.scale.setScalar(a.sc * allyLife(a));
     if (Math.random() < 0.15) burst(a.x, 0.6, a.z, a.kind === 'bear' ? hdr(0.6, 2.8, 1.4) : hdr(1.4, 0.4, 2.6), 1, 0.6, 0.5, -0.5);
@@ -6063,7 +6430,9 @@ function eagleSwoop(targets, onHit, col) {
   if (!eagleOn()) { targets.forEach((t, k) => schedule(0.3 + k * 0.25, () => onHit(t.e && t.e.alive ? t.e.x : t.x, t.e && t.e.alive ? t.e.z : t.z))); return; }
   if (EG.seq) eagleLand();
   const F = EG.fly || (EG.fly = makeEagle());
-  const from = eagleHomeWorld(); F.g.position.copy(from); F.g.scale.setScalar(eagleWorldScale()); F.g.rotation.set(0, pl.facing, 0); scene.add(F.g);
+  spiritEagle(F);
+  const from = eagleHomeWorld(); F.g.position.copy(from); F.g.scale.setScalar(eagleWorldScale() * 1.8); F.g.rotation.set(0, pl.facing, 0); scene.add(F.g);
+  sparkle(from.x, from.y, from.z, HUNT_GREEN, 14, 2, 0.6, 0); leaves(from.x, from.y, from.z, 6, 2, 1, 0.8);
   const legs = [{ k: 'up', d: 0.28, to: () => new V3(from.x - Math.sin(pl.facing) * 0.8, from.y + 2.6, from.z - Math.cos(pl.facing) * 0.8) }];
   for (const t of targets) {
     const at = () => t.e && t.e.alive ? new V3(t.e.x, 0.55, t.e.z) : new V3(t.x, 0.55, t.z);
@@ -6085,6 +6454,7 @@ function updateEagle(dt) {
   const want = eagleOn();
   if (!want) { if (EG.seq) eagleLand(); if (EG.perch && EG.perch.g.parent) EG.perch.g.parent.remove(EG.perch.g); return; }
   if (!EG.perch) EG.perch = makeEagle();
+  if (EG.fly && (EG.seq || EG.fly.trails)) eagleTrails(EG.fly, dt, !!EG.seq);
   if (!EG.seq) { eagleHover(EG.perch, dt); eaglePerchOn(EG.perch, model.head); return; }
   const S = EG.seq, F = EG.fly; let L = S.legs[S.i];
   S.t += dt;
@@ -6147,21 +6517,22 @@ const PATHS = {
       why: 'DEX เพิ่มพลังโจมตีของคุณและสัตว์ที่เรียก · VIT ให้เลือดหนาเอาตัวรอด · AGI ยิงเร็วขึ้น',
       skills: [
         { name: 'เรียกหมาป่าเงา', desc: 'เรียกหมาป่า 2 ตัวไล่กัดศัตรูนาน 12 วิ', mp: 30, cd: 14, icon: 'volley', ai: 'buff',
-          fn: P => { for (const s of [-1, 1]) spawnAlly('wolf', pl.x + s * 1.3, pl.z + rnd(-0.5, 0.5), 12, P * 0.85); SFX.skill(); } },
+          fn: P => { for (const s of [-1, 1]) { const x = pl.x + s * 1.3, z = pl.z + rnd(-0.5, 0.5); wolfSummonFx(x, z); spawnAlly('wolf', x, z, 12, P * 0.85); } runeCircle(pl.x, pl.z, 2.4, HUNT_PURPLE, 1.4, pl); SFX.skill(); } },
         { name: 'กับดักเถาวัลย์', desc: 'ตรึงศัตรูให้อยู่กับที่ 3 วิ และลดเกราะ (รับดาเมจ +25%) 6 วิ', mp: 22, cd: 9, icon: 'frost',
-          fn: P => { const t = aimPoint(13), c = hdr(0.6, 2.6, 0.8); telegraph(t.x, t.z, 3, 0.3, c); schedule(0.3, () => { aoe(t.x, t.z, 3, P * 1.3, { root: 3, brk: 6 }); spikeRing(t.x, t.z, 3, vineMat, 14, 3); ringFx(t.x, t.z, c, 0.3, 3.2, 0.6); SFX.skill(); }); } },
+          fn: P => { const t = aimPoint(13), c = hdr(0.6, 2.6, 0.8); telegraph(t.x, t.z, 3, 0.3, c); runeCircle(t.x, t.z, 3.4, HUNT_GREEN, 3.4); schedule(0.3, () => { for (const e of enemies) if (e.alive && Math.hypot(e.x - t.x, e.z - t.z) < 3 + e.r) vineWrap(e, 3); aoe(t.x, t.z, 3, P * 1.3, { root: 3, brk: 6 }); vineFx(t.x, t.z, 3, 3.2); ringFx(t.x, t.z, c, 0.3, 3.2, 0.6); leaves(t.x, 0.4, t.z, 24, 2.5, 1.6, 1.0, 1.4); SFX.skill(); }); } },
         { name: 'อินทรีเพลิงโฉบ', desc: 'อินทรีทองบนหัวบินขึ้น โฉบลงใส่ศัตรู 3 ตัวทีละตัว ระเบิดรอบจุดที่โฉบ แล้วบินกลับมาเกาะหัว', mp: 24, cd: 8, icon: 'meteor',
           fn: P => {
-            const c = hdr(2.8, 1.4, 0.4), used = new Set(), tg = []; SFX.skill();
+            const c = HUNT_GREEN, used = new Set(), tg = []; SFX.skill(); runeCircle(pl.x, pl.z, 2.2, HUNT_GREEN, 1.2, pl);
             for (let k = 0; k < 3; k++) {
               const e = nearestEnemy(14, pl.x, pl.z, used); if (e) used.add(e);
               const pv = !e && allyPvpTarget({ x: pl.x, z: pl.z });
               tg.push(e ? { e, x: e.x, z: e.z } : pv ? { x: pv.x, z: pv.z } : { x: pl.x + Math.sin(pl.facing) * (4 + k * 2), z: pl.z + Math.cos(pl.facing) * (4 + k * 2) });
             }
-            eagleSwoop(tg, (x, z) => { aoe(x, z, 2, P * 1.7, { knock: 4 }); ringFx(x, z, c, 0.2, 2.2, 0.4); burst(x, 0.6, z, c, 16, 4); SFX.hit(); shake(0.08); }, c);
+            const hitFx = (x, z) => { aoe(x, z, 2, P * 1.7, { knock: 4 }); ringFx(x, z, c, 0.2, 2.2, 0.4); burst(x, 0.6, z, c, 10, 4); leaves(x, 0.6, z, 12, 3, 1.2, 1.2, 0.4); sparkle(x, 0.8, z, HUNT_GREEN, 10, 2.5, 0.6, 0.6); SFX.hit(); shake(0.08); };
+            eagleSwoop(tg.slice(0, 1), hitFx, c); spiritStrike(tg[1], hitFx, 0.12, -1); spiritStrike(tg[2], hitFx, 0.24, 1);
           } },
         { name: 'ราชันแห่งพงไพร', desc: 'อันติเมท: อัญเชิญหมีวิญญาณยักษ์ทุบศัตรูจนมึนงง 14 วิ และฟื้นเลือด 25%', mp: 70, cd: 50, icon: 'smash', ult: true, ai: 'buff',
-          fn: P => { const a = pl.facing; spawnAlly('bear', pl.x + Math.sin(a) * 2, pl.z + Math.cos(a) * 2, 14, P * 2.4); healSelf(0.25); pillarFx(pl.x, pl.z, hdr(0.6, 2.8, 1.4), 1.4, 8, 0.9); shake(0.4); SFX.boom(); } },
+          fn: P => { const a = pl.facing, bx = pl.x + Math.sin(a) * 2, bz = pl.z + Math.cos(a) * 2; bearSummonFx(bx, bz); spawnAlly('bear', bx, bz, 14, P * 2.4); healSelf(0.25); shake(0.4); SFX.boom(); } },
       ] },
   ],
   knight: [
@@ -10205,16 +10576,17 @@ function pvpHurt(r, raw) {
 const ghosts = [];
 function ghostProj(kind, cls, x, z, ang, pa = 0) {
   const def = PROJ[kind]; if (!def || !CLASSES[cls]) return;
-  const star = cls === 'mage' && pa === 1 && kind === 'orb';
-  const basic = !star && kind !== 'dagger' && BASIC_FX[cls], m = star ? makeCrystalStar(STAR_BASIC.pair, STAR_BASIC.size, true) : basic ? makeProjCol(kind, BASIC_FX[cls]) : makeProj(kind, cls);
+  const star = cls === 'mage' && pa === 1 && kind === 'orb', leaf = cls === 'hunter' && pa === 1 && kind === 'arrow';
+  const basic = !star && !leaf && kind !== 'dagger' && BASIC_FX[cls], m = leaf ? makeLeafArrow() : star ? makeCrystalStar(STAR_BASIC.pair, STAR_BASIC.size, true) : basic ? makeProjCol(kind, BASIC_FX[cls]) : makeProj(kind, cls);
   if (basic) addBasicHalo(m, kind, cls); m.position.set(x, 0.8, z); m.rotation.y = ang; scene.add(m);
-  ghosts.push({ m, star, dx: Math.sin(ang), dz: Math.cos(ang), speed: def.speed, life: def.life });
+  ghosts.push({ m, star, leaf, dx: Math.sin(ang), dz: Math.cos(ang), speed: def.speed, life: def.life });
 }
 function updateGhosts(dt) {
   for (let i = ghosts.length - 1; i >= 0; i--) {
     const g = ghosts[i]; g.life -= dt;
     g.m.position.x += g.dx * g.speed * dt; g.m.position.z += g.dz * g.speed * dt;
     if (g.star) starTick(g.m, dt, false);
+    if (g.leaf) leafTick(g.m, g.life);
     if (g.life <= 0) { scene.remove(g.m); ghosts.splice(i, 1); }
   }
 }
