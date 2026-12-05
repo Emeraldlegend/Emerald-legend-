@@ -2753,7 +2753,7 @@ function forgeHTML() {
    boss arena to the north, a trail between them). Each land swaps the
    ground, sky, fog, lights and its own lazily-built scenery group.
    ===================================================================== */
-const WORLD_R = 54, RUINS = { x: 0, z: -40 };
+let WORLD_R = 54; const RUINS = { x: 0, z: -40 };
 const obstacles = [], SHRINE_OBS = [], SHRINE_MESH = [];
 const DG_R = 21, dg = { on: false, floor: 0, ret: 0, phase: '', t: 0, bd: false, theme: -1, mode: 'tower', tier: 50, got: [], diff: 'easy' };
 const wrand = mulberry32(2026);
@@ -2763,7 +2763,7 @@ const forestGround = ground.material;
 const dirtMat = new THREE.MeshStandardMaterial({ color: 0x3a3120, roughness: 1, transparent: true, opacity: 0.8, depthWrite: false });
 const dirt = new THREE.Mesh(new THREE.CircleGeometry(4.6, 40), dirtMat); dirt.rotation.x = -Math.PI / 2; dirt.position.y = 0.005; scene.add(dirt);
 const path = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 28), dirtMat); path.rotation.x = -Math.PI / 2; path.position.set(0, 0.004, -18); scene.add(path);
-const okSpot = (x, z) => Math.hypot(x, z) > 8.5 && Math.hypot(x - RUINS.x, z - RUINS.z) > 11 && !(Math.abs(x) < 3 && z < -2 && z > -33);
+const okSpot = (x, z) => Math.hypot(x, z) > 8.5 && Math.hypot(x - RUINS.x, z - RUINS.z) > 11 && !(Math.abs(x) < 3 && z < -2 && z > RUINS.z + 7);
 
 const band = (name, min, max, r, kinds) => ({ name, min, max, r, kinds });
 const MAPS = [
@@ -6926,15 +6926,16 @@ function updateQuestUI() {
 }
 const mm = $('minimap'), mctx = mm.getContext('2d');
 function drawMinimap() {
-  const s = mm.width, half = s / 2, sc = half / (WORLD_R + 4), c = mctx;
+  const s = mm.width, half = s / 2, wideMM = WORLD_R > 60, sc = half / (wideMM ? 58 : WORLD_R + 4), c = mctx, mox = wideMM ? pl.x : 0, moz = wideMM ? pl.z : 0, C0x = half - mox * sc, C0y = half - moz * sc;
   c.clearRect(0, 0, s, s); c.save();
   c.beginPath(); c.arc(half, half, half - 2, 0, TAU); c.clip();
   c.fillStyle = MAP.mm[0]; c.fillRect(0, 0, s, s);
-  c.fillStyle = MAP.mm[1]; c.beginPath(); c.arc(half, half, half, 0, TAU); c.arc(half, half, ZONES[1].r * sc, 0, TAU, true); c.fill();
+  c.fillStyle = MAP.mm[1]; c.beginPath(); c.arc(half, half, half, 0, TAU); c.arc(C0x, C0y, ZONES[1].r * sc, 0, TAU, true); c.fill();
   c.strokeStyle = 'rgba(242,195,91,.25)'; c.lineWidth = 2;
-  [ZONES[0].r, ZONES[1].r].forEach(r => { c.beginPath(); c.arc(half, half, r * sc, 0, TAU); c.stroke(); });
-  const P = (x, z) => [half + x * sc, half + z * sc];
-  c.fillStyle = 'rgba(80,60,30,.6)'; c.fillRect(half - 1.6 * sc, P(0, -32)[1], 3.2 * sc, 28 * sc);
+  [ZONES[0].r, ZONES[1].r].forEach(r => { c.beginPath(); c.arc(C0x, C0y, r * sc, 0, TAU); c.stroke(); });
+  if (wideMM) { c.strokeStyle = MAP.rimCol || 'rgba(150,140,110,.75)'; c.lineWidth = 7; c.beginPath(); c.arc(C0x, C0y, (WORLD_R + 3) * sc, 0, TAU); c.stroke(); }
+  const P = (x, z) => [half + (x - mox) * sc, half + (z - moz) * sc];
+  c.fillStyle = 'rgba(80,60,30,.6)'; c.fillRect(P(0, 0)[0] - 1.6 * sc, P(0, RUINS.z + 8)[1], 3.2 * sc, (-RUINS.z - 12) * sc);
   let [x, y] = P(0, 0); c.fillStyle = '#f2c35b'; c.beginPath(); c.arc(x, y, 7, 0, TAU); c.fill();
   [x, y] = P(RUINS.x, RUINS.z); c.strokeStyle = '#b06bff'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 14, 0, TAU); c.stroke();
   for (const e of enemies) { [x, y] = P(e.x, e.z); c.fillStyle = e.boss ? '#d070ff' : e.fam === 'wisp' ? '#a66bff' : '#ff5a6e'; c.beginPath(); c.arc(x, y, e.boss ? 11 : 4.5, 0, TAU); c.fill(); }
@@ -11749,6 +11750,511 @@ function updateCamera(dt) {
   if (shakeAmt > 0) { camera.position.x += rnd(-1, 1) * shakeAmt * 0.3; camera.position.y += rnd(-1, 1) * shakeAmt * 0.3; shakeAmt = Math.max(0, shakeAmt - dt * 2); }
   key.position.set(pl.x + 8, 16, pl.z + 6); key.target.position.set(pl.x, 0, pl.z);
 }
+
+/* =====================================================================
+   WIDE LANDS — open-world maps with rolling hills and a mountain rim.
+   Gameplay stays on the flat x/z plane; the hills are a pure height lift
+   applied to every vertex in the shaders (world y += terrain(x, z)), so
+   characters, monsters, effects, shadows and name plates all follow the
+   ground without touching any game logic.
+   ===================================================================== */
+const TERR = { on: false, ok: false, A: 2.6, R: 150, rz: -95, flat: [], edge: [16, 6, -12, 30] };
+const TERR_F = { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, 0, 0)) };
+const TERR_E = { value: new THREE.Vector4(16, 6, 138, 180) };
+const TERR_U = { value: new THREE.Vector4(0, 150, -95, 0) };
+const terrSS = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function terrRaw(x, z) {
+  const r = Math.hypot(x, z), A = TERR.A, R = TERR.R;
+  const h = A * (Math.sin(x * 0.043 + 1.3) * Math.sin(z * 0.051 + 0.7) + 0.55 * Math.sin(x * 0.097 + z * 0.061 + 2.1) + 0.3 * Math.sin(z * 0.17 - x * 0.083 + 0.4));
+  let m = terrSS(9, 30, r) * terrSS(13, 32, Math.hypot(x, z - TERR.rz));
+  const onPath = (z < -2 && z > TERR.rz + 8) ? 1 : 0;
+  m *= 1 - onPath * (1 - terrSS(2.5, 12, Math.abs(x)));
+  let fm = 1; for (const f of TERR.flat) fm *= terrSS(f[2], f[2] + 14, Math.hypot(x - f[0], z - f[1]));
+  m *= fm;
+  const E = TERR.edge;
+  if (E[0] < 0) m *= 1 - terrSS(R - 25, R, r);                          // a sea shore: the hills settle into a beach
+  return h * m + terrSS(R + E[2], R + E[3], r) * (E[0] + E[1] * Math.sin(x * 0.07) * Math.cos(z * 0.06)) * fm;
+}
+function terrH(x, z) { return TERR.on ? terrRaw(x, z) : 0; }
+const TERR_GLSL = `
+uniform vec4 uElTerr;
+uniform vec4 uElFlat[12];
+uniform vec4 uElEdge;
+float elTerrH(vec2 p) {
+#ifdef EL_NOTERR
+  return 0.0;
+#endif
+  if (uElTerr.w < 0.5) return 0.0;
+  float x = p.x, z = p.y, r = length(p), A = uElTerr.x, R = uElTerr.y;
+  float h = A * (sin(x * 0.043 + 1.3) * sin(z * 0.051 + 0.7) + 0.55 * sin(x * 0.097 + z * 0.061 + 2.1) + 0.3 * sin(z * 0.17 - x * 0.083 + 0.4));
+  float m = smoothstep(9.0, 30.0, r) * smoothstep(13.0, 32.0, length(vec2(x, z - uElTerr.z)));
+  float onPath = (z < -2.0 && z > uElTerr.z + 8.0) ? 1.0 : 0.0;
+  m *= 1.0 - onPath * (1.0 - smoothstep(2.5, 12.0, abs(x)));
+  float fm = 1.0;
+  for (int i = 0; i < 12; i++) { vec4 f = uElFlat[i]; if (f.z > 0.0) fm *= smoothstep(f.z, f.z + 14.0, length(vec2(x - f.x, z - f.y))); }
+  m *= fm;
+  if (uElEdge.x < 0.0) m *= 1.0 - smoothstep(R - 25.0, R, r);
+  return h * m + smoothstep(uElEdge.z, uElEdge.w, r) * (uElEdge.x + uElEdge.y * sin(x * 0.07) * cos(z * 0.06)) * fm;
+}
+`;
+(function terrInstall() {
+  try {
+    const SC = THREE.ShaderChunk, SL = THREE.ShaderLib, MP = THREE.Material && THREE.Material.prototype;
+    if (!SC || !SL || !SL.sprite || !MP || typeof SC.project_vertex !== 'string') return;
+    const pv = SC.project_vertex.replace(/mvPosition\s*=\s*modelViewMatrix\s*\*\s*mvPosition\s*;/, '{ vec4 elW = modelMatrix * mvPosition; elW.y += elTerrH(elW.xz); mvPosition = viewMatrix * elW; }');
+    const wv = SC.worldpos_vertex.replace(/worldPosition\s*=\s*modelMatrix\s*\*\s*worldPosition\s*;/, 'worldPosition = modelMatrix * worldPosition; worldPosition.y += elTerrH(worldPosition.xz);');
+    const sv = SL.sprite.vertexShader.replace(/vec4 mvPosition\s*=\s*modelViewMatrix\s*\*\s*vec4\(\s*0\.0\s*,\s*0\.0\s*,\s*0\.0\s*,\s*1\.0\s*\)\s*;/, 'vec4 elW = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0); elW.y += elTerrH(elW.xz); vec4 mvPosition = viewMatrix * elW;');
+    const au = auMat.vertexShader.replace(/vec4 mv = modelViewMatrix \* vec4\(position, 1\.0\);/, 'vec4 elW = modelMatrix * vec4(position, 1.0); elW.y += elTerrH(elW.xz); vec4 mv = viewMatrix * elW;');
+    if (pv === SC.project_vertex || wv === SC.worldpos_vertex || sv === SL.sprite.vertexShader || au === auMat.vertexShader) { console.warn('wide lands: shader hooks not found, hills off'); return; }
+    const orig = [SC.common, SC.project_vertex, SC.worldpos_vertex, SL.sprite.vertexShader, auMat.vertexShader];
+    SC.common += TERR_GLSL; SC.project_vertex = pv; SC.worldpos_vertex = wv; SL.sprite.vertexShader = sv;
+    auMat.vertexShader = TERR_GLSL + au; auMat.needsUpdate = true;
+    MP.onBeforeCompile = function (shader) { shader.uniforms.uElTerr = TERR_U; shader.uniforms.uElFlat = TERR_F; shader.uniforms.uElEdge = TERR_E; };
+    TERR.ok = true;
+    // safety net: if any GPU rejects the hill shaders, put the stock ones back and keep the wide map flat
+    if (renderer.debug) renderer.debug.onShaderError = (gl, program, vs, fs) => {
+      console.warn('wide lands: shader error, hills off', gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs));
+      if (!TERR.ok) return;
+      TERR.ok = false; TERR.on = false; TERR_U.value.w = 0;
+      [SC.common, SC.project_vertex, SC.worldpos_vertex, SL.sprite.vertexShader, auMat.vertexShader] = orig;
+      setTimeout(() => { scene.traverse(o => { const ms = o.material ? [].concat(o.material) : []; for (const mm of ms) mm.needsUpdate = true; }); terrNormals(); }, 0);
+    };
+  } catch (e) { console.warn('wide lands: install failed', e); }
+})();
+
+/* the big ground: a fine grid (the old disc had no inner vertices to bend) */
+const GROUND_HALF = 300, GROUND_SEG = 300;
+{
+  const g = new THREE.PlaneGeometry(GROUND_HALF * 2, GROUND_HALF * 2, GROUND_SEG, GROUND_SEG);
+  const uv = g.attributes && g.attributes.uv, k = GROUND_HALF * 2 / 144;          // keep the old 144 m texture span
+  if (uv) for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * k, uv.getY(i) * k);
+  if (ground.geometry) ground.geometry.dispose();
+  ground.geometry = g;
+}
+let terrNormFor = null;
+function terrNormals() {
+  const key = TERR.on ? `${TERR.A}|${TERR.R}|${TERR.rz}|${JSON.stringify(TERR.flat)}|${TERR.edge}` : 'flat';
+  if (terrNormFor === key) return; terrNormFor = key;
+  const g = ground.geometry, p = g.attributes && g.attributes.position, n = g.attributes && g.attributes.normal, e = 0.8;
+  if (!p || !n) return;
+  for (let i = 0; i < p.count; i++) {
+    const wx = p.getX(i), wz = -p.getY(i);
+    if (!TERR.on) { n.setXYZ(i, 0, 0, 1); continue; }
+    const dx = (terrRaw(wx + e, wz) - terrRaw(wx - e, wz)) / (2 * e), dz = (terrRaw(wx, wz + e) - terrRaw(wx, wz - e)) / (2 * e);
+    const L = Math.hypot(dx, 1, dz);
+    n.setXYZ(i, -dx / L, dz / L, 1 / L);                                // world (-dx, 1, -dz) in the plane's local frame
+  }
+  n.needsUpdate = true;
+}
+
+/* per-land wide settings: radius, boss arena distance, zone scale, view distance */
+const WIDE = {
+  0: { R: 150, rz: -95, k: 2.4, A: 2.6, fogN: 42, fogF: 138, flat: [] },
+  1: { R: 150, rz: -95, k: 2.4, A: 2.8, fogN: 50, fogF: 150, flat: [] },
+  2: { R: 150, rz: -95, k: 2.4, A: 2.0, fogN: 60, fogF: 175, flat: [[-80, -55, 11], [92, 30, 12], [-70, 85, 10]], edge: [-5, 0, 1, 26] },
+  3: { R: 150, rz: -95, k: 2.4, A: 2.2, fogN: 36, fogF: 120, flat: [] },
+  4: { R: 150, rz: -95, k: 2.4, A: 2.4, fogN: 44, fogF: 140, flat: [[52, 38, 14], [-62, -24, 12], [72, -55, 11], [-40, 82, 13]] },
+  5: { R: 150, rz: -95, k: 2.4, A: 2.2, fogN: 48, fogF: 150, flat: [[-85, -60, 26], [95, -35, 22], [100, 70, 20], [-90, 75, 24], [-52, 30, 8], [60, 72, 7],
+      [Math.cos(-2.0) * 225, Math.sin(-2.0) * 225, 43], [Math.cos(0.9) * 225, Math.sin(0.9) * 225, 37], [Math.cos(2.5) * 225, Math.sin(2.5) * 225, 33]] },
+};
+const ruinsHome = { x: RUINS.x, z: RUINS.z };
+function wideApply(m) {
+  const W = !m.hidden && !m.town && !m.dungeon && !m.duel ? WIDE[m.id] : null;
+  WORLD_R = W ? W.R : 54; RUINS.z = W ? W.rz : ruinsHome.z;
+  for (const b of m.bands) { if (b.r0 === undefined) b.r0 = b.r; b.r = W && b.r0 < 999 ? Math.round(b.r0 * W.k) : b.r0; }
+  ruinRune.position.z = RUINS.z; beacon.position.z = RUINS.z;
+  const z0 = -4, z1 = RUINS.z + 8, len = z0 - z1;                         // the trail from the shrine to the arena
+  path.scale.set(1, len / 28, 1); path.position.z = (z0 + z1) / 2;
+  if (W) Object.assign(TERR, { A: W.A, R: W.R, rz: W.rz, flat: W.flat, edge: W.edge || [16, 6, -12, 30] });
+  TERR_E.value.set(TERR.edge[0], TERR.edge[1], TERR.R + TERR.edge[2], TERR.R + TERR.edge[3]);
+  TERR_F.value.forEach((v, i) => { const f = W && W.flat[i]; v.set(f ? f[0] : 0, f ? f[1] : 0, f ? f[2] : 0, 0); });
+  TERR.on = !!W && TERR.ok;
+  TERR_U.value.set(TERR.A, TERR.R, TERR.rz, TERR.on ? 1 : 0);
+  terrNormals();
+  return W;
+}
+const _loadMapW = loadMap;
+loadMap = function (id) {
+  const m = MAPS[id] || MAPS[0];
+  const W = wideApply(m);
+  _loadMapW(id);
+  if (W) { scene.fog.near = W.fogN; scene.fog.far = W.fogF; }
+};
+
+/* name plates, damage numbers and bars ride the hills too */
+const _toScreenW = toScreen;
+toScreen = function (x, y, z) { return _toScreenW(x, y + terrH(x, z), z); };
+
+/* the camera rises and falls with the ground under the hero, and never dips into a hill */
+let camTerr = 0;
+const _camW = updateCamera;
+updateCamera = function (dt) {
+  if (!TERR.on) { if (camTerr) { camera.position.y -= camTerr; camTerr = 0; } return _camW(dt); }
+  camera.position.y -= camTerr;
+  _camW(dt);
+  camTerr += (terrH(pl.x, pl.z) - camTerr) * Math.min(1, dt * 6);
+  camera.position.y += camTerr;
+  const floor = terrH(camera.position.x, camera.position.z) + 1.4;
+  let need = floor;
+  const py = terrH(pl.x, pl.z) + 1.0, cx = camera.position.x, cz = camera.position.z;
+  for (const t of [0.3, 0.55, 0.8]) {                                   // a hill between the camera and the hero: rise over it
+    const gx = pl.x + (cx - pl.x) * t, gz = pl.z + (cz - pl.z) * t, gh = terrH(gx, gz) + 0.9;
+    need = Math.max(need, py + (gh - py) / t);
+  }
+  if (camera.position.y < need) { camera.position.y = need; if (state !== 'menu') camera.lookAt(pl.x, (CAM.lift || 0.6) + camTerr, pl.z); }
+  key.position.y += camTerr; key.target.position.y += camTerr;
+  groundPlane.constant = -camTerr;
+};
+
+
+/* flat effect decals (rune circles, rings, ground planes) have too few vertices to hug the hills:
+   while the hills are on, every plane / circle / ring that gets added is swapped for a finer copy */
+const FINE_GEO = new Map();
+function fineGeo(g) {
+  if (!g || !g.parameters || (g.userData && g.userData.elFine)) return g;
+  const p = g.parameters, pos = g.attributes && g.attributes.position;
+  let k = null, mk = null;
+  if (g.type === 'PlaneGeometry') {
+    if (p.widthSegments >= 8 && p.heightSegments >= 8) return g;
+    if (pos && (Math.abs(pos.getX(0) + p.width / 2) > 1e-5 || Math.abs(pos.getY(0) - p.height / 2) > 1e-5)) return g;
+    k = `P${p.width}|${p.height}`; mk = () => new THREE.PlaneGeometry(p.width, p.height, 12, 12);
+  } else if (g.type === 'CircleGeometry') {
+    if (pos && pos.count > 1 && Math.abs(pos.getX(1) - p.radius * Math.cos(p.thetaStart)) > 1e-5) return g;
+    k = `C${p.radius}|${p.segments}|${p.thetaStart}|${p.thetaLength}`; mk = () => new THREE.RingGeometry(0, p.radius, Math.max(p.segments, 8), 6, p.thetaStart, p.thetaLength);
+  } else if (g.type === 'RingGeometry') {
+    if (p.phiSegments >= 4 || (p.outerRadius - p.innerRadius) < 1.2) return g;
+    k = `R${p.innerRadius}|${p.outerRadius}|${p.thetaSegments}|${p.thetaStart}|${p.thetaLength}`; mk = () => new THREE.RingGeometry(p.innerRadius, p.outerRadius, p.thetaSegments, 4, p.thetaStart, p.thetaLength);
+  } else return g;
+  let f = FINE_GEO.get(k);
+  if (!f) { f = mk(); f.userData.elFine = true; FINE_GEO.set(k, f); }
+  return f;
+}
+function fineTree(o) {
+  if (!o) return;
+  if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o !== ground) { const g = fineGeo(o.geometry); if (g !== o.geometry) o.geometry = g; }
+  if (o.children) for (const c of o.children) fineTree(c);
+}
+if (THREE.Object3D && THREE.Object3D.prototype && THREE.Object3D.prototype.add) {
+  const _add = THREE.Object3D.prototype.add;
+  THREE.Object3D.prototype.add = function (...objs) { if (TERR.on) for (const o of objs) { try { fineTree(o); } catch (e) { /* keep the original */ } } return _add.apply(this, objs); };
+}
+/* a river ribbon with several vertices across, so the water bends with the valley instead of cutting through it */
+function ribbonFine(pts, w, y, across = 6) {
+  const curve = new THREE.CatmullRomCurve3(pts.map(([x, z]) => new V3(x, y, z)));
+  const N = 220, P = curve.getSpacedPoints(N), pos = [], uv = [], idx = [];
+  let L = 0;
+  for (let i = 0; i <= N; i++) {
+    const t = curve.getTangentAt(i / N), n = Math.hypot(t.x, t.z) || 1, nx = -t.z / n, nz = t.x / n, p = P[i];
+    if (i) L += p.distanceTo(P[i - 1]);
+    const ww = w * (0.85 + 0.15 * Math.sin(i * 0.4)) / 2;
+    for (let j = 0; j <= across; j++) { const u = j / across, o = (1 - u * 2) * ww; pos.push(p.x + nx * o, y, p.z + nz * o); uv.push(u, L / 4); }
+    if (i) for (let j = 0; j < across; j++) { const a = (i - 1) * (across + 1) + j, b = a + across + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  return { geo: g, pts: P };
+}
+function blobFine(r, jitter = 0.25, seg = 36) {
+  const g = new THREE.RingGeometry(0.001, r, seg, 5), p = g.attributes && g.attributes.position;
+  if (p) for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), a = Math.atan2(y, x), f = 1 + jitter * (Math.sin(a * 3 + r) * 0.6 + Math.sin(a * 5 + r * 2) * 0.4); p.setXY(i, x * f, y * f); }
+  if (g.userData) g.userData.elFine = true;
+  return g;
+}
+
+/* ---------- shared builders for the wide lands ---------- */
+const WR = 150;
+const okW = (x, z) => okSpot(x, z) && Math.hypot(x, z) > 11;
+/* groves of trees with meadows between them, a few loners, and a skirt of trees up the mountain rim */
+function wideTrees(G, o) {
+  const N = o.N || 480, trunks = inst(o.trunk, o.trunkMat, N), crowns = inst(o.crown, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: o.rough ?? 0.8 }), N);
+  const ok = o.ok || okW;
+  const tree = (x, z, s, solid = true) => {
+    if (trunks.count >= N) return;
+    const sy = s * (o.tall ? 1 + wrand() * 0.4 : 0.9 + wrand() * 0.3), ry = wrand() * TAU;
+    put(trunks, x, 0, z, s, sy, ry); put(crowns, x, 0, z, s, sy, ry, o.col());
+    if (solid) G.obs.push({ x, z, r: 0.5 * s });
+  };
+  const groves = [];
+  for (let g = 0, guard = 0; g < (o.groves ?? 22) && guard++ < 600;) {
+    const a = wrand() * TAU, r = 26 + wrand() * (WR - 40), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (!ok(x, z) || groves.some(q => Math.hypot(q.x - x, q.z - z) < 22)) continue;
+    groves.push({ x, z, rad: 6 + wrand() * 7 }); g++;
+  }
+  for (const q of groves) {
+    const n = 10 + (wrand() * 12 | 0);
+    for (let i = 0, guard = 0; i < n && guard++ < 80;) {
+      const a = wrand() * TAU, d = Math.sqrt(wrand()) * q.rad, x = q.x + Math.cos(a) * d, z = q.z + Math.sin(a) * d;
+      if (!ok(x, z) || Math.hypot(x, z) > WR - 6) continue;
+      tree(x, z, 0.8 + wrand() * 0.8); i++;
+    }
+  }
+  scatter(o.singles ?? 70, 14, WR - 8, (x, z) => tree(x, z, 0.7 + wrand() * 0.7), ok);
+  for (let i = 0; i < (o.rim ?? 150); i++) { const a = wrand() * TAU, r = WR - 4 + wrand() * 34; tree(Math.cos(a) * r, Math.sin(a) * r, 1 + wrand() * 0.9, false); }
+  G.group.add(trunks, crowns);
+}
+function wideFlowers(G, FC, n = 140, ok = okSpot, em = 0x111111) {
+  const fl = inst(new THREE.SphereGeometry(0.11, 6, 5), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, emissive: em }), n * 5, false);
+  scatter(n, 10, WR - 4, (x, z) => { const c = FC[Math.floor(wrand() * FC.length)]; for (let k = 0; k < 5; k++) put(fl, x + (wrand() - 0.5) * 2.2, 0.1, z + (wrand() - 0.5) * 2.2, 0.7 + wrand() * 0.6, 0.5, 0, _c.setHex(c)); }, ok);
+  G.group.add(fl);
+}
+function wideBushes(G, hue, sat, lum, n = 260, ok = okSpot) {
+  const bush = inst(new THREE.IcosahedronGeometry(0.7, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, flatShading: true }), n, false);
+  scatter(n, 10, WR - 4, (x, z) => { const s = 0.6 + wrand() * 0.9; put(bush, x, 0.15 * s, z, s, s * 0.7, wrand() * TAU, _c.setHSL(hue + wrand() * 0.08, sat, lum + wrand() * 0.1)); }, ok);
+  G.group.add(bush);
+}
+function wideTrail(G, col) {
+  const ts = inst(rockGeo(), new THREE.MeshStandardMaterial({ color: col, roughness: 0.9 }), 80, false);
+  for (let z = -8; z > RUINS.z + 12; z -= 3.2) for (const s of [-1, 1]) if (wrand() < 0.75) put(ts, s * (2.2 + wrand() * 0.6), 0, z + (wrand() - 0.5), 0.25 + wrand() * 0.2);
+  G.group.add(ts);
+}
+function wideCrystals(G, mat, clusters, ok = okW, solid = false) {
+  const crGeo = new THREE.LatheGeometry(spline([[0, 0], [0.2, 0.11], [0.22, 0.55], [0, 1.25]], 10), 6);
+  const cr = inst(crGeo, mat, clusters * 3, false);
+  scatter(clusters, 12, WR - 10, (x, z) => { for (let k = 0; k < 3; k++) put(cr, x + (wrand() - 0.5) * 0.7, 0, z + (wrand() - 0.5) * 0.7, 0.55 + wrand() * 0.9, undefined, wrand() * TAU, null, 0.7); if (solid) G.obs.push({ x, z, r: 0.6 }); }, ok);
+  G.group.add(cr);
+}
+const okFlat = (x, z, pad = 2) => !TERR.flat.some(f => Math.hypot(x - f[0], z - f[1]) < f[2] + pad);
+const ribbonScaled = (pts, k) => pts.map(([x, z]) => [x * k, z * k]);
+const CROWN_GEO = () => new THREE.LatheGeometry(spline([[0, 0.8], [1.05, 1.0], [1.2, 1.5], [0.85, 2.15], [0.95, 2.35], [0.68, 2.95], [0.32, 3.45], [0, 3.65]], 22), 14);
+
+/* ---------- 0 · Emerald Forest ---------- */
+function wideForest(G) {
+  wideTrees(G, { N: 520, trunk: TRUNK_GEO(), trunkMat: new THREE.MeshStandardMaterial({ color: 0x4a3222, roughness: 0.9 }), crown: CROWN_GEO(), col: () => _c.setHSL(0.33 + wrand() * 0.09, 0.45, 0.15 + wrand() * 0.13) });
+  rocks(G, 110, [0.3, 0.08, 0.28, 0.1], 10, WR - 8);
+  rocks(G, 16, [0.28, 0.06, 0.3, 0.06], 30, WR - 12, okW, 2.2, 3.6);
+  wideBushes(G, 0.3, 0.5, 0.18);
+  wideFlowers(G, [0xffe36a, 0xff8ab0, 0xffffff, 0x9ad0ff, 0xc89aff]);
+  wideCrystals(G, registerGlow(new THREE.MeshStandardMaterial({ color: 0x1fbf80, emissive: 0x18ff9a, emissiveIntensity: 1.3, flatShading: true, roughness: 0.2 }), 1.3), 50);
+  pillarRing(G, stoneMat, columnProfile);
+  wideTrail(G, 0x6a6a5a);
+}
+/* ---------- 1 · Mountain Stream ---------- */
+function wideMountain(G) {
+  const st = ribbonFine(ribbonScaled([[-64, -6], [-44, -14], [-24, -21], [-8, -23], [8, -20], [24, -12], [38, -2], [50, 12], [64, 22], [72, 40]], 2.3), 5, 0.04);
+  const wm = waterMat(); const water = new THREE.Mesh(st.geo, wm); water.receiveShadow = true; G.group.add(water);
+  const inStream = []; for (let i = 0; i < st.pts.length; i += 2) inStream.push(st.pts[i]);
+  const ok = (x, z) => okW(x, z) && !inStream.some(p => Math.hypot(p.x - x, p.z - z) < 4.5);
+  wideTrees(G, { N: 520, trunk: TRUNK_GEO(), trunkMat: new THREE.MeshStandardMaterial({ color: 0x4a3222, roughness: 0.9 }), crown: PINE_GEO(), tall: true, ok, col: () => _c.setHSL(0.38 + wrand() * 0.06, 0.42, 0.14 + wrand() * 0.1) });
+  const bank = inst(rockGeo(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }), 140);
+  for (let k = 0; k < st.pts.length && bank.count < 140; k += 1) {
+    if (wrand() < 0.2) continue;
+    const p = st.pts[k], side = wrand() < 0.5 ? -1 : 1, t = st.pts[Math.min(k + 1, st.pts.length - 1)], dx = t.x - p.x, dz = t.z - p.z, n = Math.hypot(dx, dz) || 1;
+    const x = p.x - dz / n * side * 3.0, z = p.z + dx / n * side * 3.0;
+    if (!okSpot(x, z)) continue;
+    const s = 0.3 + wrand() * 0.5; put(bank, x, 0, z, s, s, wrand() * TAU, _c.setHSL(0.58, 0.08, 0.4 + wrand() * 0.12));
+  }
+  G.group.add(bank);
+  rocks(G, 80, [0.55, 0.06, 0.36, 0.05], 10, WR - 8, ok, 0.6, 1.6);
+  rocks(G, 18, [0.56, 0.05, 0.38, 0.05], 30, WR - 12, ok, 2.4, 4.2);
+  wideBushes(G, 0.32, 0.4, 0.2, 200, ok);
+  wideFlowers(G, [0xff8fc8, 0xffe070, 0xffffff, 0xb08aff, 0xff9a5a], 200, ok, 0x221018);
+  ringPeaks(G, 30, WR + 12, WR + 40, 0x4a5a6a, 0x6a7a8a, 0xf4f8ff, 26, 46);
+  const moss = new THREE.MeshStandardMaterial({ color: 0x6a7468, roughness: 0.95 });
+  pillarRing(G, moss, h => [[0, 0], [0.6, 0], [0.52, h * 0.4], [0.44, h * 0.85], [0.2, h + 0.35], [0, h + 0.4]]);
+  wideTrail(G, 0x76807a);
+  G.tick = dt => { wm.map.offset.y -= dt * 0.35; };
+}
+/* ---------- 2 · White Sand Desert: a bright beach desert ringed by the sea ---------- */
+Object.assign(MAPS[2], {
+  sky: 0x8fd0ee, hemi: [0xffffff, 0xcdbb94, 1.0], key: [0xfff4e0, 1.45], rim: [0x9fe0ff, 0.5], dirt: 0xd6c9aa,
+  mm: ['rgba(214,204,176,.9)', 'rgba(60,170,220,.3)'], css: '#bfeaff', rimCol: 'rgba(60,170,230,.85)',
+  blurb: 'หาดทรายขาวริมทะเลคราม เนินทรายนุ่ม และซากเมืองโกเลม',
+});
+MAPS[2].bands[0].name = 'เนินทรายขาว';
+const noTerr = mat => { mat.defines = Object.assign(mat.defines || {}, { EL_NOTERR: '' }); return mat; };
+let _beachGround = null;
+function beachGround() {
+  return _beachGround || (_beachGround = new THREE.MeshStandardMaterial({
+    map: themeGround({ base: '#ece4d2', light: 'rgba(255,255,255,.5)', dark: 'rgba(196,176,138,.28)', ripple: 'rgba(206,186,148,.35)', dots: 'rgba(170,150,120,.4)', seed: 26 }), roughness: 1, metalness: 0,
+  }));
+}
+const _groundMatW = groundMatFor;
+groundMatFor = m => (m.theme === 'desert' ? beachGround() : _groundMatW(m));
+function wideBeach(G) {
+  const F = TERR.flat, ok = (x, z) => okW(x, z) && okFlat(x, z, 1.5);
+  // the open sea beyond the shore, a foam line, and little palm islands out on the water
+  const sea = noTerr(waterMat(0x34b8da, 0x0a4a5e)); sea.opacity = 0.84; sea.map.repeat.set(70, 70);
+  const seaGeo = new THREE.RingGeometry(WR + 3, 420, 160, 1); seaGeo.userData.elFine = true;
+  const seaM = new THREE.Mesh(seaGeo, sea); seaM.rotation.x = -Math.PI / 2; seaM.position.y = -0.6; seaM.receiveShadow = true; G.group.add(seaM);
+  const foamM = noTerr(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false }));
+  const foamGeo = new THREE.RingGeometry(155.6, 157.6, 180, 1); foamGeo.userData.elFine = true;
+  const foam = new THREE.Mesh(foamGeo, foamM); foam.rotation.x = -Math.PI / 2; foam.position.y = -0.56; G.group.add(foam);
+  const islandM = noTerr(new THREE.MeshStandardMaterial({ color: 0xeee4cc, roughness: 1 }));
+  const islandGeo = new THREE.SphereGeometry(1, 28, 10, 0, TAU, 0, Math.PI / 2);
+  const trunkG = linLathe([[0.2, 0], [0.18, 1.2], [0.15, 2.4], [0.13, 3.3], [0.2, 3.35], [0, 3.45]], 8);
+  const frondG = mergeGeometries(Array.from({ length: 7 }, (_, k) => {
+    const f = new THREE.ExtrudeGeometry(leafShape(1.7, 0.32), { depth: 0.02, bevelEnabled: false, curveSegments: 8 });
+    f.deleteAttribute('uv'); f.rotateX(1.95); f.rotateY(k / 7 * TAU); f.translate(0, 3.35, 0); return f;
+  }));
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x9a7a4c, roughness: 0.9 }), frondMat = new THREE.MeshStandardMaterial({ color: 0x3a9a44, roughness: 0.7, side: THREE.DoubleSide });
+  const it = inst(trunkG, noTerr(trunkMat.clone()), 30), ifr = inst(frondG, noTerr(frondMat.clone()), 30);
+  for (const a of [0.3, 1.4, 2.3, 3.3, 4.2, 5.4]) {
+    const r = 205 + wrand() * 50, x = Math.cos(a) * r, z = Math.sin(a) * r, s = 9 + wrand() * 9, h = 2.4 + wrand() * 2;
+    const is = new THREE.Mesh(islandGeo, islandM); is.position.set(x, -0.9, z); is.scale.set(s, h, s); is.receiveShadow = true; G.group.add(is);
+    for (let k = 0; k < 4; k++) { const aa = wrand() * TAU, d = wrand() * s * 0.45, px = x + Math.cos(aa) * d, pz = z + Math.sin(aa) * d, y = -0.9 + h * Math.sqrt(1 - (d / s) ** 2) - 0.1; const ps = 1 + wrand() * 0.6, ry = wrand() * TAU; put(it, px, y, pz, ps, ps, ry, null, 0.3); it.getMatrixAt(it.count - 1, _m4); ifr.setMatrixAt(ifr.count++, _m4); }
+  }
+  G.group.add(it, ifr);
+  // shallow turquoise lagoons in the dunes
+  const lagoon = waterMat(0x46d8e6, 0x0a5a64); lagoon.opacity = 0.8;
+  for (const f of F) { G.group.add(flatOn(new THREE.Mesh(blobFine(f[2] - 2.4, 0.2, 40), lagoon), f[0], f[1], 0.03)); G.obs.push({ x: f[0], z: f[1], r: f[2] - 3.4 }); }
+  // palms: rings round the lagoons, groves along the shore, a few loners inland
+  const pt = inst(trunkG, trunkMat, 220), pf = inst(frondG, frondMat, 220);
+  const palm = (x, z) => { if (pt.count >= 220) return; const s = 0.8 + wrand() * 0.6, ry = wrand() * TAU; put(pt, x, 0, z, s, s, ry, null, 0.3); pt.getMatrixAt(pt.count - 1, _m4); pf.setMatrixAt(pf.count++, _m4); G.obs.push({ x, z, r: 0.3 }); };
+  for (const f of F) for (let k = 0; k < 12; k++) { const a = k / 12 * TAU + wrand() * 0.3, r = f[2] - 1 + wrand() * 3, x = f[0] + Math.cos(a) * r, z = f[1] + Math.sin(a) * r; if (okSpot(x, z)) palm(x, z); }
+  for (let i = 0; i < 110; i++) { const a = wrand() * TAU, r = WR - 18 + wrand() * 15, x = Math.cos(a) * r, z = Math.sin(a) * r; if (ok(x, z)) palm(x, z); }
+  scatter(45, 20, WR - 22, (x, z) => palm(x, z), ok);
+  G.group.add(pt, pf);
+  // white dunes inland
+  const dunes = inst(new THREE.SphereGeometry(1, 28, 10, 0, TAU, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), 24, false);
+  scatter(24, 30, WR - 25, (x, z) => { _e.set(0, wrand() * TAU, 0); _q.setFromEuler(_e); const s = 5 + wrand() * 5; _m4.compose(new V3(x, -0.4, z), _q, new V3(s * 1.6, 1 + wrand() * 1.6, s)); dunes.setMatrixAt(dunes.count, _m4); dunes.setColorAt(dunes.count, _c.setHSL(0.11, 0.25, 0.86 + wrand() * 0.06)); dunes.count++; }, (x, z) => ok(x, z) && okFlat(x, z, 12));
+  G.group.add(dunes);
+  // pale limestone, pink coral rocks by the water, shells and starfish on the sand
+  rocks(G, 90, [0.1, 0.08, 0.78, 0.04], 10, WR - 8, ok, 0.6, 1.6);
+  rocks(G, 16, [0.1, 0.06, 0.8, 0.04], 30, WR - 14, ok, 2.2, 3.8);
+  rocks(G, 40, [0.95, 0.45, 0.72, 0.04], WR - 16, WR - 2, ok, 0.5, 1.1);
+  const shells = inst(new THREE.SphereGeometry(0.16, 8, 5, 0, TAU, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }), 260, false);
+  const stars = inst(new THREE.ConeGeometry(0.28, 0.06, 5), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, flatShading: true }), 140, false);
+  scatter(260, 12, WR - 2, (x, z) => put(shells, x, 0, z, 0.6 + wrand() * 0.7, 0.5, wrand() * TAU, _c.setHSL(wrand() < 0.5 ? 0.98 : 0.1, 0.5, 0.86 + wrand() * 0.08)), ok);
+  scatter(140, 12, WR - 2, (x, z) => put(stars, x, 0.03, z, 0.7 + wrand() * 0.6, 1, wrand() * TAU, _c.setHSL(wrand() < 0.5 ? 0.04 : 0.95, 0.75, 0.6)), ok);
+  G.group.add(shells, stars);
+  // whale bones washed up on the sand
+  const bone = new THREE.MeshStandardMaterial({ color: 0xf6f0e0, roughness: 0.6 });
+  scatter(7, 30, WR - 15, (x, z) => {
+    for (let k = 0; k < 7; k++) { const rib = torus(1.4, 0.09, bone, Math.PI); rib.position.set(x + k * 0.55, 0, z); rib.rotation.set(0, Math.PI / 2, 0); G.group.add(rib); }
+    G.obs.push({ x: x + 1.6, z, r: 1.6 });
+  }, ok);
+  pillarRing(G, new THREE.MeshStandardMaterial({ color: 0xeae2d0, roughness: 0.85 }), columnProfile, 8);
+  wideTrail(G, 0xcfc6b0);
+  G.tick = (dt, t) => { sea.map.offset.x += dt * 0.01; sea.map.offset.y -= dt * 0.02; lagoon.map.offset.y -= dt * 0.03; foamM.opacity = 0.4 + Math.sin(t * 1.3) * 0.18; foam.scale.setScalar(1 + Math.sin(t * 1.3) * 0.004); };
+}
+/* ---------- 3 · Lava Lands ---------- */
+function wideLava(G) {
+  const lavaTex = canvasTex(128, 128, (c, w, h) => {
+    const g = c.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w * 0.7); g.addColorStop(0, '#fff2a0'); g.addColorStop(0.4, '#ffa020'); g.addColorStop(1, '#a02000');
+    c.fillStyle = g; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(80,10,0,.55)'; c.lineWidth = 3;
+    for (let k = 0; k < 9; k++) { c.beginPath(); c.arc((k * 41) % w, (k * 67) % h, 10 + k * 2, 0, Math.PI * 1.2); c.stroke(); }
+  }, 2, 2);
+  const lavaM = new THREE.MeshBasicMaterial({ color: hdr(2.2, 1.0, 0.45), map: lavaTex });
+  const rimM = new THREE.MeshStandardMaterial({ color: 0x0c0806, roughness: 0.8 });
+  const pools = [];
+  const river = ribbonFine(ribbonScaled([[-66, 30], [-46, 22], [-34, 30], [-20, 44], [-6, 54], [10, 64], [20, 74]], 2.3), 4.6, 0.04);
+  G.group.add(new THREE.Mesh(river.geo, lavaM));
+  for (let k = 0; k < river.pts.length; k += 2) { const p = river.pts[k]; if (Math.hypot(p.x, p.z) < WR - 4) pools.push({ x: p.x, z: p.z, r: 2.2 }); }
+  scatter(26, 14, WR - 12, (x, z) => {
+    if (pools.some(p => Math.hypot(p.x - x, p.z - z) < p.r + 9)) return false;
+    const r = 2.2 + wrand() * 2.6;
+    G.group.add(flatOn(new THREE.Mesh(blobFine(r + 0.5), rimM), x, z, 0.03), flatOn(new THREE.Mesh(blobFine(r), lavaM), x, z, 0.06));
+    pools.push({ x, z, r }); G.obs.push({ x, z, r: r * 0.9 });
+  }, (x, z) => okW(x, z) && Math.hypot(x, z) > 13 && Math.hypot(x - RUINS.x, z - RUINS.z) > 15);
+  const basalt = new THREE.MeshStandardMaterial({ color: 0x1e1614, roughness: 0.7, flatShading: true, emissive: 0x2a0800, emissiveIntensity: 0.6 });
+  const okL = (x, z) => okW(x, z) && !pools.some(p => Math.hypot(p.x - x, p.z - z) < p.r + 1.4);
+  const spikes = inst(linLathe([[0, 0], [0.5, 0], [0.32, 1.1], [0.12, 2.3], [0, 2.8]], 6), basalt, 260);
+  scatter(200, 10, WR - 6, (x, z) => { const s = 0.5 + wrand() * 0.9; put(spikes, x, 0, z, s, s * (0.8 + wrand() * 0.7), wrand() * TAU, null, 0.35); G.obs.push({ x, z, r: 0.45 * s }); }, okL);
+  for (let i = 0; i < 60; i++) { const a = wrand() * TAU, r = WR - 2 + wrand() * 30, s = 1.4 + wrand() * 2; put(spikes, Math.cos(a) * r, 0, Math.sin(a) * r, s, s * (1 + wrand()), wrand() * TAU, null, 0.35); }
+  G.group.add(spikes);
+  rocks(G, 80, [0.03, 0.15, 0.1, 0.02], 10, WR - 8, okL, 0.6, 1.5);
+  rocks(G, 16, [0.02, 0.12, 0.09, 0.02], 30, WR - 12, okL, 2.4, 4);
+  const vgeo = linLathe([[0, 0], [16, 0], [10, 6], [5, 12], [3.6, 12.4], [2.8, 11.2], [0, 11]], 12);
+  G.vents = [];
+  [[-0.9, 1.7], [0.5, 1.5], [2.2, 1.9], [3.6, 1.4], [4.9, 1.6]].forEach(([a, s]) => {
+    const r = WR + 18, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const v = new THREE.Mesh(vgeo, basalt); v.position.set(x, -0.5, z); v.scale.setScalar(s); G.group.add(v);
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(3.0, 20), lavaM); glow.rotation.x = -Math.PI / 2; glow.position.set(x, -0.5 + 11.3 * s, z); glow.scale.setScalar(s); G.group.add(glow);
+    G.vents.push({ x, y: -0.5 + 11.6 * s, z, s });
+  });
+  const obs = new THREE.MeshStandardMaterial({ color: 0x140c14, roughness: 0.15, metalness: 0.4, envMap: envTex, emissive: 0xff3a00, emissiveIntensity: 0.25, flatShading: true });
+  pillarRing(G, obs, h => [[0, 0], [0.6, 0], [0.42, h * 0.5], [0.2, h + 0.6], [0, h + 1.0]], 8);
+  wideCrystals(G, registerGlow(new THREE.MeshStandardMaterial({ color: 0xff6a20, emissive: 0xff4a10, emissiveIntensity: 1.4, flatShading: true, roughness: 0.3 }), 1.4), 30, okL);
+  wideTrail(G, 0x2a2220);
+  G.tick = (dt, t) => {
+    lavaTex.offset.x = Math.sin(t * 0.2) * 0.08; lavaTex.offset.y += dt * 0.03;
+    lavaM.color.setRGB(2.0 + Math.sin(t * 2) * 0.3, 0.9 + Math.sin(t * 2) * 0.12, 0.4);
+    if (state !== 'paused' && Math.random() < 0.4) { const v = G.vents[Math.floor(Math.random() * G.vents.length)]; burst(v.x + rnd(-2, 2), v.y, v.z + rnd(-2, 2), hdr(2.8, 1.0, 0.2), 1, 2, 2.5, -1); }
+  };
+}
+/* ---------- 4 · Frost Lands ---------- */
+function wideIce(G) {
+  const ice = new THREE.MeshStandardMaterial({ color: 0x9fd4f0, roughness: 0.04, metalness: 0.3, envMap: envTex, transparent: true, opacity: 0.9, emissive: 0x0a2a44 });
+  for (const [x, z, r] of TERR.flat) { G.group.add(flatOn(new THREE.Mesh(blobFine(r - 1, 0.16, 48), ice), x, z, 0.02)); }
+  const okI = (x, z) => okW(x, z) && okFlat(x, z, 1.5);
+  wideTrees(G, { N: 480, trunk: TRUNK_GEO(), trunkMat: new THREE.MeshStandardMaterial({ color: 0x3a2a22, roughness: 0.9 }), crown: PINE_GEO(), tall: true, rough: 0.6, ok: okI, col: () => _c.setHSL(0.52 + wrand() * 0.05, 0.22, 0.46 + wrand() * 0.16) });
+  wideCrystals(G, crystalMat(), 60, okI, true);
+  rocks(G, 80, [0.58, 0.12, 0.7, 0.04], 10, WR - 8, okI, 0.6, 1.4);
+  rocks(G, 14, [0.58, 0.1, 0.75, 0.04], 30, WR - 12, okI, 2.2, 3.8);
+  // snow mounds
+  const mound = inst(new THREE.SphereGeometry(1, 16, 8, 0, TAU, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.9 }), 120, false);
+  scatter(120, 10, WR - 4, (x, z) => { const s = 0.8 + wrand() * 1.6; put(mound, x, -0.1, z, s * 1.4, s * 0.45, wrand() * TAU); }, okI);
+  G.group.add(mound);
+  ringPeaks(G, 30, WR + 12, WR + 40, 0xb8d0e4, 0xe8f2fa, 0xffffff, 30, 50);
+  pillarRing(G, crystalMat(), h => [[0, 0], [0.5, 0], [0.45, h * 0.6], [0.2, h + 0.8], [0, h + 1.2]], 8);
+  wideTrail(G, 0x9aaec0);
+}
+/* ---------- 5 · Pharaoh's Desert ---------- */
+function widePharaoh(G) {
+  const brick = canvasTex(256, 256, (c, w, h) => {
+    c.fillStyle = '#c9a05a'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(90,60,26,.55)'; c.lineWidth = 2;
+    for (let y = 0; y <= h; y += 16) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); for (let x = (y / 16) % 2 ? 0 : 16; x < w; x += 32) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 16); c.stroke(); } }
+    addNoise(c, w, h, 2000, 0.08);
+  }, 4, 6);
+  const stone = new THREE.MeshStandardMaterial({ map: brick, roughness: 0.9, flatShading: true });
+  const goldCap = new THREE.MeshStandardMaterial({ color: 0xffd060, metalness: 1, roughness: 0.2, envMap: envTex, emissive: 0xa06000, emissiveIntensity: 1.3, flatShading: true });
+  const pyr = linLathe([[0, 0], [1, 0], [0, 1]], 4), cap = linLathe([[0.17, 0.83], [0, 1.004]], 4);
+  const pyramid = (x, z, s, h) => {
+    const a = new THREE.Mesh(pyr, stone), b = new THREE.Mesh(cap, goldCap);
+    for (const m of [a, b]) { m.position.set(x, 0, z); m.scale.set(s, h, s); m.rotation.y = Math.PI / 4; m.castShadow = m.receiveShadow = true; G.group.add(m); }
+    G.obs.push({ x, z, r: s * 0.78 });
+  };
+  const F = TERR.flat;
+  [[F[0], 22, 20], [F[1], 18, 16], [F[2], 16, 14], [F[3], 20, 18]].forEach(([f, s, h]) => pyramid(f[0], f[1], s, h));
+  // giant pyramids far out on the rim
+  for (const f of F.slice(6, 9)) { const s = f[2] - 3; const m1 = new THREE.Mesh(pyr, stone), m2 = new THREE.Mesh(cap, goldCap); for (const m of [m1, m2]) { m.position.set(f[0], 0, f[1]); m.scale.set(s, s * 1.1, s); m.rotation.y = Math.PI / 4; G.group.add(m); } }
+  const okP = (x, z) => okW(x, z) && okFlat(x, z, 2);
+  scatter(6, 25, WR - 20, (x, z) => { pyramid(x, z, 3 + wrand() * 1.6, 3.4 + wrand() * 1.6); }, okP);
+  const glyph = (glow) => (c, w, h) => {
+    c.fillStyle = glow ? '#000' : '#d8b070'; c.fillRect(0, 0, w, h);
+    if (glow) { c.shadowColor = '#ffcf4a'; c.shadowBlur = 6; }
+    c.strokeStyle = glow ? '#ffd860' : '#7a5020'; c.fillStyle = c.strokeStyle; c.lineWidth = 3;
+    const r = mulberry32(31);
+    for (let col = 0; col < 4; col++) for (let y = 12; y < h - 12; y += 22) {
+      const x = col * w / 4 + w / 8, k = Math.floor(r() * 5);
+      c.beginPath();
+      if (k === 0) c.arc(x, y, 6, 0, TAU); else if (k === 1) { c.moveTo(x - 7, y + 6); c.lineTo(x, y - 7); c.lineTo(x + 7, y + 6); c.closePath(); }
+      else if (k === 2) { c.moveTo(x - 7, y); c.lineTo(x + 7, y); c.moveTo(x, y - 7); c.lineTo(x, y + 7); } else if (k === 3) c.ellipse(x, y, 8, 4, 0, 0, TAU); else { c.moveTo(x - 6, y - 6); c.quadraticCurveTo(x + 8, y, x - 6, y + 6); }
+      c.stroke();
+    }
+  };
+  const obMat = texMat('obelisk', 128, 256, glyph(false), { rough: 0.6, em: glyph(true), emI: 1.6 });
+  const obGeo = linLathe([[0, 0], [0.46, 0], [0.46, 0.14], [0.36, 0.22], [0.27, 3.8], [0, 4.4]], 4);
+  const ob = (x, z, s) => { const m = new THREE.Mesh(obGeo, obMat); m.position.set(x, 0, z); m.scale.setScalar(s); m.rotation.y = Math.PI / 4; m.castShadow = true; G.group.add(m); G.obs.push({ x, z, r: 0.5 * s }); };
+  for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; ob(RUINS.x + Math.cos(a) * 8, RUINS.z + Math.sin(a) * 8, 0.8 + (i % 2) * 0.35); }
+  scatter(34, 14, WR - 10, (x, z) => ob(x, z, 0.7 + wrand() * 0.6), okP);
+  // two oases with palms
+  const wm = waterMat(0x2a9ac8);
+  const trunkG = linLathe([[0.2, 0], [0.18, 1.2], [0.15, 2.4], [0.13, 3.3], [0.2, 3.35], [0, 3.45]], 8);
+  const frondG = mergeGeometries(Array.from({ length: 7 }, (_, k) => {
+    const f = new THREE.ExtrudeGeometry(leafShape(1.7, 0.32), { depth: 0.02, bevelEnabled: false, curveSegments: 8 });
+    f.deleteAttribute('uv'); f.rotateX(1.95); f.rotateY(k / 7 * TAU); f.translate(0, 3.35, 0); return f;
+  }));
+  const pt = inst(trunkG, new THREE.MeshStandardMaterial({ color: 0x8a6a40, roughness: 0.9 }), 60), pf = inst(frondG, new THREE.MeshStandardMaterial({ color: 0x3a8a3a, roughness: 0.7, side: THREE.DoubleSide }), 60);
+  const palm = (x, z) => { const s = 0.8 + wrand() * 0.5, ry = wrand() * TAU; put(pt, x, 0, z, s, s, ry, null, 0.25); pt.getMatrixAt(pt.count - 1, _m4); pf.setMatrixAt(pf.count++, _m4); G.obs.push({ x, z, r: 0.3 }); };
+  for (const f of [F[4], F[5]]) {
+    G.group.add(flatOn(new THREE.Mesh(blobFine(f[2] - 2.6, 0.2, 40), wm), f[0], f[1], 0.025)); G.obs.push({ x: f[0], z: f[1], r: f[2] - 3.4 });
+    for (let k = 0; k < 14; k++) { const a = k / 14 * TAU + wrand() * 0.3, r = f[2] - 1 + wrand() * 3, x = f[0] + Math.cos(a) * r, z = f[1] + Math.sin(a) * r; if (okSpot(x, z)) palm(x, z); }
+  }
+  scatter(24, 20, WR - 10, (x, z) => palm(x, z), okP);
+  G.group.add(pt, pf);
+  rocks(G, 80, [0.08, 0.45, 0.45, 0.03], 10, WR - 8, okP, 0.6, 1.5);
+  const dune = new THREE.SphereGeometry(1, 28, 10, 0, TAU, 0, Math.PI / 2);
+  const dunes = inst(dune, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), 44, false);
+  for (let i = 0; i < 44; i++) { const a = i / 44 * TAU + wrand() * 0.1, r = WR + 2 + wrand() * 30, s = 12 + wrand() * 12; _e.set(0, wrand() * TAU, 0); _q.setFromEuler(_e); _m4.compose(new V3(Math.cos(a) * r, -0.4, Math.sin(a) * r), _q, new V3(s * 1.6, 4 + wrand() * 6, s)); dunes.setMatrixAt(dunes.count, _m4); dunes.setColorAt(dunes.count, _c.setHSL(0.1, 0.5, 0.5 + wrand() * 0.08)); dunes.count++; }
+  G.group.add(dunes);
+  wideTrail(G, 0xb08a50);
+  G.tick = dt => { wm.map.offset.y -= dt * 0.08; };
+}
+const WIDE_DECO = { forest: wideForest, mountain: wideMountain, desert: wideBeach, lava: wideLava, ice: wideIce, pharaoh: widePharaoh };
+for (const k in WIDE_DECO) { const orig = DECO[k]; DECO[k] = G => (WORLD_R > 60 ? WIDE_DECO[k] : orig)(G); }
+
 const clock = new THREE.Clock();
 function frame() {
   requestAnimationFrame(frame);
