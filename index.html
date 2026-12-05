@@ -7349,7 +7349,7 @@ function rewardKill(e) {
   if (!q && pl.bounty && e.lvl >= pl.bounty.minLv) { pl.bounty.prog++; updateQuestUI(); if (pl.bounty.prog >= pl.bounty.need) completeBounty(); }
   if (e.boss && dg.on) {
     bossAlive = false; beacon.visible = false; boss = null; shake(0.8); curZone = null;
-    toast(`ปราบ${e.name}!`, dg.mode === 'rune' ? `บอส${isStoneDg() ? 'เหมืองหิน' : 'ดันเจี้ยนรูน'} สเต็ป ${dg.floor} ล้มแล้ว` : `บอสหอคอยชั้น ${dg.floor} ล้มแล้ว`);
+    toast(`ปราบ${e.name}!`, dg.mode === 'rune' ? (isStoneDg() ? `บอสเหมืองหิน สเต็ป ${dg.floor} ล้มแล้ว` : dg.floor === 3 ? 'ผู้พิทักษ์บัลลังก์รูนล้มแล้ว!' : `หัวหน้าด่าน ${dg.floor} ล้มแล้ว`) : `บอสหอคอยชั้น ${dg.floor} ล้มแล้ว`);
   } else if (e.boss) {
     shake(0.8); curZone = null;
     bossReady[MAP.id] = pl.time + 180;
@@ -9247,7 +9247,7 @@ function applyDgTheme(i) {
 }
 
 function dgNetMode(s) { if (/^r\d+$/.test(s) && RDG[+s.slice(1)]) { dg.mode = 'rune'; dg.tier = +s.slice(1); } else if (s === 't' || s === 'te' || s === 'th' || s === 'tv') { dg.mode = 'tower'; if (s !== 't') dg.diff = s === 'tv' ? 'vhard' : s === 'th' ? 'hard' : 'easy'; } }
-const dgThemeNow = () => dg.mode === 'rune' ? RUNE_THEME : dgThemeOf(dg.floor || 1);
+let dgThemeNow = () => dg.mode === 'rune' ? RUNE_THEME : dgThemeOf(dg.floor || 1);
 function dgNetFloor(df) {
   if (dg.mode === 'rune') { df = clamp(df, 1, 3); if (df !== dg.floor) { dg.floor = df; curZone = null; if (dg.theme !== RUNE_THEME) applyDgTheme(RUNE_THEME); toast(`ดันเจี้ยนรูน สเต็ป ${df}/3`, 'เจ้าห้องพาลุยต่อ'); } return; }
   dg.floor = df; curZone = null; const ti = dgThemeOf(df); if (ti !== dg.theme) { applyDgTheme(ti); toast(`${DG_THEMES[ti].name} · ชั้น ${df}`, 'เจ้าห้องพาลุยต่อ'); }
@@ -9385,8 +9385,8 @@ function exitDungeon(why = '') {
   }
   if (mode === 'rune') {
     const sum = got.length ? `ได้รูน ${got.length} ชิ้น · ผงรูนรวม ${pl.runeDust}` : 'ยังไม่ได้รูน';
-    if (why === 'done') toast(`พิชิตดันเจี้ยนรูน T${tier} ครบ 3 สเต็ป!`, `${sum} · นำรูนไปให้อาจารย์รูนิกในเมืองมรกตสลักลงอุปกรณ์`);
-    else if (why === 'dead') toast(`พ่ายแพ้ที่สเต็ป ${F}`, `${sum} · รูนที่ได้แล้วยังอยู่ครบ`);
+    if (why === 'done') toast(`พิชิตดันเจี้ยนรูน T${tier} ครบ 3 ด่าน!`, `${sum} · นำรูนไปให้อาจารย์รูนิกในเมืองมรกตสลักลงอุปกรณ์`);
+    else if (why === 'dead') toast(`พ่ายแพ้ที่ด่าน ${F}`, `${sum} · รูนที่ได้แล้วยังอยู่ครบ`);
     else toast('ออกจากดันเจี้ยนรูน', sum);
     return;
   }
@@ -9787,7 +9787,7 @@ function enterRune(tier) {
   camera.position.set(pl.x + camOffset.x, camOffset.y, pl.z + camOffset.z);
   pillarFx(pl.x, pl.z, hdr(0.6, 2.6, 2.2), 1.2, 7, 1.0); SFX.quest();
   netRescan(); startFloor(1); saveGame();
-  warpShow(T.stone ? `เหมืองหินวิวัฒน์ · Lv ${T.minLv}+` : `ดันเจี้ยนรูน · โหมด Lv ${tier}`, T.stone ? 'ลุย 3 สเต็ป เก็บหินไปอัปคลาสอุปกรณ์' : 'ลุย 3 สเต็ป · บอสเก่งขึ้นทุกสเต็ป', T.stone ? '#7fe0ff' : '#30e0c0');
+  warpShow(T.stone ? `เหมืองหินวิวัฒน์ · Lv ${T.minLv}+` : `ดันเจี้ยนรูน · โหมด Lv ${tier}`, T.stone ? 'ลุย 3 สเต็ป เก็บหินไปอัปคลาสอุปกรณ์' : 'ลุยวิหารรูน › คลังผนึกรูน › บัลลังก์ผู้พิทักษ์', T.stone ? '#7fe0ff' : '#30e0c0');
 }
 function runeStartStep(F) {
   dg.floor = F; dg.phase = 'intro'; dg.t = F === 1 ? 3 : 2.6; curZone = null;
@@ -9834,9 +9834,9 @@ function runeRewards(F) {
 function runeDgHTML() {
   const inRune = dg.on && dg.mode === 'rune' && !isStoneDg(), lock = dungeonLock();
   const card = (t) => { const T = RDG[t], ok = pl.level >= T.minLv; return `<div class="rdgc"><b>โหมด Lv ${t}</b><small>มอนสเตอร์ Lv ${T.lv}–${T.lv + 9} · บอส ${T.bosses.map(k => DEF[k].name).join(' › ')}</small><small>รูน T${t} · พลังรูน ×${runeTierMul(t)}</small><button class="btn${ok ? ' primary' : ''}" data-act="rdgo" data-t="${t}" ${ok && !lock && !dg.on ? '' : 'disabled'}>${ok ? 'เข้าดันเจี้ยน' : `ต้องการ Lv ${t}`}</button></div>`; };
-  return `<section class="sec dgsec"><h3>ดันเจี้ยนรูน<span>3 สเต็ป</span></h3>
-    <p class="note">สเต็ป 1 มอนสเตอร์กับบอสปกติ · สเต็ป 2 บอสเก่งขึ้น · สเต็ป 3 บอสเก่งที่สุด ผ่านแต่ละสเต็ปได้รูนสุ่มชนิดและผงรูน สเต็ป 3 ได้รูน 2 ชิ้นและมีโอกาสได้รูนระดับสูง ตายกลางทางรูนที่ได้แล้วยังอยู่</p>
-    ${inRune ? `<div class="dgbtns"><span class="dgnow">กำลังลุยดันเจี้ยนรูน T${dg.tier} สเต็ป ${dg.floor}/3</span><button class="btn" data-act="dgexit">ออกจากดันเจี้ยน</button></div>` : `<div class="rdg">${card(50)}${card(80)}</div>`}
+  return `<section class="sec dgsec"><h3>ดันเจี้ยนรูน<span>3 ด่าน</span></h3>
+    <p class="note">เดินลุยดันเจี้ยนจริง: ด่าน 1 วิหารรูน · ด่าน 2 คลังผนึกรูน (มีกับดักหนาม) แต่ละด่านมีห้องปิดตาย จุดซุ่มโจมตี หีบสมบัติ และหัวหน้าด่าน · ด่าน 3 ด่านบอส บัลลังก์ผู้พิทักษ์ บอสปรากฏตัวพร้อมคัตซีน ด่าน 1–2 ได้รูนด่านละ 1 ชิ้น ด่านบอสได้รูน 2 ชิ้นและมีโอกาสได้รูนระดับสูง ตายกลางทางรูนที่ได้แล้วยังอยู่</p>
+    ${inRune ? `<div class="dgbtns"><span class="dgnow">กำลังลุยดันเจี้ยนรูน T${dg.tier} ด่าน ${dg.floor}/3</span><button class="btn" data-act="dgexit">ออกจากดันเจี้ยน</button></div>` : `<div class="rdg">${card(50)}${card(80)}</div>`}
     ${lock ? `<p class="note">${lock}</p>` : ''}</section>`;
 }
 
@@ -11594,7 +11594,7 @@ function update(dt) {
   const zn = zoneAt(pl.x, pl.z);
   if (zn !== curZone) {
     const first = curZone === null; curZone = zn;
-    const lvTxt = dg.on ? (dg.mode === 'rune' ? `${isStoneDg() ? 'เหมืองหิน' : 'ดันเจี้ยนรูน'} · สเต็ป ${dg.floor}/3` : `ชั้น ${dg.floor}/${DG_MAX}`) : MAP.town ? 'เขตปลอดภัย' : zn.ruins ? (boss ? `บอส Lv ${boss.lvl}` : 'บอส') : `Lv ${zn.min}–${zoneMax(zn)}`;
+    const lvTxt = dg.on ? (dg.mode === 'rune' ? (isStoneDg() ? `เหมืองหิน · สเต็ป ${dg.floor}/3` : `ดันเจี้ยนรูน · ด่าน ${dg.floor}/3`) : `ชั้น ${dg.floor}/${DG_MAX}`) : MAP.town ? 'เขตปลอดภัย' : zn.ruins ? (boss ? `บอส Lv ${boss.lvl}` : 'บอส') : `Lv ${zn.min}–${zoneMax(zn)}`;
     $('zoneName').textContent = zn.name; $('zoneLv').textContent = lvTxt;
     if (!first && !dg.on && !MAP.town) toast(zn.name, zn.ruins ? (boss ? `${boss.name} Lv ${boss.lvl} รออยู่` : `${DEF[MAP.boss].name} ยังไม่ฟื้น`) : `มอนสเตอร์ ${lvTxt}`);
   }
@@ -11609,7 +11609,7 @@ function update(dt) {
 const WARP_TIPS = [
   ...(xmasOn() ? ['🎄 อีเวนต์คริสต์มาส! หิมะตกทุกแมพ มีต้นคริสต์มาสกับตุ๊กตาหิมะซ่อนอยู่ ไปตามหาดูนะ (ถึง 27 ธ.ค.)', '🎄 ปิดเพลงหรือหิมะได้ที่ พักเกม › ตั้งค่ากราฟิก'] : []),
   'ใส่รูนลงอุปกรณ์ได้ชิ้นละ 3 ช่อง ไปหาอาจารย์รูนิกที่เมืองมรกต',
-  'ดันเจี้ยนรูนผ่านสเต็ป 3 ได้รูน 2 ชิ้น และมีลุ้นรูนระดับมหาตำนาน',
+  'ดันเจี้ยนรูนด่าน 3 เป็นด่านบอสพร้อมคัตซีน ชนะแล้วได้รูน 2 ชิ้น ลุ้นรูนระดับมหาตำนาน',
   'รูนที่ไม่ใช้ ย่อยเป็นผงรูน แล้วเอาไปสร้างรูนชนิดที่อยากได้',
   'ดาเมจในหอคอยนับใหม่ทุกรอบ ป้ายกลางเมืองเก็บรอบที่ดีที่สุดไว้ให้',
   'ลากนิ้วบนจอเพื่อหมุนกล้อง และใช้สองนิ้วเพื่อซูม ล็อกกล้องได้ที่ปุ่มข้างแผนที่ย่อ',
@@ -11635,7 +11635,7 @@ const WARP_TIPS = [
 const WARP_PROMOS = [
   { t: 'ตู้ออร่าเปิดแล้ว!', s: 'ออร่าไฟ น้ำแข็ง สายฟ้า เงา แสง และวงเวท ผสมสีได้ 12 สี ใช้ตั๋วจากบอส', go: 'gacha', g: 'aura', ic: () => AURA_ICON, c: '#ff9a4a' },
   { t: 'สัตว์ขี่ 10 แบบ', s: 'พรมวิเศษ บัลลังก์ลอยฟ้า พญาเสือขาว ยูนิคอร์น วิ่งเร็วขึ้นและเพิ่มค่าสถานะ', go: 'gacha', g: 'mount', ic: () => MOUNT_ICON, c: '#7dffb8' },
-  { t: 'ดันเจี้ยนรูน', s: 'Lv 50 ขึ้นไป ลุย 3 สเต็ป รับรูนมาสลักลงอุปกรณ์ เพิ่ม ATK DEF MDEF และอีกมาก', go: 'map', ic: () => AURA_ICON, c: '#30e0c0' },
+  { t: 'ดันเจี้ยนรูน', s: 'Lv 50 ขึ้นไป ลุย 2 ด่านแล้วเจอผู้พิทักษ์บัลลังก์ในด่านบอส รับรูนมาสลักลงอุปกรณ์ เพิ่ม ATK DEF MDEF และอีกมาก', go: 'map', ic: () => AURA_ICON, c: '#30e0c0' },
   { t: 'ทำเนียบผู้พิชิตหอคอย', s: 'ดาเมจสูงสุดต่อรอบขึ้นป้ายกลางเมือง อันดับ 1–3 ได้ยืนบนแท่นพร้อมชุดที่ใส่', go: 'rank', ic: () => AURA_ICON, c: '#ffd88a' },
 ];
 const WARP = { timer: 0, last: -1 };
@@ -12255,6 +12255,933 @@ function widePharaoh(G) {
 const WIDE_DECO = { forest: wideForest, mountain: wideMountain, desert: wideBeach, lava: wideLava, ice: wideIce, pharaoh: widePharaoh };
 for (const k in WIDE_DECO) { const orig = DECO[k]; DECO[k] = G => (WORLD_R > 60 ? WIDE_DECO[k] : orig)(G); }
 
+
+/* =====================================================================
+   RUNE DUNGEON · TWO STAGES — stage 1 is two waves in the rune temple, then a
+   gate opens to the final stage: the Guardian's Throne, where the boss arrives
+   in a short cutscene (letterbox, camera fly-in, title card, roar).
+   The stone mine keeps its three steps.
+   ===================================================================== */
+DG_THEMES.push({ name: 'คลังผนึกรูนชั้นใน', tile: [228, 26, 12], seam: '#7aa8ff', stone: 0x1a2238, flame: [0.6, 1.5, 2.8], rune: [0.8, 1.3, 2.8], rune2: [1.6, 2.2, 2.8],
+  sky: 0x040814, hemi: [0xa8c0ff, 0x0a1024, 0.78], key: [0xdce6ff, 1.2], rim: [0x6a8aff, 1.0], amb: [0.8, 1.4, 2.8], ambMode: 'rise', slam: [0.8, 1.4, 2.8], prop: 'ice' });
+const RUNE_VAULT = DG_THEMES.length - 1;
+DG_THEMES.push({ name: 'บัลลังก์ผู้พิทักษ์รูน', tile: [318, 26, 11], seam: '#ffcf4a', stone: 0x2a1628, flame: [2.8, 1.1, 0.5], rune: [2.6, 0.5, 1.8], rune2: [2.8, 2.0, 0.6],
+  sky: 0x0c0410, hemi: [0xffb8dc, 0x1a0614, 0.75], key: [0xffe4f0, 1.2], rim: [0xff5ab0, 1.0], amb: [2.6, 0.9, 1.8], ambMode: 'ember', slam: [2.8, 1.2, 0.6], prop: 'obelisk' });
+const RUNE_THRONE = DG_THEMES.length - 1;
+const rNSteps = () => 3;
+const rFinal = () => dg.mode === 'rune' && !isStoneDg() && dg.floor === 3;
+const rTheme = F => (dg.mode !== 'rune' || isStoneDg() ? RUNE_THEME : F === 3 ? RUNE_THRONE : F === 2 ? RUNE_VAULT : RUNE_THEME);
+/* the old 3-step power curve: stage 1 fights like step 1–2, the final stage like step 3 */
+const rPow = () => clamp(dg.floor || 1, 1, 3);
+const rStageName = F => (F === 2 ? 'ด่านสุดท้าย · บัลลังก์ผู้พิทักษ์' : 'ด่าน 1 · ทางเข้าวิหารรูน');
+
+/* ---------- stage flow ---------- */
+runeStartStep = function (F) {
+  dg.floor = F; dg.phase = 'intro'; dg.t = F === 1 ? 3 : 2.6; dg.wave = 1; curZone = null; gateHide();
+  const th = rTheme(F); if (dg.theme !== th) applyDgTheme(th);
+  const T = RDG[dg.tier] || RDG[50];
+  if (isStoneDg()) {
+    const boss = T.bosses[F - 1];
+    toast(`เหมืองหินวิวัฒน์ · สเต็ป ${F}/3`, `${F === 1 ? 'มอนสเตอร์และบอสปกติ' : F === 2 ? 'มอนสเตอร์และบอสที่เก่งขึ้น' : 'บอสที่แกร่งที่สุด'} · ${DEF[boss].name} Lv ${T.lv + (F - 1) * 3 + 3}`);
+  } else if (F === 1) {
+    toast(`ดันเจี้ยนรูน T${dg.tier} · ด่าน 1/2`, `ฝ่ามอนสเตอร์ 2 ระลอก ระลอกสองมี${DEF[T.bosses[0]].name}คุมอยู่`);
+  } else {
+    dg.t = CS_DUR + 0.2;                      // the intro is the cutscene
+    csStart(T.bosses[2], T.lv + 9);
+  }
+  ringFx(0, 0, th === RUNE_THRONE ? hdr(2.8, 1.2, 1.8) : hdr(0.6, 2.6, 2.2), 0.5, 9, 0.9);
+};
+runeSpawn = function () {
+  const F = dg.floor, P = rPow(), T = RDG[dg.tier] || RDG[50], lv = T.lv + (P - 1) * 3;
+  const pool = [...new Set(T.lands.flatMap(i => MAPS[i].bands.flatMap(b => b.kinds.map(k => k[0]))))];
+  const mob = n => { for (let i = 0; i < n; i++) { const [x, z] = dgSpawnAt(); spawnEnemy(pool[Math.floor(Math.random() * pool.length)], x, z, lv, Math.random() < 0.08 * P); } };
+  if (isStoneDg()) {
+    const kind = T.bosses[F - 1], home = MAPS.find(m => m.boss === kind) || MAPS[0];
+    Object.assign(MAPS[DG_ID], { minion: home.minion, rage: home.rage });
+    boss = spawnEnemy(kind, 0, -9, lv + 3); bossAlive = true; bossGlow(boss, 1 + F * 0.25);
+    $('bossName').textContent = `${boss.name} · เหมืองหิน สเต็ป ${F} · Lv ${boss.lvl}`;
+    mob(RDG_N[F - 1]);
+  } else if (F === 1) {
+    mob(10);                                   // wave 1: monsters only
+  } else {
+    const kind = T.bosses[2], home = MAPS.find(m => m.boss === kind) || MAPS[0];
+    Object.assign(MAPS[DG_ID], { minion: home.minion, rage: home.rage });
+    if (!boss || boss.dead || boss.kind !== kind) { boss = spawnEnemy(kind, 0, -9, lv + 3); }
+    bossAlive = true; bossGlow(boss, 1.9); boss.stunT = 0;
+    $('bossName').textContent = `${boss.name} · ผู้พิทักษ์บัลลังก์รูน · Lv ${boss.lvl}`;
+    mob(6);
+  }
+  burst(0, 1, 0, rFinal() ? hdr(2.8, 1.2, 1.8) : hdr(0.6, 2.6, 2.2), 40, 6, 1);
+};
+function runeWave2() {
+  const T = RDG[dg.tier] || RDG[50], lv = T.lv + 3, kind = T.bosses[0], home = MAPS.find(m => m.boss === kind) || MAPS[0];
+  const pool = [...new Set(T.lands.flatMap(i => MAPS[i].bands.flatMap(b => b.kinds.map(k => k[0]))))];
+  Object.assign(MAPS[DG_ID], { minion: home.minion, rage: home.rage });
+  boss = spawnEnemy(kind, 0, -9, lv + 3); bossAlive = true; bossGlow(boss, 1.25);
+  $('bossName').textContent = `${boss.name} · หัวหน้าด่าน 1 · Lv ${boss.lvl}`;
+  for (let i = 0; i < 12; i++) { const [x, z] = dgSpawnAt(); spawnEnemy(pool[Math.floor(Math.random() * pool.length)], x, z, lv, Math.random() < 0.16); }
+  toast('ระลอก 2/2', `${boss.name} นำทัพบุกเข้ามา!`); ringFx(0, -9, hdr(0.6, 2.6, 2.2), 0.5, 7, 0.8); pillarFx(0, -9, hdr(0.6, 2.6, 2.2), 1.6, 9, 1); SFX.boom && SFX.boom();
+}
+const _floorClearRG = floorClear;
+floorClear = function () {
+  if (dg.mode === 'rune' && !isStoneDg() && dg.floor === 1 && dg.wave === 1) { dg.wave = 2; runeWave2(); return; }
+  _floorClearRG();
+  if (dg.mode === 'rune' && !isStoneDg() && dg.floor === 1) { dg.phase = 'gate'; dg.t = 25; }
+};
+runeBuff = function (e) {
+  const F = rPow(), hm = RDG_HP[F - 1] * (e.boss ? 1.5 + F * 0.4 : 1) * dgPartyMul();
+  e.hp *= hm; e.maxHp = e.hp; e.dmg *= RDG_DMG[F - 1] * (e.boss ? 1.1 : 1); e.exp = Math.round(e.exp * 1.8);
+  e.aggro = 60; e.dg = true; e.speed *= 1 + F * 0.05;
+};
+const _runeRewardsRG = runeRewards;
+runeRewards = function (F) {
+  if (isStoneDg()) return _runeRewardsRG(F);
+  F = clamp(F, 1, 3);
+  pl.hp = Math.min(S.maxHp, pl.hp + S.maxHp * 0.4); pl.mp = Math.min(S.maxMp, pl.mp + S.maxMp * 0.4);
+  const tier = dg.tier >= 80 ? 80 : 50, n = F === 3 ? 2 : 1, dust = Math.round([12, 20, 36][F - 1] * (tier >= 80 ? 1.6 : 1)), gold = Math.round((40 + pl.level * 5) * [1.2, 1.8, 3][F - 1]);
+  const got = [];
+  for (let i = 0; i < n; i++) { if (pl.runes.length >= RUNE_MAX) { pl.runeDust += 15; continue; } const ru = genRune(tier, F); pl.runes.push(ru); got.push(ru); }
+  pl.runeDust += dust; pl.gold += gold; (dg.got = dg.got || []).push(...got);
+  got.forEach((ru, i) => floatText(pl.x, 2.4 + i * 0.4, pl.z, `${RUNE_KIND[ru.k].n} ${runeVal(ru)}`, 'r' + ru.r));
+  chatLog(null, `ดันเจี้ยนรูน T${tier} ด่าน ${F}: ได้ ${got.map(r => `${RUNE_KIND[r.k].n} ${runeVal(r)}`).join(', ') || 'กระเป๋ารูนเต็ม'} · ผงรูน ${dust} · ทอง ${gold}`);
+  toast(F < 3 ? `ผ่านด่าน ${F}/3!` : 'พิชิตบัลลังก์ผู้พิทักษ์!', `${got.map(r => runeLabel(r)).join(' · ') || 'กระเป๋ารูนเต็ม (ได้ผงรูนแทน)'} · +${dust} ผงรูน${F < 3 ? ` · ประตูสู่${F === 2 ? 'ด่านบอส' : 'ด่าน 2'}เปิดแล้ว` : ''}`);
+  SFX.quest(); pillarFx(pl.x, pl.z, hdr(0.6, 2.6, 2.2), 1.2, 7, 1.0);
+  if (F < 3) gateShow();
+  recalc(); saveGame();
+};
+const _updateDungeonRG = updateDungeon;
+updateDungeon = function (dt) {
+  if (dg.mode === 'rune' && dg.phase === 'gate') {
+    if (!dgDriver()) return;
+    bossRespawnT = 0; dg.t -= dt;
+    const inGate = GATE.on && Math.hypot(pl.x - GATE.x, pl.z - GATE.z) < 2.2 && !pl.dead;
+    if (inGate || dg.t <= 0) startFloor(2);
+    return;
+  }
+  if (dg.mode === 'rune' && dg.phase === 'clear' && !isStoneDg() && dg.floor === 1) { dg.phase = 'gate'; dg.t = 25; }
+  if (dg.mode === 'rune' && dg.phase === 'clear' && dgDriver()) { bossRespawnT = 0; dg.t -= dt; if (dg.t <= 0) { if (dg.floor >= rNSteps()) exitDungeon('done'); else startFloor(dg.floor + 1); } return; }
+  _updateDungeonRG(dt);
+};
+const _dgNetFloorRG = dgNetFloor;
+dgNetFloor = function (df) {
+  if (dg.mode !== 'rune') return _dgNetFloorRG(df);
+  df = clamp(df, 1, rNSteps());
+  if (df === dg.floor) return;
+  dg.floor = df; curZone = null; gateHide();
+  const th = rTheme(df); if (dg.theme !== th) applyDgTheme(th);
+  if (rFinal()) { const T = RDG[dg.tier] || RDG[50]; csStart(T.bosses[2], T.lv + 9); }
+  else toast(isStoneDg() ? `เหมืองหินวิวัฒน์ สเต็ป ${df}/3` : `ดันเจี้ยนรูน ด่าน ${df}/2`, 'เจ้าห้องพาลุยต่อ');
+};
+const _dgEndRG = dgEnd;
+dgEnd = function () { gateHide(); csStop(true); _dgEndRG(); };
+
+/* ---------- the gate to the final stage ---------- */
+const GATE = { on: false, x: 0, z: -11, g: null, t: 0 };
+function gateBuild() {
+  const g = new THREE.Group(), c1 = hdr(2.6, 1.8, 0.6), c2 = hdr(0.6, 2.6, 2.2);
+  const frameM = new THREE.MeshStandardMaterial({ color: 0x2a2030, roughness: 0.5, metalness: 0.4, emissive: 0x3a1020, emissiveIntensity: 0.6 });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.22, 10, 40), frameM); ring.position.y = 2.2; g.add(ring);
+  const glowM = new THREE.MeshBasicMaterial({ color: c1, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.07, 6, 48), glowM); rim.position.y = 2.2; g.add(rim);
+  const veilM = new THREE.MeshBasicMaterial({ color: hdr(1.6, 0.5, 1.4), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const veil = new THREE.Mesh(new THREE.CircleGeometry(1.72, 40), veilM); veil.position.y = 2.2; g.add(veil);
+  const swirlM = new THREE.MeshBasicMaterial({ color: c2, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const swirl = new THREE.Mesh(new THREE.RingGeometry(0.4, 1.5, 5, 1), swirlM); swirl.position.set(0, 2.2, 0.02); g.add(swirl);
+  for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 4.6, 6), frameM); p.position.set(s * 2.3, 2.3, 0); g.add(p); const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), glowM); gem.position.set(s * 2.3, 4.9, 0); g.add(gem); }
+  const padM = new THREE.MeshBasicMaterial({ color: c1, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false });
+  const pad = new THREE.Mesh(new THREE.RingGeometry(1.4, 2.2, 40, 1), padM); pad.rotation.x = -Math.PI / 2; pad.position.y = 0.05; g.add(pad);
+  g.userData = { swirl, veilM, padM, rim };
+  return g;
+}
+function gateShow() {
+  if (!GATE.g) GATE.g = gateBuild();
+  GATE.g.position.set(GATE.x, 0, GATE.z); GATE.g.scale.setScalar(0.01); scene.add(GATE.g);
+  GATE.on = true; GATE.t = 0;
+  pillarFx(GATE.x, GATE.z, hdr(2.6, 1.8, 0.6), 2.2, 10, 1.2); ringFx(GATE.x, GATE.z, hdr(2.6, 1.8, 0.6), 0.5, 6, 0.8); SFX.quest();
+  floatText(GATE.x, 5.4, GATE.z, dg.floor === 2 ? 'ประตูสู่ด่านบอส' : 'ประตูสู่ด่านถัดไป', 'info');
+}
+function gateHide() { GATE.on = false; if (GATE.g && GATE.g.parent) GATE.g.parent.remove(GATE.g); }
+function gateTick(dt) {
+  if (!GATE.on || !GATE.g) return;
+  GATE.t += dt; const u = GATE.g.userData, k = Math.min(1, GATE.t / 0.8);
+  GATE.g.scale.setScalar(k < 1 ? 1 - Math.pow(1 - k, 3) : 1);
+  u.swirl.rotation.z -= dt * 2.4; u.veilM.opacity = 0.45 + Math.sin(GATE.t * 3) * 0.12; u.padM.opacity = 0.35 + Math.sin(GATE.t * 4) * 0.15;
+  if (Math.random() < 0.5) burst(GATE.x + rnd(-1.5, 1.5), rnd(0.6, 3.8), GATE.z + rnd(-0.2, 0.2), hdr(2.6, 1.6, 0.8), 1, 0.8, 0.9, -1.2);
+  // a guiding arrow of sparks from the hero toward the gate
+  if (dg.phase === 'gate' && Math.random() < 0.25) { const d = Math.hypot(GATE.x - pl.x, GATE.z - pl.z); if (d > 4) { const f = Math.min(2.5, d - 2) / d; burst(pl.x + (GATE.x - pl.x) * f, 0.4, pl.z + (GATE.z - pl.z) * f, hdr(2.6, 2.0, 0.8), 1, 0.4, 0.6, 0); } }
+}
+
+/* ---------- the boss cutscene ---------- */
+const CS_DUR = 6.6;
+const CS = { on: false, t: 0, kind: '', lv: 0, bx: 0, bz: -9, emerged: false, roared: false, from: null };
+(() => {
+  const css = document.createElement('style');
+  css.textContent = `
+  body.cs #hud,body.cs #side,body.cs #quest,body.cs #keys,body.cs #actions,body.cs #joystick,body.cs #joyzone,body.cs #joybase,body.cs #chatlog,body.cs #partyHud,body.cs #myBf,body.cs #toast,body.cs #bossBar{opacity:0!important;pointer-events:none!important;transition:opacity .3s}
+  #csBox{position:fixed;inset:0;z-index:60;pointer-events:none;font-family:Kanit,system-ui,sans-serif}
+  #csBox .bar{position:absolute;left:0;right:0;height:12vh;background:#000;transition:transform .55s cubic-bezier(.2,.8,.2,1)}
+  #csBox .bar.t{top:0;transform:translateY(-100%)}#csBox .bar.b{bottom:0;transform:translateY(100%)}
+  #csBox.in .bar{transform:none}
+  #csBox .card{position:absolute;left:0;right:0;bottom:calc(12vh + 22px);display:flex;align-items:center;justify-content:center;gap:16px;opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s;padding:0 16px}
+  #csBox .card.show{opacity:1;transform:none}
+  #csBox .pic{width:84px;height:84px;border-radius:50%;object-fit:cover;border:2px solid #ffcf4a;box-shadow:0 0 24px rgba(255,120,200,.6);background:#1a0a18;flex:none}
+  #csBox .tx{min-width:0;text-align:left}
+  #csBox em{display:block;font-style:normal;font:600 13px Kanit,system-ui,sans-serif;letter-spacing:2px;color:#ffb8dc;text-shadow:0 0 8px #000}
+  #csBox b{display:block;font:800 clamp(28px,6vw,52px)/1.05 Kanit,system-ui,sans-serif;background:linear-gradient(180deg,#fff6d8,#ffcf4a 55%,#ff7ab8);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 6px #000)}
+  #csBox small{display:block;font:500 14px Kanit,system-ui,sans-serif;color:#f4e8ff;text-shadow:0 0 6px #000}
+  #csBox .stage{position:absolute;top:calc(12vh + 16px);left:0;right:0;text-align:center;font:700 15px Kanit,system-ui,sans-serif;letter-spacing:3px;color:#ffe6a8;text-shadow:0 0 10px #000;opacity:0;transition:opacity .6s}
+  #csBox .stage.show{opacity:1}
+  #csBox .skip{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:max(8px,calc(6vh - 16px));pointer-events:auto;font:600 13px Kanit,system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 14px;cursor:pointer}
+  #csBox .flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(255,220,240,.85),rgba(255,120,200,0) 60%);opacity:0;transition:opacity .25s}
+  #csBox .flash.on{opacity:1}`;
+  document.body.appendChild(css);
+})();
+const CS_EPI = { fireDragon: 'มังกรเพลิงผู้เผาผลาญรูน', frostGiant: 'ยักษ์น้ำแข็งผู้ผนึกบัลลังก์', pharaoh: 'ฟาโรห์อมตะแห่งรูนทองคำ', scorpionQueen: 'ราชินีแมงป่องผู้เฝ้าประตู', tigerKing: 'ราชาพยัคฆ์ผู้คำราม', golem: 'โกเลมผู้พิทักษ์ศิลา' };
+function csStart(kind, lv) {
+  csStop(true);
+  Object.assign(CS, { on: true, t: 0, kind, lv, emerged: false, roared: false, from: camera.position.clone() });
+  let box = document.getElementById('csBox');
+  if (!box) { box = document.createElement('div'); box.id = 'csBox'; document.body.appendChild(box); }
+  let pic = ''; try { pic = bossPortrait(kind) || ''; } catch (_) { pic = ''; }
+  box.innerHTML = `<div class="bar t"></div><div class="bar b"></div><div class="flash"></div><div class="stage">ด่านบอส · บัลลังก์ผู้พิทักษ์รูน</div>
+    <div class="card">${pic ? `<img class="pic" alt="">` : ''}<div class="tx"><em></em><b></b><small></small></div></div><button class="skip">ข้าม ▶</button>`;
+  if (pic) box.querySelector('.pic').src = pic;
+  box.querySelector('em').textContent = CS_EPI[kind] || 'ผู้พิทักษ์บัลลังก์รูน';
+  box.querySelector('b').textContent = DEF[kind] ? DEF[kind].name : 'บอส';
+  box.querySelector('small').textContent = `Lv ${lv + 3} · ดันเจี้ยนรูน T${dg.tier}`;
+  box.querySelector('.skip').addEventListener('pointerdown', ev => { ev.stopPropagation(); csSkip(); });
+  box.hidden = false; document.body.classList.add('cs');
+  requestAnimationFrame(() => box.classList.add('in'));
+  setTimeout(() => { const s = box.querySelector('.stage'); if (s && CS.on) s.classList.add('show'); }, 350);
+  autoOnCS = autoOn; autoOn = false;
+  if (SFX.quest) SFX.quest();
+}
+let autoOnCS = false;
+function csStop(silent) {
+  if (!CS.on) return;
+  CS.on = false;
+  const box = document.getElementById('csBox');
+  if (box) { box.classList.remove('in'); box.querySelectorAll('.card,.stage').forEach(e => e.classList.remove('show')); setTimeout(() => { if (!CS.on) box.hidden = true; }, 600); }
+  document.body.classList.remove('cs');
+  if (autoOnCS) autoOn = true; autoOnCS = false;
+  pl.invuln = Math.max(pl.invuln, 1.2);
+  if (!silent && boss && !boss.dead) boss.stunT = 0;
+}
+function csSkip() {
+  if (!CS.on) return;
+  if (!CS.emerged) csEmerge();
+  CS.t = CS_DUR;
+  if (dg.phase === 'intro' && dgDriver()) dg.t = Math.min(dg.t, 0.05);
+  csStop(false);
+}
+function csEmerge() {
+  CS.emerged = true;
+  const c = hdr(2.8, 1.2, 1.8);
+  pillarFx(CS.bx, CS.bz, c, 2.6, 14, 1.6); ringFx(CS.bx, CS.bz, c, 0.4, 9, 1.0); ringFx(CS.bx, CS.bz, hdr(2.8, 2.2, 0.8), 0.3, 6, 0.8);
+  burst(CS.bx, 1.2, CS.bz, c, 60, 8, 1.2); burst(CS.bx, 0.3, CS.bz, hdr(2.8, 2.2, 0.8), 30, 5, 1, 3);
+  shake(0.5); if (SFX.boom) SFX.boom();
+  // the driver brings the real boss in now, held still until the camera returns
+  if (dgDriver() && dg.on && dg.mode === 'rune' && (!boss || boss.dead)) {
+    const T = RDG[dg.tier] || RDG[50], home = MAPS.find(m => m.boss === CS.kind) || MAPS[0];
+    Object.assign(MAPS[DG_ID], { minion: home.minion, rage: home.rage });
+    boss = spawnEnemy(CS.kind, CS.bx, CS.bz, T.lv + 9 + 3); bossAlive = true; bossGlow(boss, 1.9);
+    boss.facing = 0; boss.stunT = CS_DUR - CS.t + 0.4;
+    $('bossName').textContent = `${boss.name} · ผู้พิทักษ์บัลลังก์รูน · Lv ${boss.lvl}`;
+  }
+}
+function csTick(dt) {
+  if (!CS.on) return;
+  CS.t += dt;
+  const box = document.getElementById('csBox');
+  if (!CS.emerged && CS.t >= 1.7) csEmerge();
+  if (!CS.roared && CS.t >= 2.7) {
+    CS.roared = true; shake(0.9); if (SFX.boom) SFX.boom();
+    ringFx(CS.bx, CS.bz, hdr(2.8, 0.8, 1.6), 0.5, 12, 0.9); ringFx(CS.bx, CS.bz, hdr(2.8, 2.0, 0.6), 0.5, 8, 0.7);
+    if (box) { const f = box.querySelector('.flash'), cd = box.querySelector('.card'); if (f) { f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 220); } if (cd) cd.classList.add('show'); }
+  }
+  if (CS.t > 1.6 && CS.t < 5.4 && Math.random() < 0.6) burst(CS.bx + rnd(-3, 3), 0.2, CS.bz + rnd(-3, 3), hdr(2.6, 1.0, 1.8), 1, 1.2, 1.2, -2);
+  if (CS.t >= CS_DUR - 1.0 && box) { const cd = box.querySelector('.card'), st = box.querySelector('.stage'); if (cd) cd.classList.remove('show'); if (st) st.classList.remove('show'); }
+  if (CS.t >= CS_DUR) csStop(false);
+}
+/* the camera path: fly from the hero to the throne, circle the boss as it rises, then glide back */
+const _camRG = updateCamera;
+updateCamera = function (dt) {
+  _camRG(dt);
+  if (!CS.on) return;
+  const t = CS.t, bx = CS.bx, bz = CS.bz, sm = k => k * k * (3 - 2 * k);
+  const home = camera.position.clone(), homeLook = new V3(pl.x, 0.9, pl.z);
+  const orbit = a => new V3(bx + Math.sin(a) * 7.2, 3.1 + Math.sin(t * 0.6) * 0.2, bz + Math.cos(a) * 7.2);
+  const shot = orbit(0.55 - Math.max(0, t - 1.4) * 0.16), look = new V3(bx, 2.1, bz);
+  let pos, tgt;
+  if (t < 1.4) { const k = sm(t / 1.4); pos = home.clone().lerp(shot, k); tgt = homeLook.clone().lerp(look, k); }
+  else if (t < CS_DUR - 1.2) { pos = shot; tgt = look; }
+  else { const k = sm(Math.min(1, (t - (CS_DUR - 1.2)) / 1.2)); pos = shot.clone().lerp(home, k); tgt = look.clone().lerp(homeLook, k); }
+  camera.position.copy(pos); camera.lookAt(tgt);
+};
+/* while the cutscene plays the hero stands still: no moving, attacking, skills or dashing */
+const _updateRG = update;
+update = function (dt) {
+  csTick(dt); gateTick(dt);
+  if (!CS.on) return _updateRG(dt);
+  const kk = [...keys], jx = joy.x, jy = joy.y, mh = mouseHeld, bh = btnHeld;
+  keys.clear(); joy.x = 0; joy.y = 0; mouseHeld = false; btnHeld = false; pl.invuln = Math.max(pl.invuln, 0.5);
+  try { _updateRG(dt); } finally { for (const k of kk) keys.add(k); joy.x = jx; joy.y = jy; mouseHeld = mh; btnHeld = bh; }
+  pl.facing = lerpAngle(pl.facing, Math.atan2(CS.bx - pl.x, CS.bz - pl.z), Math.min(1, dt * 4));
+};
+const _castSkillRG = castSkill; castSkill = function (i) { if (CS.on) return; return _castSkillRG(i); };
+const _dashRG = dash; dash = function () { if (CS.on) return; return _dashRG(); };
+
+/* =====================================================================
+   RUNE DUNGEON CRAWL — the rune dungeon is now a real dungeon to walk through:
+   walled corridors and rooms, doors that seal while you fight and open when the
+   room is clear, ambushes in the halls, a treasure alcove, and at the end of
+   stage 1 a rune gate. Stage 2 is a long pillared hall to the Guardian's throne
+   room, where stepping inside starts the boss cutscene.
+   Everything lives on a 1 m grid: walls, floor, collision and the minimap.
+   ===================================================================== */
+const RC_LAYOUT = {
+  1: {
+    start: [0, 5],
+    rects: [[-5, -2, 5, 9], [-2, -24, 2, -2], [-10, -42, 10, -24], [-2, -50, 2, -42], [-8, -54, 20, -50], [16, -70, 20, -54], [6, -94, 30, -70]],
+    rooms: {
+      A: { rect: [-10, -42, 10, -24], trig: [-9, -38, 9, -26], mobs: 10, seal: ['a0', 'a1'], open: ['a1'], name: 'โถงผู้เฝ้ารูน' },
+      amb: { rect: [4, -54, 20, -50], trig: [6, -54, 10, -50], mobs: 4, seal: [], open: [], name: 'ทางเดินมืด', ambush: true },
+      B: { rect: [6, -94, 30, -70], trig: [8, -90, 28, -73], mobs: 12, mini: true, seal: ['b0'], open: ['b0'], name: 'ห้องหัวหน้าด่าน', last: true },
+    },
+    doors: { a0: [-2, -24, 2, -22], a1: [-2, -44, 2, -42], b0: [16, -70, 20, -68] },
+    chest: [-6, -52], gate: [18, -91], statues: [[-8.6, -27], [8.6, -27], [8, -88], [28, -88]],
+  },
+  2: {
+    start: [0, 5],
+    rects: [[-5, -2, 5, 9], [-2, -14, 2, -2], [-8, -22, 8, -14], [-26, -20, -8, -16], [-32, -23, -26, -13], [-2, -46, 2, -22], [-12, -72, 12, -46]],
+    rooms: {
+      J: { rect: [-8, -22, 8, -14], trig: [-6, -21, 6, -15], mobs: 6, seal: [], open: [], name: 'ห้องโถงรูปปั้น', ambush: true },
+      V: { rect: [-12, -72, 12, -46], trig: [-10, -68, 10, -50], mobs: 12, mini: true, seal: ['v0'], open: ['v0'], name: 'ห้องคลังผนึก', last: true },
+    },
+    doors: { v0: [-2, -46, 2, -44] },
+    traps: [[-2, -29, 2, -27.6], [-2, -35, 2, -33.6], [-2, -41, 2, -39.6], [-13, -20, -11.6, -16], [-19, -20, -17.6, -16], [-24, -20, -22.6, -16]],
+    chest: [-29, -18], gate: [0, -69], statues: [[-6.5, -15.2], [6.5, -15.2], [-6.5, -20.8], [6.5, -20.8]],
+  },
+  3: {
+    start: [0, 5],
+    rects: [[-5, -2, 5, 9], [-4, -44, 4, -2], [-16, -80, 16, -44]],
+    rooms: {
+      H: { rect: [-4, -42, 4, -8], trig: [-4, -26, 4, -18], mobs: 7, seal: [], open: ['t0'], name: 'ระเบียงเสารูน', ambush: true },
+      T: { rect: [-16, -80, 16, -44], trig: [-15, -76, 15, -49], mobs: 6, boss: true, seal: ['t0'], open: ['t0'], name: 'บัลลังก์ผู้พิทักษ์', last: true },
+    },
+    doors: { t0: [-4, -46, 4, -44] }, doorsStart: { t0: true },
+    chest: null, gate: null, boss: [0, -64], throne: [0, -76],
+  },
+};
+const RC = { cur: null, rune: [], flames: [], obs: [], pulse: [], orbit: [], traps: [], embers: [], motes: null, on: false, stage: 0, L: null, x0: 0, z0: 0, w: 0, h: 0, cells: null, door: null, doorsClosed: {}, group: null, doorMesh: {}, rooms: {}, chest: null, light: null, mats: null, csDone: false };
+// the carried light lives in the scene from the start (dark outside dungeons) so no shaders recompile on entry
+RC.light = new THREE.PointLight(0xffc888, 0, 14, 1.6); scene.add(RC.light);
+const rcIn = (r, x, z, pad = 0) => x >= r[0] + pad && x <= r[2] - pad && z >= r[1] + pad && z <= r[3] - pad;
+function rcCell(x, z) {
+  const i = Math.floor(x) - RC.x0, j = Math.floor(z) - RC.z0;
+  if (i < 0 || j < 0 || i >= RC.w || j >= RC.h) return 0;
+  const k = j * RC.w + i;
+  if (!RC.cells[k]) return 0;
+  const d = RC.door[k];
+  if (d && RC.doorsClosed[d] && dgDriver()) return 0;
+  return 1;
+}
+function rcBuildGrid(L) {
+  let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+  for (const r of L.rects) { x0 = Math.min(x0, r[0]); z0 = Math.min(z0, r[1]); x1 = Math.max(x1, r[2]); z1 = Math.max(z1, r[3]); }
+  RC.x0 = x0 - 2; RC.z0 = z0 - 2; RC.w = x1 - x0 + 4; RC.h = z1 - z0 + 4;
+  RC.cells = new Uint8Array(RC.w * RC.h); RC.door = new Array(RC.w * RC.h).fill(null);
+  const mark = (r, fn) => { for (let z = r[1]; z < r[3]; z++) for (let x = r[0]; x < r[2]; x++) fn((z - RC.z0) * RC.w + (x - RC.x0)); };
+  for (const r of L.rects) mark(r, k => { RC.cells[k] = 1; });
+  for (const id in L.doors) mark(L.doors[id], k => { if (RC.cells[k]) RC.door[k] = id; });
+}
+function rcMats(th) {
+  const T = DG_THEMES[th];
+  const brick = canvasTex(256, 256, (c, w, h) => {
+    const base = new THREE.Color(T.stone).multiplyScalar(2.2);
+    c.fillStyle = `#${base.getHexString()}`; c.fillRect(0, 0, w, h);
+    for (let y = 0, row = 0; y < h; y += 32, row++) for (let x = row % 2 ? -32 : 0; x < w; x += 64) {
+      const v = 0.75 + ((x * 7 + y * 13) % 9) / 30; c.fillStyle = `rgba(0,0,0,${0.35 - v * 0.25})`; c.fillRect(x + 2, y + 2, 60, 28);
+      c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 3; c.strokeRect(x + 1, y + 1, 62, 30);
+    }
+    addNoise(c, w, h, 2400, 0.1);
+  }, 1, 1);
+  const wall = new THREE.MeshStandardMaterial({ map: brick, color: 0xffffff, roughness: 0.9, metalness: 0.05 });
+  const cap = new THREE.MeshStandardMaterial({ color: new THREE.Color(T.stone).multiplyScalar(3.2), roughness: 0.7, metalness: 0.1 });
+  const floorTex = dgGround(th).map ? dgGround(th).map.clone() : null;
+  if (floorTex) { floorTex.needsUpdate = true; floorTex.repeat.set(1, 1); }
+  const floor = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.85, metalness: 0.05 });
+  const flame = new THREE.MeshBasicMaterial({ color: hdr(...T.flame) }), flameC = new THREE.MeshBasicMaterial({ color: hdr(2.8, 2.4, 2.0) });
+  const glow = new THREE.MeshBasicMaterial({ color: hdr(...T.rune2), transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false });
+  const rune = new THREE.MeshBasicMaterial({ map: runeTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: hdr(...T.rune) });
+  const doorM = new THREE.MeshStandardMaterial({ color: 0x3a3440, metalness: 0.7, roughness: 0.35, emissive: new THREE.Color(...T.rune2).multiplyScalar(0.12) });
+  return { wall, cap, floor, flame, flameC, glow, rune, doorM, T };
+}
+function rcBuild(stage) {
+  rcTeardown();
+  const L = RC_LAYOUT[stage], th = rTheme(stage), M = rcMats(th);
+  RC.on = true; RC.stage = stage; RC.L = L; RC.mats = M; RC.csDone = false; RC.doorsClosed = {}; RC.doorMesh = {}; RC.rooms = {};
+  for (const id in L.doors) RC.doorsClosed[id] = !!(L.doorsStart && L.doorsStart[id]);
+  for (const id in L.rooms) RC.rooms[id] = { ...L.rooms[id], fired: false, cleared: false, list: [] };
+  rcBuildGrid(L);
+  const G = RC.group = new THREE.Group(); scene.add(G);
+  // floors: one plane per rect, UVs in world metres so the tiles line up across rects
+  L.rects.forEach((r, n) => {
+    const w = r[2] - r[0], h = r[3] - r[1], g = new THREE.PlaneGeometry(w, h, Math.max(1, Math.round(w / 4)), Math.max(1, Math.round(h / 4)));
+    const p = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + r[0] + w / 2) / 6, -(-p.getY(i) + r[1] + h / 2) / 6);
+    const m = new THREE.Mesh(g, M.floor); m.rotation.x = -Math.PI / 2; m.position.set(r[0] + w / 2, 0.002 * n, r[1] + h / 2); m.receiveShadow = true; G.add(m);
+  });
+  // walls along every edge between floor and void; the walls facing the camera stay low so nothing hides the hero
+  const segs = [];
+  for (let j = 0; j < RC.h; j++) for (let i = 0; i < RC.w; i++) {
+    if (!RC.cells[j * RC.w + i]) continue;
+    const x = RC.x0 + i, z = RC.z0 + j, free = (a, b) => a >= 0 && b >= 0 && a < RC.w && b < RC.h && RC.cells[b * RC.w + a];
+    if (!free(i, j - 1)) segs.push([x + 0.5, z - 0.3, 0, false]);
+    if (!free(i, j + 1)) segs.push([x + 0.5, z + 1.3, 0, true]);
+    if (!free(i - 1, j)) segs.push([x - 0.3, z + 0.5, Math.PI / 2, false]);
+    if (!free(i + 1, j)) segs.push([x + 1.3, z + 0.5, Math.PI / 2, false]);
+  }
+  const tall = segs.filter(s => !s[3]), low = segs.filter(s => s[3]);
+  const mkWalls = (list, hgt, mat) => {
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1.02, hgt, 0.6), mat, Math.max(1, list.length));
+    list.forEach((s, k) => { _e.set(0, s[2], 0); _q.setFromEuler(_e); _m4.compose(new V3(s[0], hgt / 2, s[1]), _q, new V3(1, 1, 1)); im.setMatrixAt(k, _m4); });
+    im.count = list.length; im.frustumCulled = false; im.castShadow = hgt > 1; im.receiveShadow = true; G.add(im); return im;
+  };
+  mkWalls(tall, 3.4, M.wall); mkWalls(low, 0.7, M.wall);
+  const capsT = new THREE.InstancedMesh(new THREE.BoxGeometry(1.06, 0.16, 0.74), M.cap, Math.max(1, segs.length));
+  segs.forEach((s, k) => { _e.set(0, s[2], 0); _q.setFromEuler(_e); _m4.compose(new V3(s[0], (s[3] ? 0.7 : 3.4) + 0.08, s[1]), _q, new V3(1, 1, 1)); capsT.setMatrixAt(k, _m4); });
+  capsT.count = segs.length; capsT.frustumCulled = false; G.add(capsT);
+  // torches on the tall walls
+  const torchG = new THREE.Group(); G.add(torchG); RC.flames = []; RC.embers = [];
+  tall.forEach((s, k) => {
+    if (k % 6 !== 3) return;
+    const nx = s[2] ? (rcCell(s[0] + 0.9, s[1]) ? 1 : -1) : 0, nz = s[2] ? 0 : 1;
+    const tx = s[0] + nx * 0.4, tz = s[1] + nz * 0.4;
+    const br = mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.5, 6), matGold, false); br.position.set(tx, 2.2, tz); torchG.add(br);
+    const f = lathe([[0.16, 0], [0.2, 0.1], [0.12, 0.34], [0, 0.56]], M.flame, { segs: 10, n: 6, shadow: false }); f.position.set(tx, 2.45, tz); torchG.add(f); RC.flames.push(f); RC.embers.push([tx, 2.9, tz]);
+    const fc = mesh(new THREE.SphereGeometry(0.09, 8, 6), M.flameC, false); fc.position.set(tx, 2.55, tz); torchG.add(fc);
+    const halo = new THREE.Mesh(new THREE.CircleGeometry(0.9, 16), M.glow); halo.position.set(tx + nx * 0.05, 2.6, tz + nz * 0.05); if (s[2]) halo.rotation.y = nx > 0 ? Math.PI / 2 : -Math.PI / 2; halo.material = M.glow; torchG.add(halo);
+  });
+  // room dressing: corner pillars, a rune circle, rubble
+  const obs = [];
+  for (const id in L.rooms) {
+    const R = L.rooms[id].rect, cx = (R[0] + R[2]) / 2, cz = (R[1] + R[3]) / 2, w = R[2] - R[0], h = R[3] - R[1];
+    if (L.rooms[id].ambush) continue;
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const x = cx + sx * (w / 2 - 2.2), z = cz + sz * (h / 2 - 2.2);
+      const p = lathe([[0, 0], [0.7, 0], [0.7, 0.35], [0.5, 0.55], [0.42, 3.4], [0.62, 3.6], [0.62, 3.9], [0, 3.9]], M.cap, { segs: 12, n: 10 }); p.position.set(x, 0, z); G.add(p);
+      const gem = mesh(new THREE.OctahedronGeometry(0.22, 0), M.glow, false); gem.position.set(x, 4.25, z); G.add(gem); RC.flames.push(gem);
+      obs.push({ x, z, r: 0.75 });
+    }
+    const rc = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w, h) * 0.7, Math.min(w, h) * 0.7), M.rune); rc.rotation.x = -Math.PI / 2; rc.position.set(cx, 0.03, cz); G.add(rc); RC.rune = RC.rune || []; RC.rune.push(rc);
+  }
+  // the hall of pillars on the boss stage
+  if (stage === 3) {
+    for (let z = -10; z > -42; z -= 6) for (const sx of [-1, 1]) {
+      const x = sx * 3.1, p = lathe([[0, 0], [0.55, 0], [0.55, 0.3], [0.38, 0.5], [0.34, 3.2], [0.52, 3.4], [0.52, 3.6], [0, 3.6]], M.cap, { segs: 12, n: 10 }); p.position.set(x, 0, z); G.add(p);
+      const f = lathe([[0.14, 0], [0.18, 0.1], [0.1, 0.3], [0, 0.5]], M.flame, { segs: 10, n: 6, shadow: false }); f.position.set(x, 3.62, z); G.add(f); RC.flames.push(f);
+      obs.push({ x, z, r: 0.6 });
+    }
+    // the throne: three steps, a high-backed seat, two braziers and banners
+    const [tx, tz] = L.throne, gold = matGold;
+    for (let k = 0; k < 3; k++) { const st = mesh(new THREE.BoxGeometry(9 - k * 2, 0.35, 4 - k * 0.8), M.cap); st.position.set(tx, 0.175 + k * 0.35, tz - k * 0.4); st.receiveShadow = true; G.add(st); }
+    const seat = mesh(new THREE.BoxGeometry(2.4, 0.6, 1.6), M.doorM); seat.position.set(tx, 1.35, tz - 0.9); G.add(seat);
+    const back = mesh(new THREE.BoxGeometry(2.6, 4.2, 0.4), M.doorM); back.position.set(tx, 3.2, tz - 1.7); G.add(back);
+    const crest = mesh(new THREE.OctahedronGeometry(0.5, 0), M.glow, false); crest.position.set(tx, 5.6, tz - 1.6); G.add(crest); RC.flames.push(crest);
+    for (const s of [-1, 1]) {
+      const arm = mesh(new THREE.BoxGeometry(0.3, 0.8, 1.6), gold); arm.position.set(tx + s * 1.2, 1.9, tz - 0.9); G.add(arm);
+      const bz = lathe([[0, 0], [0.5, 0.1], [0.62, 0.5], [0.5, 0.6]], gold, { segs: 14, n: 6 }); bz.position.set(tx + s * 5.5, 1.1, tz + 1); G.add(bz);
+      const ped = mesh(new THREE.CylinderGeometry(0.3, 0.45, 1.1, 8), M.cap); ped.position.set(tx + s * 5.5, 0.55, tz + 1); G.add(ped);
+      const f = lathe([[0.4, 0], [0.45, 0.2], [0.26, 0.7], [0, 1.2]], M.flame, { segs: 12, n: 8, shadow: false }); f.position.set(tx + s * 5.5, 1.7, tz + 1); G.add(f); RC.flames.push(f);
+      obs.push({ x: tx + s * 5.5, z: tz + 1, r: 0.6 });
+      const ban = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 4.4), new THREE.MeshStandardMaterial({ color: 0x6a1438, roughness: 0.8, side: THREE.DoubleSide, emissive: 0x200410 }));
+      ban.position.set(tx + s * 3.4, 3.4, tz - 3.6); G.add(ban);
+    }
+    obs.push({ x: tx, z: tz - 0.6, r: 2.2 });
+  }
+  rcDetail(stage, G, M, tall, low, obs);
+  rcClutter(stage, G, M, tall, obs);
+  // doors: rune-sealed portcullises
+  for (const id in L.doors) {
+    const r = L.doors[id], w = r[2] - r[0], g = new THREE.Group();
+    const bars = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.07, 3.2, 6), M.doorM, 64); let n = 0;
+    for (let x = 0.25; x < w; x += 0.5) { _m4.makeTranslation(x - w / 2, 1.6, 0); bars.setMatrixAt(n++, _m4); }
+    bars.count = n; bars.frustumCulled = false; g.add(bars);
+    const beam = mesh(new THREE.BoxGeometry(w, 0.25, 0.25), M.doorM); beam.position.y = 3.2; g.add(beam);
+    const seal = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.6), M.rune); seal.position.set(0, 1.6, 0.1); g.add(seal);
+    g.position.set((r[0] + r[2]) / 2, 0, (r[1] + r[3]) / 2); G.add(g);
+    g.visible = true; g.position.y = RC.doorsClosed[id] ? 0 : -3.4;
+    RC.doorMesh[id] = g;
+  }
+  // a treasure chest in the side alcove
+  RC.chest = null;
+  if (L.chest) {
+    const [cx, cz] = L.chest, g = new THREE.Group();
+    const body = mesh(new THREE.BoxGeometry(1.2, 0.7, 0.8), new THREE.MeshStandardMaterial({ color: 0x6a3a1a, roughness: 0.7 })); body.position.y = 0.35; g.add(body);
+    const lidP = new THREE.Group(); lidP.position.set(0, 0.7, -0.4); g.add(lidP);
+    const lid = mesh(new THREE.CylinderGeometry(0.4, 0.4, 1.2, 10, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0x7a4422, roughness: 0.7 })); lid.rotation.z = Math.PI / 2; lid.position.z = 0.4; lidP.add(lid);
+    const band = mesh(new THREE.BoxGeometry(1.24, 0.12, 0.84), matGold); band.position.y = 0.66; g.add(band);
+    g.position.set(cx, 0, cz); G.add(g);
+    RC.chest = { g, lidP, x: cx, z: cz, open: false, t: 0 };
+    obs.push({ x: cx, z: cz, r: 0.6 });
+  }
+  RC.obs = obs;
+  // a warm light that follows the hero, like a carried torch
+  RC.light.intensity = 1.6; RC.light.color.setRGB(...M.T.flame.map(v => Math.min(1, v / 2.4 + 0.25)));
+  rcScene();
+  Object.assign(pl, { x: L.start[0], z: L.start[1], facing: Math.PI, invuln: 2, dashT: 0 });
+  camera.position.set(pl.x + camOffset.x, camOffset.y, pl.z + camOffset.z);
+}
+/* hide the old round arena and its floor while the crawl is up */
+function rcScene() {
+  if (!RC.on) return;
+  ground.visible = false;
+  if (SCN[DG_ID]) SCN[DG_ID].group.visible = false;
+  obstacles.length = 0; obstacles.push(...(RC.obs || []));
+}
+function rcTeardown() {
+  if (RC.group) { scene.remove(RC.group); disposeTree(RC.group); RC.group = null; }
+  if (RC.light) RC.light.intensity = 0;
+  RC.rune = []; RC.flames = []; RC.chest = null; RC.traps = []; RC.motes = null; RC.embers = []; RC.pulse = []; RC.orbit = []; RC.loot = [];
+  if (RC.on) { RC.on = false; ground.visible = true; if (SCN[DG_ID] && MAP && MAP.id === DG_ID) SCN[DG_ID].group.visible = true; }
+}
+const _applyDgThemeRC = applyDgTheme;
+applyDgTheme = function (i) { _applyDgThemeRC(i); rcScene(); };
+
+/* collision: circle against the blocked cells around it */
+const _collideRC = collide;
+collide = function (o, r) {
+  if (!RC.on || !dg.on) return _collideRC(o, r);
+  for (const ob of obstacles) {
+    const dx = o.x - ob.x, dz = o.z - ob.z, m = r + ob.r;
+    if (Math.abs(dx) > m || Math.abs(dz) > m) continue;
+    const d = Math.hypot(dx, dz);
+    if (d < m && d > 1e-4) { o.x = ob.x + dx / d * m; o.z = ob.z + dz / d * m; }
+  }
+  if (!rcCell(o.x, o.z)) {                                   // dashed into the void: back to the nearest open cell
+    let best = null, bd = 1e9; const ci = Math.floor(o.x), cj = Math.floor(o.z);
+    for (let dj = -6; dj <= 6; dj++) for (let di = -6; di <= 6; di++) { const x = ci + di + 0.5, z = cj + dj + 0.5; if (!rcCell(x, z)) continue; const d = Math.hypot(x - o.x, z - o.z); if (d < bd) { bd = d; best = [x, z]; } }
+    if (best) { o.x = best[0]; o.z = best[1]; }
+  }
+  const ci = Math.floor(o.x), cj = Math.floor(o.z);
+  for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+    if (!di && !dj) continue;
+    const cx = ci + di, cz = cj + dj; if (rcCell(cx + 0.5, cz + 0.5)) continue;
+    const px = Math.max(cx, Math.min(o.x, cx + 1)), pz = Math.max(cz, Math.min(o.z, cz + 1)), dx = o.x - px, dz = o.z - pz, d = Math.hypot(dx, dz);
+    if (d < r && d > 1e-5) { o.x = px + dx / d * r; o.z = pz + dz / d * r; }
+  }
+};
+const _dgSpawnAtRC = dgSpawnAt;
+dgSpawnAt = function (minD = 6) {
+  if (!RC.on) return _dgSpawnAtRC(minD);
+  const room = RC.cur ? RC.rooms[RC.cur] : null, r = room ? room.rect : RC.L.rects[RC.L.rects.length - 1];
+  for (let i = 0; i < 20; i++) { const x = rnd(r[0] + 1.5, r[2] - 1.5), z = rnd(r[1] + 1.5, r[3] - 1.5); if (rcCell(x, z) && Math.hypot(x - pl.x, z - pl.z) > minD) return [x, z]; }
+  return [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
+};
+
+/* ---------- stage flow ---------- */
+function rcPool() { const T = RDG[dg.tier] || RDG[50]; return [...new Set(T.lands.flatMap(i => MAPS[i].bands.flatMap(b => b.kinds.map(k => k[0]))))]; }
+function rcSetDoor(id, closed) {
+  if (!RC.doorMesh[id] || RC.doorsClosed[id] === closed) return;
+  RC.doorsClosed[id] = closed;
+  const g = RC.doorMesh[id]; g.userData.to = closed ? 0 : -3.4;
+  const r = RC.L.doors[id], x = (r[0] + r[2]) / 2, z = (r[1] + r[3]) / 2;
+  burst(x, 1.2, z, hdr(...RC.mats.T.rune2), 18, 3, 0.8); shake(0.15); if (SFX.boom) SFX.boom();
+}
+function rcFire(id) {
+  const R = RC.rooms[id]; if (!R || R.fired) return;
+  R.fired = true; RC.cur = id;
+  for (const d of R.seal) rcSetDoor(d, true);
+  if (R.boss) { rcThrone(R); return; }
+  const T = RDG[dg.tier] || RDG[50], P = rPow(), lv = T.lv + (P - 1) * 3, pool = rcPool();
+  for (let i = 0; i < R.mobs; i++) { const [x, z] = dgSpawnAt(4); R.list.push(spawnEnemy(pool[Math.floor(Math.random() * pool.length)], x, z, lv, Math.random() < 0.08 * P + (R.mini ? 0.08 : 0))); }
+  if (R.mini) {
+    const kind = T.bosses[Math.min(2, RC.stage - 1)], home = MAPS.find(m => m.boss === kind) || MAPS[0], r = R.rect;
+    Object.assign(MAPS[DG_ID], { minion: home.minion, rage: home.rage });
+    boss = spawnEnemy(kind, (r[0] + r[2]) / 2, r[1] + 4, lv + 3); bossAlive = true; bossGlow(boss, 1.25); R.list.push(boss);
+    $('bossName').textContent = `${boss.name} · หัวหน้าด่าน ${RC.stage} · Lv ${boss.lvl}`;
+    pillarFx(boss.x, boss.z, hdr(0.6, 2.6, 2.2), 1.6, 9, 1);
+  }
+  toast(R.ambush ? 'ซุ่มโจมตี!' : R.name, R.ambush ? 'มอนสเตอร์โผล่ออกมาจากเงามืด' : R.mini ? `${DEF[T.bosses[Math.min(2, RC.stage - 1)]].name}คุมห้องนี้อยู่ ประตูปิดตายแล้ว!` : 'ประตูปิดตาย ปราบให้หมดเพื่อเปิดทาง');
+  if (!R.ambush) ringFx(pl.x, pl.z, hdr(...RC.mats.T.rune2), 0.5, 7, 0.7);
+}
+function rcThrone(R) {
+  const T = RDG[dg.tier] || RDG[50];
+  CS.bx = RC.L.boss[0]; CS.bz = RC.L.boss[1];
+  RC.csDone = true; dg.phase = 'cs'; dg.t = CS_DUR + 0.2;
+  csStart(T.bosses[2], T.lv + 9);
+}
+function rcThroneFight() {
+  const R = RC.rooms.T, T = RDG[dg.tier] || RDG[50], lv = T.lv + 6, pool = rcPool(), kind = T.bosses[2], home = MAPS.find(m => m.boss === kind) || MAPS[0];
+  Object.assign(MAPS[DG_ID], { minion: home.minion, rage: home.rage });
+  if (!boss || boss.dead || boss.kind !== kind) boss = spawnEnemy(kind, RC.L.boss[0], RC.L.boss[1], lv + 3);
+  bossAlive = true; bossGlow(boss, 1.9); boss.stunT = 0; R.list.push(boss);
+  $('bossName').textContent = `${boss.name} · ผู้พิทักษ์บัลลังก์รูน · Lv ${boss.lvl}`;
+  for (let i = 0; i < R.mobs; i++) { const [x, z] = dgSpawnAt(5); R.list.push(spawnEnemy(pool[Math.floor(Math.random() * pool.length)], x, z, lv, Math.random() < 0.2)); }
+  dg.phase = 'crawl';
+}
+function rcRoomCleared(id) {
+  const R = RC.rooms[id]; R.cleared = true; RC.cur = null;
+  for (const d of R.open) rcSetDoor(d, false);
+  pl.hp = Math.min(S.maxHp, pl.hp + S.maxHp * 0.15);
+  if (R.last) { floorClear(); return; }
+  toast(R.ambush ? 'ฝ่าการซุ่มโจมตีได้!' : `เคลียร์${R.name}แล้ว`, R.open.length ? 'ประตูรูนเปิดออก เดินหน้าต่อ' : 'เดินหน้าต่อ');
+}
+const _runeStartStepRC = runeStartStep;
+runeStartStep = function (F) {
+  if (isStoneDg()) return _runeStartStepRC(F);
+  dg.floor = F; dg.phase = 'crawl'; dg.t = 0; dg.wave = 1; curZone = null; gateHide();
+  const th = rTheme(F); if (dg.theme !== th) applyDgTheme(th);
+  rcBuild(F);
+  const T = RDG[dg.tier] || RDG[50];
+  toast(F === 3 ? 'ด่านบอส · บัลลังก์ผู้พิทักษ์รูน' : `ดันเจี้ยนรูน T${dg.tier} · ด่าน ${F}/3`, F === 1 ? 'วิหารรูน · ลุยผ่านโถงและทางเดิน ไปให้ถึงห้องหัวหน้าด่าน' : F === 2 ? 'คลังผนึกรูน · ระวังกับดักหนามในทางเดิน!' : `เดินผ่านระเบียงเสา ${DEF[T.bosses[2]].name}รออยู่ที่บัลลังก์`);
+};
+const _floorClearRC = floorClear;
+floorClear = function () {
+  if (!RC.on) return _floorClearRC();
+  const F = dg.floor; dg.phase = 'clear'; dg.t = 3.2;
+  dgClearNet(F); dgRewards(F);
+  if (F < 3) { dg.phase = 'gate'; dg.t = 25; }
+};
+const _updateDungeonRC = updateDungeon;
+updateDungeon = function (dt) {
+  if (!RC.on || dg.mode !== 'rune') return _updateDungeonRC(dt);
+  rcTick(dt);
+  if (!dgDriver()) return;
+  bossRespawnT = 0;
+  if (dg.phase === 'crawl') {
+    for (const id in RC.rooms) { const R = RC.rooms[id]; if (!R.fired && rcIn(R.trig, pl.x, pl.z)) rcFire(id); }
+    for (const id in RC.rooms) { const R = RC.rooms[id]; if (R.fired && !R.cleared && R.list.length && R.list.every(e => !e.alive)) rcRoomCleared(id); }
+  } else if (dg.phase === 'cs') {
+    dg.t -= dt; if (dg.t <= 0 || !CS.on) rcThroneFight();
+  } else if (dg.phase === 'gate') {
+    dg.t -= dt;
+    const inGate = GATE.on && Math.hypot(pl.x - GATE.x, pl.z - GATE.z) < 2.2 && !pl.dead;
+    if (inGate || dg.t <= 0) startFloor(dg.floor + 1);
+  } else if (dg.phase === 'clear') {
+    dg.t -= dt; if (dg.t <= 0) exitDungeon('done');
+  }
+};
+/* visuals that every player runs: doors sliding, torches flickering, the chest, the carried light, the client's cutscene */
+function rcTick(dt) {
+  const t = (RC.time = (RC.time || 0) + dt);
+  for (const id in RC.doorMesh) { const g = RC.doorMesh[id], to = g.userData.to; if (to !== undefined) g.position.y += (to - g.position.y) * Math.min(1, dt * 4); }
+  (RC.flames || []).forEach((f, i) => { const k = 1 + Math.sin(t * 12 + i * 1.7) * 0.12; f.scale.set(1 / k, k, 1 / k); });
+  (RC.rune || []).forEach((r, i) => { r.rotation.z += dt * (i % 2 ? -0.1 : 0.08); });
+  if (RC.light) RC.light.position.set(pl.x, 3.2, pl.z + 0.6);
+  rcTraps(dt, t); rcMotes(dt, t); rcLootTick(dt);
+  if (RC.embers && Math.random() < 0.18 * GFX.fx) { const f = RC.embers[Math.floor(Math.random() * RC.embers.length)]; burst(f[0] + rnd(-0.1, 0.1), f[1], f[2] + rnd(-0.1, 0.1), hdr(...RC.mats.T.flame), 1, 0.3, 0.9, -1.4); }
+  const C = RC.chest;
+  if (C && !C.open && Math.hypot(pl.x - C.x, pl.z - C.z) < 2.1 && !pl.dead) {
+    C.open = true; const gold = Math.round(60 + pl.level * 8), dust = 12;
+    pl.gold += gold; pl.runeDust += dust; SFX.quest();
+    floatText(C.x, 1.6, C.z, `+${gold} ทอง · +${dust} ผงรูน`, 'info'); burst(C.x, 0.9, C.z, hdr(2.8, 2.2, 0.8), 30, 4, 1, -2); pillarFx(C.x, C.z, hdr(2.8, 2.2, 0.8), 0.9, 4, 0.8);
+    toast('เจอหีบสมบัติ!', `+${gold} ทอง · +${dust} ผงรูน`);
+  }
+  if (C && C.open && C.t < 1) { C.t = Math.min(1, C.t + dt * 2); C.lidP.rotation.x = -C.t * 1.9; }
+  // party members who are not the room leader see the boss arrive when they reach the throne room
+  if (!dgDriver() && RC.stage === 3 && !RC.csDone && RC.rooms.T && rcIn(RC.rooms.T.trig, pl.x, pl.z)) { RC.csDone = true; const T = RDG[dg.tier] || RDG[50]; CS.bx = RC.L.boss[0]; CS.bz = RC.L.boss[1]; csStart(T.bosses[2], T.lv + 9); }
+}
+const _dgNetFloorRC = dgNetFloor;
+dgNetFloor = function (df) {
+  if (dg.mode !== 'rune' || isStoneDg()) return _dgNetFloorRC(df);
+  df = clamp(df, 1, 3); if (df === dg.floor && RC.on) return;
+  dg.floor = df; curZone = null; gateHide();
+  const th = rTheme(df); if (dg.theme !== th) applyDgTheme(th);
+  rcBuild(df); toast(df === 3 ? 'ด่านบอส · บัลลังก์ผู้พิทักษ์รูน' : `ดันเจี้ยนรูน ด่าน ${df}/3`, 'เจ้าห้องพาลุยต่อ');
+};
+const _runeRewardsRC = runeRewards;
+runeRewards = function (F) {
+  if (RC.on && RC.L && RC.L.gate) { GATE.x = RC.L.gate[0]; GATE.z = RC.L.gate[1]; }
+  return _runeRewardsRC(F);
+};
+const _dgEndRC = dgEnd;
+dgEnd = function () { rcTeardown(); _dgEndRC(); GATE.x = 0; GATE.z = -11; };
+/* the cutscene and the gate now happen on the crawl map */
+const _csEmergeRC = csEmerge;
+csEmerge = function () {
+  if (!RC.on) return _csEmergeRC();
+  CS.emerged = true;
+  const c = hdr(2.8, 1.2, 1.8);
+  pillarFx(CS.bx, CS.bz, c, 2.6, 14, 1.6); ringFx(CS.bx, CS.bz, c, 0.4, 9, 1.0); ringFx(CS.bx, CS.bz, hdr(2.8, 2.2, 0.8), 0.3, 6, 0.8);
+  burst(CS.bx, 1.2, CS.bz, c, 60, 8, 1.2); shake(0.5); if (SFX.boom) SFX.boom();
+  if (dgDriver() && (!boss || boss.dead)) {
+    const T = RDG[dg.tier] || RDG[50], kind = CS.kind, home = MAPS.find(m => m.boss === kind) || MAPS[0];
+    Object.assign(MAPS[DG_ID], { minion: home.minion, rage: home.rage });
+    boss = spawnEnemy(kind, CS.bx, CS.bz, T.lv + 9); bossAlive = true; bossGlow(boss, 1.9);
+    boss.stunT = CS_DUR - CS.t + 0.4;
+    $('bossName').textContent = `${boss.name} · ผู้พิทักษ์บัลลังก์รูน · Lv ${boss.lvl}`;
+  }
+};
+/* the minimap draws the dungeon's corridors around the hero */
+const _drawMinimapRC = drawMinimap;
+drawMinimap = function () {
+  if (!RC.on || !dg.on) return _drawMinimapRC();
+  const s = mm.width, half = s / 2, sc = half / 26, c = mctx, P = (x, z) => [half + (x - pl.x) * sc, half + (z - pl.z) * sc];
+  c.clearRect(0, 0, s, s); c.save(); c.beginPath(); c.arc(half, half, half - 2, 0, TAU); c.clip();
+  c.fillStyle = 'rgba(6,8,14,.92)'; c.fillRect(0, 0, s, s);
+  c.fillStyle = 'rgba(120,140,170,.55)';
+  for (const r of RC.L.rects) { const [x, y] = P(r[0], r[1]); c.fillRect(x, y, (r[2] - r[0]) * sc, (r[3] - r[1]) * sc); }
+  for (const id in RC.L.doors) { if (!RC.doorsClosed[id]) continue; const r = RC.L.doors[id], [x, y] = P(r[0], r[1]); c.fillStyle = '#ff5a6e'; c.fillRect(x, y, (r[2] - r[0]) * sc, (r[3] - r[1]) * sc); }
+  if (GATE.on) { const [x, y] = P(GATE.x, GATE.z); c.fillStyle = '#ffcf4a'; c.beginPath(); c.arc(x, y, 8, 0, TAU); c.fill(); }
+  if (RC.chest && !RC.chest.open) { const [x, y] = P(RC.chest.x, RC.chest.z); c.fillStyle = '#ffd77a'; c.fillRect(x - 4, y - 4, 8, 8); }
+  if (RC.stage === 3 && RC.L.throne) { const [x, y] = P(RC.L.throne[0], RC.L.throne[1]); c.strokeStyle = '#ff7ab8'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 10, 0, TAU); c.stroke(); }
+  for (const e of enemies) { if (!e.alive) continue; const [x, y] = P(e.x, e.z); c.fillStyle = e.boss ? '#d070ff' : '#ff5a6e'; c.beginPath(); c.arc(x, y, e.boss ? 9 : 4, 0, TAU); c.fill(); }
+  for (const r of net.remotes.values()) { const [x, y] = P(r.x, r.z); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(x, y, 5, 0, TAU); c.fill(); }
+  c.translate(half, half); c.rotate(-pl.facing + Math.PI);
+  c.fillStyle = PAL[pl.cls].ui; c.beginPath(); c.moveTo(0, -11); c.lineTo(7, 7); c.lineTo(0, 3); c.lineTo(-7, 7); c.closePath(); c.fill();
+  c.restore();
+};
+
+/* ---------- dungeon dressing: banners, rune panels, skull niches, rubble, bones, statues,
+   crates, rune lines down the corridors, door arches, dust in the air, and spike traps ---------- */
+function rcInward(s) {
+  if (!s[2]) return s[3] ? [0, -1] : [0, 1];
+  return rcCell(s[0] + 0.9, s[1]) ? [1, 0] : [-1, 0];
+}
+function rcStatue(G, M, x, z, face) {
+  const g = new THREE.Group(), st = M.cap;
+  const ped = mesh(new THREE.BoxGeometry(1.3, 0.6, 1.3), st); ped.position.y = 0.3; g.add(ped);
+  const trim = mesh(new THREE.BoxGeometry(1.4, 0.12, 1.4), matGold); trim.position.y = 0.62; g.add(trim);
+  const legs = lathe([[0.42, 0], [0.38, 0.6], [0.3, 1.0], [0.36, 1.1]], st, { segs: 10, n: 6 }); legs.position.y = 0.66; g.add(legs);
+  const body = lathe([[0.36, 0], [0.5, 0.3], [0.48, 0.75], [0.3, 0.95], [0, 1.0]], st, { segs: 12, n: 8 }); body.position.y = 1.72; g.add(body);
+  for (const sx of [-1, 1]) { const pa = mesh(new THREE.SphereGeometry(0.24, 10, 8), st); pa.scale.set(1.2, 0.8, 1); pa.position.set(sx * 0.52, 2.5, 0); g.add(pa); const arm = mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.7, 8), st); arm.position.set(sx * 0.5, 2.1, 0.12); arm.rotation.x = 0.5; g.add(arm); }
+  const head = mesh(new THREE.SphereGeometry(0.26, 12, 10), st); head.position.y = 2.95; g.add(head);
+  const helm = lathe([[0.3, 0], [0.31, 0.18], [0.22, 0.36], [0.05, 0.5], [0, 0.52]], st, { segs: 12, n: 6 }); helm.position.y = 2.85; g.add(helm);
+  const eye = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.05, 0.05), M.glow); eye.position.set(0, 2.98, 0.26); g.add(eye);
+  const blade = mesh(new THREE.BoxGeometry(0.12, 1.5, 0.05), st); blade.position.set(0, 1.55, 0.5); g.add(blade);
+  const guard = mesh(new THREE.BoxGeometry(0.5, 0.08, 0.1), matGold); guard.position.set(0, 2.32, 0.5); g.add(guard);
+  const hilt = mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.3, 6), st); hilt.position.set(0, 2.5, 0.5); g.add(hilt);
+  g.position.set(x, 0, z); g.rotation.y = face; G.add(g);
+}
+function rcDetail(stage, G, M, tall, low, obs) {
+  const L = RC.L, T = M.T, all = tall.concat(low);
+  // wall decor on the tall walls
+  const banM = new THREE.MeshStandardMaterial({ color: new THREE.Color(...T.rune2).multiplyScalar(0.18), roughness: 0.85, side: THREE.DoubleSide, emissive: new THREE.Color(...T.rune2).multiplyScalar(0.04) });
+  const panM = new THREE.MeshBasicMaterial({ map: runeTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: hdr(...T.rune2), side: THREE.DoubleSide });
+  const nicheM = new THREE.MeshStandardMaterial({ color: 0x0a0a0e, roughness: 1 }), boneM = new THREE.MeshStandardMaterial({ color: 0xe8e0cc, roughness: 0.6 });
+  tall.forEach((s, k) => {
+    const [nx, nz] = rcInward(s), ry = Math.atan2(nx, nz), wx = s[0] + nx * 0.31, wz = s[1] + nz * 0.31;
+    if (k % 12 === 0) {
+      const b = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 2.1, 1, 4), banM); b.position.set(wx + nx * 0.02, 1.95, wz + nz * 0.02); b.rotation.y = ry; G.add(b);
+      const tip = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), M.rune); tip.position.set(wx + nx * 0.04, 2.1, wz + nz * 0.04); tip.rotation.y = ry; G.add(tip);
+      const rod = mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.1, 6), matGold, false); rod.rotation.z = Math.PI / 2; rod.rotation.y = ry; rod.position.set(wx + nx * 0.06, 3.02, wz + nz * 0.06); G.add(rod);
+    } else if (k % 12 === 6) {
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.85), panM); p.position.set(wx + nx * 0.02, 1.8, wz + nz * 0.02); p.rotation.y = ry; G.add(p); p.userData.b = 1; RC.pulse.push(p);
+    } else if (k % 12 === 1) {
+      const n = mesh(new THREE.BoxGeometry(0.62, 0.62, 0.1), nicheM, false); n.position.set(wx + nx * 0.01, 1.25, wz + nz * 0.01); n.rotation.y = ry; G.add(n);
+      const sk = mesh(new THREE.SphereGeometry(0.15, 10, 8), boneM, false); sk.position.set(wx + nx * 0.12, 1.2, wz + nz * 0.12); G.add(sk);
+      const jaw = mesh(new THREE.BoxGeometry(0.16, 0.06, 0.1), boneM, false); jaw.position.set(wx + nx * 0.18, 1.08, wz + nz * 0.18); jaw.rotation.y = ry; G.add(jaw);
+    } else if (k % 12 === 10 && stage !== 3) {
+      for (let c = 0; c < 6; c++) { const l = mesh(new THREE.TorusGeometry(0.07, 0.022, 6, 10), matGold, false); l.position.set(wx + nx * 0.08, 2.9 - c * 0.15, wz + nz * 0.08); l.rotation.y = ry + (c % 2 ? Math.PI / 2 : 0); G.add(l); }
+    }
+  });
+  // rubble and bones along the wall bases
+  const rub = new THREE.InstancedMesh(rockGeo(), new THREE.MeshStandardMaterial({ color: new THREE.Color(T.stone).multiplyScalar(2.6), roughness: 0.95, flatShading: true }), all.length);
+  const bones = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035, 0.035, 0.5, 5), boneM, 200); let nr = 0, nb = 0;
+  all.forEach(s => {
+    const [nx, nz] = rcInward(s), r = Math.random();
+    if (r < 0.28) { const sc = 0.12 + Math.random() * 0.22; _e.set(Math.random(), Math.random() * TAU, Math.random()); _q.setFromEuler(_e); _m4.compose(new V3(s[0] + nx * (0.5 + Math.random() * 0.3) + (nz ? rnd(-0.4, 0.4) : 0), sc * 0.4, s[1] + nz * (0.5 + Math.random() * 0.3) + (nx ? rnd(-0.4, 0.4) : 0)), _q, new V3(sc, sc * 0.7, sc)); rub.setMatrixAt(nr++, _m4); }
+    else if (r < 0.34 && nb < 196) { for (let b = 0; b < 2; b++) { _e.set(Math.PI / 2, Math.random() * TAU, 0); _q.setFromEuler(_e); _m4.compose(new V3(s[0] + nx * 0.7 + rnd(-0.3, 0.3), 0.04, s[1] + nz * 0.7 + rnd(-0.3, 0.3)), _q, new V3(1, 1, 1)); bones.setMatrixAt(nb++, _m4); } }
+  });
+  rub.count = nr; bones.count = nb; rub.frustumCulled = bones.frustumCulled = false; rub.receiveShadow = true; G.add(rub, bones);
+  // glowing rune lines down the middle of long corridors
+  const lineM = new THREE.MeshBasicMaterial({ color: hdr(...T.rune2), transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false });
+  for (const r of L.rects) {
+    const w = r[2] - r[0], h = r[3] - r[1];
+    if (Math.min(w, h) > 4 || Math.max(w, h) < 8) continue;
+    const vert = h > w, ln = new THREE.Mesh(new THREE.PlaneGeometry(vert ? 0.18 : w - 1, vert ? h - 1 : 0.18), lineM);
+    ln.rotation.x = -Math.PI / 2; ln.position.set((r[0] + r[2]) / 2, 0.02, (r[1] + r[3]) / 2); G.add(ln); ln.userData.b = 0.32; RC.pulse.push(ln);
+    const n = Math.floor(Math.max(w, h) / 3);
+    for (let i = 1; i < n; i++) { const d = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), M.rune); d.rotation.x = -Math.PI / 2; d.rotation.z = i; d.position.set(vert ? (r[0] + r[2]) / 2 : r[0] + i * 3, 0.021, vert ? r[1] + i * 3 : (r[1] + r[3]) / 2); G.add(d); }
+  }
+  // guardian statues
+  for (const [x, z] of L.statues || []) { const r = L.rects.find(q => rcIn(q, x, z)) || L.rects[0], cx = (r[0] + r[2]) / 2, cz = (r[1] + r[3]) / 2; rcStatue(G, M, x, z, Math.atan2(cx - x, cz - z)); obs.push({ x, z, r: 0.8 }); }
+  // crates and barrels against the far wall of each fighting room
+  const wood = new THREE.MeshStandardMaterial({ color: 0x6a4424, roughness: 0.85 }), band = new THREE.MeshStandardMaterial({ color: 0x3a3a40, metalness: 0.6, roughness: 0.4 });
+  for (const id in L.rooms) {
+    const R = L.rooms[id].rect; if (L.rooms[id].ambush || L.rooms[id].boss) continue;
+    for (const sx of [-1, 1]) {
+      const x = (R[0] + R[2]) / 2 + sx * ((R[2] - R[0]) / 2 - 4.6), z = R[1] + 1.1;
+      const c = mesh(new THREE.BoxGeometry(1, 1, 1), wood); c.position.set(x, 0.5, z); c.rotation.y = 0.2 * sx; G.add(c);
+      const c2 = mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), wood); c2.position.set(x + 0.15, 1.35, z); c2.rotation.y = -0.3; G.add(c2);
+      const bar = lathe([[0.34, 0], [0.42, 0.45], [0.34, 0.9]], wood, { segs: 12, n: 6 }); bar.position.set(x + sx * 1.3, 0, z + 0.2); G.add(bar);
+      for (const y of [0.15, 0.75]) { const b = torus(0.37, 0.025, band); b.rotation.x = Math.PI / 2; b.position.set(x + sx * 1.3, y, z + 0.2); G.add(b); }
+      obs.push({ x, z, r: 0.75 }, { x: x + sx * 1.3, z: z + 0.2, r: 0.45 });
+    }
+  }
+  // stone arches over every door
+  for (const id in L.doors) {
+    const r = L.doors[id], cx = (r[0] + r[2]) / 2, cz = (r[1] + r[3]) / 2, w = r[2] - r[0];
+    for (const sx of [-1, 1]) { const p = lathe([[0, 0], [0.5, 0], [0.42, 0.3], [0.36, 3.6], [0.5, 3.8], [0, 3.8]], M.cap, { segs: 10, n: 6 }); p.position.set(cx + sx * (w / 2 + 0.3), 0, cz); G.add(p); }
+    const lin = mesh(new THREE.BoxGeometry(w + 1.6, 0.5, 0.7), M.cap); lin.position.set(cx, 3.95, cz); G.add(lin);
+    const key = mesh(new THREE.OctahedronGeometry(0.28, 0), M.glow, false); key.position.set(cx, 4.4, cz + 0.2); G.add(key); RC.flames.push(key);
+  }
+  // the boss stage: a red carpet to the throne and crystals orbiting it
+  if (stage === 3) {
+    const carpet = new THREE.MeshStandardMaterial({ color: 0x7a1030, roughness: 0.9 });
+    const cp = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 68), carpet); cp.rotation.x = -Math.PI / 2; cp.position.set(0, 0.015, -38); cp.receiveShadow = true; G.add(cp);
+    for (const sx of [-1, 1]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 68), new THREE.MeshBasicMaterial({ color: hdr(2.2, 1.6, 0.5) })); b.rotation.x = -Math.PI / 2; b.position.set(sx * 1.1, 0.017, -38); G.add(b); }
+    for (let i = 0; i < 5; i++) { const c = mesh(new THREE.OctahedronGeometry(0.4, 0), M.glow, false); c.scale.y = 1.8; G.add(c); RC.orbit.push(c); }
+    for (const [x, z] of [[-3.1, -7], [3.1, -7]]) rcStatue(G, M, x, z, 0);
+  }
+  if (stage === 2) {
+    const iceM = new THREE.MeshStandardMaterial({ color: 0x9fc8ff, emissive: 0x2a5aa8, emissiveIntensity: 0.9, roughness: 0.15, transparent: true, opacity: 0.88, flatShading: true });
+    const R = L.rooms.V.rect;
+    for (const [x, z] of [[R[0] + 1.2, R[1] + 6], [R[2] - 1.2, R[1] + 6], [R[0] + 1.2, R[3] - 3], [R[2] - 1.2, R[3] - 3]]) for (let k = 0; k < 4; k++) { const c = mesh(new THREE.OctahedronGeometry(0.3 + k * 0.08, 0), iceM, false); c.scale.y = 2.6; c.position.set(x + rnd(-0.4, 0.4), 0.6 + k * 0.15, z + rnd(-0.4, 0.4)); c.rotation.set(rnd(-0.3, 0.3), rnd(0, TAU), rnd(-0.3, 0.3)); G.add(c); }
+  }
+  // spike traps
+  RC.traps = [];
+  (L.traps || []).forEach((r, i) => {
+    const w = r[2] - r[0], h = r[3] - r[1], cx = (r[0] + r[2]) / 2, cz = (r[1] + r[3]) / 2;
+    const plateM = new THREE.MeshStandardMaterial({ color: 0x2a2a30, metalness: 0.7, roughness: 0.4, emissive: 0x000000 });
+    const plate = mesh(new THREE.BoxGeometry(w - 0.1, 0.06, h - 0.1), plateM, false); plate.position.set(cx, 0.03, cz); plate.receiveShadow = true; G.add(plate);
+    const sp = new THREE.Group(); sp.position.set(cx, -0.55, cz); G.add(sp);
+    const nx = Math.max(1, Math.floor(w / 0.45)), nz = Math.max(1, Math.floor(h / 0.45));
+    const spikes = new THREE.InstancedMesh(new THREE.ConeGeometry(0.07, 0.55, 5).translate(0, 0.27, 0), new THREE.MeshStandardMaterial({ color: 0xb8bcc8, metalness: 0.9, roughness: 0.25 }), nx * nz);
+    let n = 0; for (let a = 0; a < nx; a++) for (let b = 0; b < nz; b++) { _m4.makeTranslation(-w / 2 + (a + 0.5) * w / nx, 0, -h / 2 + (b + 0.5) * h / nz); spikes.setMatrixAt(n++, _m4); }
+    spikes.frustumCulled = false; sp.add(spikes);
+    RC.traps.push({ r, sp, plateM, off: i * 0.55, hitCd: 0 });
+  });
+  // dust drifting in the torchlight
+  const N = Math.round(220 * Math.max(0.4, GFX.fx)), pos = new Float32Array(N * 3), seed = [];
+  for (let i = 0; i < N; i++) { const r = L.rects[Math.floor(Math.random() * L.rects.length)], x = rnd(r[0], r[2]), z = rnd(r[1], r[3]), y = rnd(0.3, 3.2); pos.set([x, y, z], i * 3); seed.push([x, y, z, Math.random() * TAU]); }
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: hdr(...T.rune2), size: 0.07, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+  pts.frustumCulled = false; G.add(pts); RC.motes = { pts, seed };
+}
+function rcTraps(dt, t) {
+  for (const tp of RC.traps || []) {
+    const ph = ((t + tp.off) % 2.8) / 2.8, warn = ph > 0.55 && ph < 0.7, up = ph >= 0.7 && ph < 0.95;
+    const to = up ? 0 : -0.55; tp.sp.position.y += (to - tp.sp.position.y) * Math.min(1, dt * (up ? 30 : 6));
+    tp.plateM.emissive.setRGB(warn || up ? 0.5 : 0, 0.02, 0.02);
+    tp.hitCd = Math.max(0, tp.hitCd - dt);
+    if (up && tp.sp.position.y > -0.2 && !pl.dead && tp.hitCd <= 0 && pl.invuln <= 0 && state === 'play' && rcIn(tp.r, pl.x, pl.z, -0.3)) {
+      const d = Math.max(1, Math.round(S.maxHp * 0.07)); pl.hp -= d; pl.invuln = 0.6; pl.hurtT = 0.6; tp.hitCd = 0.9;
+      floatText(pl.x, 1.7, pl.z, `-${d} กับดัก!`, 'hurt'); shake(0.2); SFX.hurt(); burst(pl.x, 0.4, pl.z, hdr(2.6, 0.4, 0.3), 10, 3, 0.5);
+      if (pl.hp <= 0) die();
+    }
+  }
+  for (const p of RC.pulse || []) if (p.material) p.material.opacity = p.userData.b * (0.7 + Math.sin(t * 2) * 0.3);
+  (RC.orbit || []).forEach((c, i) => { if (!RC.L.throne) return; const a = t * 0.6 + i / 5 * TAU; c.position.set(RC.L.throne[0] + Math.cos(a) * 4.2, 4.2 + Math.sin(t * 2 + i) * 0.4, RC.L.throne[1] + 1 + Math.sin(a) * 2.2); c.rotation.y += dt * 2; });
+}
+function rcMotes(dt, t) {
+  const M = RC.motes; if (!M) return;
+  const a = M.pts.geometry.attributes.position;
+  for (let i = 0; i < M.seed.length; i++) { const s = M.seed[i]; a.setXYZ(i, s[0] + Math.sin(t * 0.3 + s[3]) * 0.4, s[1] + Math.sin(t * 0.5 + s[3] * 2) * 0.3, s[2] + Math.cos(t * 0.25 + s[3]) * 0.4); }
+  a.needsUpdate = true;
+}
+
+/* ---------- clutter along the way: crate stacks, fallen adventurers, treasure heaps ---------- */
+const RCG = {};               // merged geometries, built once and shared by every dungeon visit
+function rcPart(geo, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) {
+  _e.set(rx, ry, rz); _q.setFromEuler(_e); _m4.compose(new V3(x, y, z), _q, new V3(sx, sy, sz));
+  const g = geo.index ? geo : geo; g.applyMatrix4(_m4); if (g.attributes.uv === undefined) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+  return g;
+}
+const rcMerge = list => { let g = null; try { g = mergeGeometries(list); } catch (e) { g = null; } return g || new THREE.BoxGeometry(0.01, 0.01, 0.01); };
+function rcGeos() {
+  if (RCG.ok) return RCG;
+  const C = (rt, rb, h, s = 8) => new THREE.CylinderGeometry(rt, rb, h, s), B = (w, h, d) => new THREE.BoxGeometry(w, h, d), Sp = (r, a = 10, b = 8) => new THREE.SphereGeometry(r, a, b);
+  // a skeleton lying on its back, an arm flung out
+  const bones = [
+    rcPart(Sp(0.16, 12, 10), 0, 0.14, -0.78, 0, 0, 0, 1, 0.9, 1.1),
+    rcPart(B(0.14, 0.05, 0.08), 0, 0.06, -0.66),
+    rcPart(C(0.03, 0.03, 0.7, 6), 0, 0.07, -0.25, Math.PI / 2),
+    rcPart(B(0.3, 0.1, 0.16), 0, 0.08, 0.12),
+  ];
+  for (let i = 0; i < 5; i++) { const t = new THREE.TorusGeometry(0.15 - i * 0.008, 0.018, 5, 12, Math.PI); bones.push(rcPart(t, 0, 0.06, -0.5 + i * 0.07, 0, Math.PI / 2, Math.PI / 2)); }
+  for (const s of [-1, 1]) {
+    bones.push(rcPart(C(0.028, 0.024, 0.42, 6), s * 0.12, 0.05, 0.38, Math.PI / 2, 0, s * 0.12));
+    bones.push(rcPart(C(0.024, 0.02, 0.4, 6), s * 0.16, 0.05, 0.78, Math.PI / 2, 0, s * 0.05));
+    bones.push(rcPart(Sp(0.035, 6, 5), s * 0.14, 0.05, 0.58));
+  }
+  bones.push(rcPart(C(0.022, 0.02, 0.34, 6), -0.32, 0.05, -0.48, 0, 0, Math.PI / 2 - 0.3), rcPart(C(0.02, 0.018, 0.3, 6), -0.6, 0.05, -0.42, 0, 0, Math.PI / 2 + 0.2));
+  bones.push(rcPart(C(0.022, 0.02, 0.34, 6), 0.2, 0.05, -0.32, Math.PI / 2 - 0.2, 0, 0.5), rcPart(C(0.02, 0.018, 0.3, 6), 0.3, 0.05, -0.06, Math.PI / 2, 0, 0.2));
+  RCG.corpse = rcMerge(bones);
+  // their rusted gear: a dented helm, a broken sword, a round shield
+  RCG.gear = rcMerge([
+    rcPart(Sp(0.2, 12, 8, 0, TAU, 0, Math.PI / 2), 0.42, 0.02, -0.95, 0.4, 0, 0.6),
+    rcPart(B(0.08, 0.02, 0.62), -0.45, 0.02, 0.4, 0, 0.5, 0), rcPart(B(0.26, 0.04, 0.05), -0.32, 0.03, 0.16, 0, 0.5, 0), rcPart(C(0.02, 0.02, 0.16, 6), -0.26, 0.03, 0.06, Math.PI / 2, 0.5, 0),
+    rcPart(C(0.3, 0.3, 0.04, 14), 0.48, 0.12, 0.35, 0.35, 0, 0.2),
+  ]);
+  // crate stack: two crates with plank bands, one barrel, a sack
+  const crate = (x, y, z, s, ry) => [rcPart(B(s, s, s), x, y + s / 2, z, 0, ry), rcPart(B(s * 1.02, s * 0.12, s * 1.02), x, y + s * 0.2, z, 0, ry), rcPart(B(s * 1.02, s * 0.12, s * 1.02), x, y + s * 0.8, z, 0, ry), rcPart(B(s * 0.12, s * 1.02, s * 1.02), x, y + s / 2, z, 0, ry)];
+  RCG.crates = rcMerge([...crate(0, 0, 0, 0.95, 0.15), ...crate(1.0, 0, 0.15, 0.8, -0.2), ...crate(0.4, 0.95, 0.05, 0.7, 0.5)]);
+  RCG.barrel = rcMerge([rcPart(C(0.36, 0.33, 0.95, 14), 0, 0.475, 0), rcPart(C(0.4, 0.4, 0.07, 14), 0, 0.18, 0), rcPart(C(0.4, 0.4, 0.07, 14), 0, 0.78, 0)]);
+  RCG.sack = rcMerge([rcPart(Sp(0.38, 12, 8), 0, 0.3, 0, 0, 0, 0, 1, 0.75, 0.9), rcPart(C(0.06, 0.12, 0.22, 8), 0, 0.66, 0)]);
+  RCG.planks = rcMerge([rcPart(B(0.9, 0.05, 0.16), 0, 0.03, 0, 0, 0.4, 0), rcPart(B(0.8, 0.05, 0.16), 0.2, 0.08, 0.3, 0, -0.7, 0.1), rcPart(B(0.7, 0.05, 0.16), -0.3, 0.03, 0.4, 0, 1.2, 0), rcPart(B(0.16, 0.5, 0.16), 0.4, 0.05, -0.3, Math.PI / 2, 0.3, 0)]);
+  // treasure heap: a mound of gold, spilled coins, a goblet and a crown
+  const coins = [rcPart(Sp(0.7, 16, 8, 0, TAU, 0, Math.PI / 2), 0, 0, 0, 0, 0, 0, 1, 0.55, 0.85), rcPart(Sp(0.42, 12, 6, 0, TAU, 0, Math.PI / 2), 0.55, 0, 0.3, 0, 0, 0, 1, 0.6, 1)];
+  for (let i = 0; i < 22; i++) { const a = i * 2.4, r = 0.75 + (i % 5) * 0.12; coins.push(rcPart(C(0.07, 0.07, 0.02, 10), Math.cos(a) * r, 0.012 + (i % 3) * 0.012, Math.sin(a) * r * 0.8, (i % 4) * 0.25, 0, (i % 3) * 0.3)); }
+  coins.push(rcPart(C(0.06, 0.1, 0.06, 10), -0.5, 0.03, 0.45), rcPart(C(0.025, 0.025, 0.18, 6), -0.5, 0.14, 0.45), rcPart(C(0.13, 0.04, 0.16, 10), -0.5, 0.3, 0.45));
+  coins.push(rcPart(C(0.2, 0.2, 0.1, 10, 1, true), 0.15, 0.4, -0.1, 0.3, 0, 0.2));
+  for (let k = 0; k < 5; k++) coins.push(rcPart(new THREE.ConeGeometry(0.035, 0.1, 4), 0.15 + Math.cos(k / 5 * TAU) * 0.2, 0.5, -0.1 + Math.sin(k / 5 * TAU) * 0.2, 0.3, 0, 0.2));
+  RCG.gold = rcMerge(coins.map(g => g.index ? g.toNonIndexed() : g));
+  RCG.gems = rcMerge([0, 1, 2, 3, 4].map(k => rcPart(new THREE.OctahedronGeometry(0.09, 0), Math.cos(k * 1.3) * 0.5, 0.25 + (k % 2) * 0.12, Math.sin(k * 1.3) * 0.4, 0, k, 0, 1, 1.5, 1)));
+  RCG.ok = true; return RCG;
+}
+function rcClutter(stage, G, M, tall, obs) {
+  const L = RC.L, g = rcGeos();
+  const boneM = new THREE.MeshStandardMaterial({ color: 0xe2d8c0, roughness: 0.65 }), rustM = new THREE.MeshStandardMaterial({ color: 0x5a4a40, metalness: 0.6, roughness: 0.7 });
+  const woodM = new THREE.MeshStandardMaterial({ color: 0x7a5230, roughness: 0.85 }), sackM = new THREE.MeshStandardMaterial({ color: 0x9a8460, roughness: 1 });
+  const goldM = new THREE.MeshStandardMaterial({ color: 0xffc640, metalness: 1, roughness: 0.25, envMap: envTex, emissive: 0x6a3a00, emissiveIntensity: 0.8 });
+  const gemM = new THREE.MeshStandardMaterial({ color: 0xff4a8a, emissive: 0xc01060, emissiveIntensity: 1.4, roughness: 0.1, flatShading: true });
+  const gemM2 = new THREE.MeshStandardMaterial({ color: 0x4ad8ff, emissive: 0x1080c0, emissiveIntensity: 1.4, roughness: 0.1, flatShading: true });
+  const bloodM = new THREE.MeshBasicMaterial({ color: 0x2a0606, transparent: true, opacity: 0.55, depthWrite: false });
+  // candidate spots: just inside the walls, away from doors, traps, the start, the gate, statues and pillars
+  const avoid = [[...L.start, 4], ...(L.gate ? [[...L.gate, 4]] : []), ...(L.chest ? [[...L.chest, 2]] : []), ...(L.statues || []).map(p => [...p, 1.8]), ...obs.map(o => [o.x, o.z, o.r + 1.1]), ...(L.throne ? [[L.throne[0], L.throne[1], 7]] : [])];
+  const badRect = [...Object.values(L.doors).map(r => [r[0] - 1, r[1] - 2, r[2] + 1, r[3] + 2]), ...(L.traps || []).map(r => [r[0] - 1, r[1] - 1, r[2] + 1, r[3] + 1]), ...(stage === 3 ? [[-1.6, -80, 1.6, -2]] : [])];
+  const spots = [];
+  tall.forEach(s => {
+    const [nx, nz] = rcInward(s), x = s[0] + nx * 1.15, z = s[1] + nz * 1.15;
+    if (!rcCell(x, z) || !rcCell(x + nx, z + nz)) return;
+    if (avoid.some(([ax, az, r]) => Math.hypot(ax - x, az - z) < r) || badRect.some(r => rcIn(r, x, z))) return;
+    spots.push({ x, z, ry: Math.atan2(nx, nz) });
+  });
+  for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [spots[i], spots[j]] = [spots[j], spots[i]]; }
+  const used = [], take = (minGap) => { for (const s of spots) { if (s.used || used.some(u => Math.hypot(u.x - s.x, u.z - s.z) < minGap)) continue; s.used = true; used.push(s); return s; } return null; };
+  const N = { 1: [9, 6, 3], 2: [8, 7, 4], 3: [4, 5, 5] }[stage];
+  RC.loot = [];
+  for (let i = 0; i < N[0]; i++) {
+    const s = take(3.2); if (!s) break;
+    const v = i % 3, grp = new THREE.Group();
+    if (v === 0) { const c = mesh(g.crates, woodM); grp.add(c); const b = mesh(g.barrel, woodM); b.position.set(-0.9, 0, 0.3); grp.add(b); obs.push({ x: s.x, z: s.z, r: 1.0 }); }
+    else if (v === 1) { for (const [x, z] of [[-0.5, 0], [0.4, 0.2], [0, -0.6]]) { const b = mesh(g.barrel, woodM); b.position.set(x, 0, z); grp.add(b); } const sk = mesh(g.sack, sackM); sk.position.set(0.9, 0, -0.3); grp.add(sk); obs.push({ x: s.x, z: s.z, r: 0.9 }); }
+    else { const c = mesh(g.crates, woodM); c.scale.setScalar(0.85); grp.add(c); const p = mesh(g.planks, woodM, false); p.position.set(0.6, 0, 1.0); grp.add(p); const sk = mesh(g.sack, sackM); sk.position.set(-0.8, 0, 0.2); grp.add(sk); obs.push({ x: s.x, z: s.z, r: 0.9 }); }
+    grp.position.set(s.x, 0, s.z); grp.rotation.y = s.ry + rnd(-0.3, 0.3); G.add(grp);
+  }
+  for (let i = 0; i < N[1]; i++) {
+    const s = take(2.6); if (!s) break;
+    const grp = new THREE.Group();
+    const stain = new THREE.Mesh(new THREE.CircleGeometry(0.9, 14), bloodM); stain.rotation.x = -Math.PI / 2; stain.position.set(0, 0.012, 0); stain.scale.set(1, 1.4, 1); grp.add(stain);
+    const c = mesh(g.corpse, boneM, false); grp.add(c);
+    const gear = mesh(g.gear, rustM, false); grp.add(gear);
+    grp.position.set(s.x, 0, s.z); grp.rotation.y = s.ry + Math.PI / 2 + rnd(-0.5, 0.5); G.add(grp);
+  }
+  for (let i = 0; i < N[2]; i++) {
+    const s = take(4); if (!s) break;
+    const grp = new THREE.Group();
+    const heap = mesh(g.gold, goldM); grp.add(heap);
+    const gm = mesh(g.gems, i % 2 ? gemM : gemM2, false); grp.add(gm);
+    grp.position.set(s.x, 0, s.z); grp.rotation.y = rnd(0, TAU); G.add(grp);
+    RC.loot.push({ x: s.x, z: s.z, taken: false, gem: gm });
+    obs.push({ x: s.x, z: s.z, r: 0.55 });
+  }
+}
+function rcLootTick(dt) {
+  for (const L of RC.loot || []) {
+    L.gem.rotation.y += dt * 0.8;
+    if (!L.taken && Math.random() < 0.06 * GFX.fx) burst(L.x + rnd(-0.6, 0.6), rnd(0.2, 0.7), L.z + rnd(-0.6, 0.6), hdr(2.8, 2.3, 0.9), 1, 0.4, 0.7, -0.6);
+    if (!L.taken && !pl.dead && Math.hypot(pl.x - L.x, pl.z - L.z) < 1.7) {
+      L.taken = true; const gold = Math.round((20 + pl.level * 3) * rPow());
+      pl.gold += gold; SFX.quest && SFX.quest(); floatText(L.x, 1.4, L.z, `+${gold} ทอง`, 'info'); burst(L.x, 0.6, L.z, hdr(2.8, 2.3, 0.9), 22, 3.5, 0.9, -2);
+    }
+  }
+}
+
+dgThemeNow = () => dg.mode === 'rune' ? rTheme(dg.floor || 1) : dgThemeOf(dg.floor || 1);
 const clock = new THREE.Clock();
 function frame() {
   requestAnimationFrame(frame);
