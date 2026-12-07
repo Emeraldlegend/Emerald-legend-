@@ -442,6 +442,10 @@ button.rbox{font:inherit;color:inherit;text-align:left;cursor:pointer}
 .detail{background:rgba(255,255,255,.04);border:1px solid var(--edge);padding:10px 12px;display:grid;gap:6px;font-size:13px}
 .row2{display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center}
 .note{font-size:12px;color:var(--muted);margin:0}
+.rgrid24{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin:8px 0 4px}.rgrid24>b{grid-column:1/-1;font-size:13px}
+.rgrid24 .rg{display:flex;flex-wrap:wrap;align-items:center;gap:3px;padding:5px 6px;border:1px solid var(--edge);border-radius:8px;background:rgba(255,255,255,.03)}.rgrid24 .rg small{width:100%;font-size:10.5px;color:var(--muted)}
+.rgrid24 i{width:22px;height:22px;display:grid;place-items:center;border-radius:6px;font-style:normal;font-size:11px;font-weight:700;color:#10141a;background:var(--rk,#888)}.rgrid24 i.e{background:transparent;border:1px dashed var(--edge)}
+.cdslots{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important}
 .revbox{margin:8px 0 0;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,230,150,.4);background:rgba(255,230,150,.08);font-size:14px}.revbox b{color:#ffe9a8}
 .btn.revbtn{background:linear-gradient(#fff2c0,#e8c060);color:#3a2a08;border-color:#ffe9a8}
 .toggle{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
@@ -6696,7 +6700,7 @@ function pickKind(zone) {
 function spawnRandom() {
   if (dg.on || MAP.town || MAP.duel) return;
   for (let tries = 0; tries < 12; tries++) {
-    const c = spawnCenter(), a = Math.random() * TAU, d = 15 + Math.random() * 10;
+    const c = spawnCenter(), a = Math.random() * TAU, d = 13 + Math.random() * 9;
     let x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d;
     const rr = Math.hypot(x, z); if (rr > WORLD_R - 2) { x *= (WORLD_R - 2) / rr; z *= (WORLD_R - 2) / rr; }
     if (Math.hypot(x, z) < 9) continue;
@@ -6778,7 +6782,7 @@ const SAVE_KEY = 'emerald-legends-v1';
 const saveData = () => ({
   v: 2, arena: arnSave(), ttl: ttlSave(), cls: pl.cls, level: pl.level, exp: pl.exp, gold: pl.gold, potions: pl.potions, mpots: pl.mpots, stage: Q.stage, prog: Q.prog, bossDefeated,
   attr: pl.attr, stp: pl.stp, sp: pl.sp, skl: pl.skl, path: pl.path, bag: pl.bag, eq: pl.eq, autoSell: pl.autoSell, bounty: pl.bounty, kills: pl.kills, itemId, pvpKills: pl.pvpKills || 0,
-  tickets: pl.tickets, rev: pl.rev || 0, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, cosCol: pl.cosCol, runes: pl.runes, runeDust: pl.runeDust, lbPose: pl.lbPose || '', cards: pl.cards, stones: pl.stones || 0, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgRec: { f: pl.dgRec.f, d: Math.round(pl.dgRec.d) }, dgClaim: pl.dgClaim, duelW: pl.duelW || 0, duelL: pl.duelL || 0, dgBE: pl.dgBE || 0, dgBH: pl.dgBH || 0, dgBV: pl.dgBV || 0, dgClV: pl.dgClV || [], dgClE: pl.dgClE || [], dgClH: pl.dgClH || [], cosTix: pl.cosTix, wpnTix: pl.wpnTix, daily: DQ, prot: pl.prot || 0, protOn: !!pl.protOn, sid: pl.sid, mats: pl.mats, guild: pl.guild,
+  tickets: pl.tickets, rev: pl.rev || 0, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, cosCol: pl.cosCol, runes: pl.runes, runeDust: pl.runeDust, cslots: pl.cardSlots, rslots: pl.runeSlots, lbPose: pl.lbPose || '', cards: pl.cards, stones: pl.stones || 0, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgRec: { f: pl.dgRec.f, d: Math.round(pl.dgRec.d) }, dgClaim: pl.dgClaim, duelW: pl.duelW || 0, duelL: pl.duelL || 0, dgBE: pl.dgBE || 0, dgBH: pl.dgBH || 0, dgBV: pl.dgBV || 0, dgClV: pl.dgClV || [], dgClE: pl.dgClE || [], dgClH: pl.dgClH || [], cosTix: pl.cosTix, wpnTix: pl.wpnTix, daily: DQ, prot: pl.prot || 0, protOn: !!pl.protOn, sid: pl.sid, mats: pl.mats, guild: pl.guild,
 });
 
 /* ---------- items ---------- */
@@ -7506,17 +7510,24 @@ function hurtPlayer(dmg, mag = false, fromBoss = false) {
 function die() {
   pl.hp = 0; pl.dead = true; pl.deadT = 0;
   burst(pl.x, 1, pl.z, hdr(2.6, 0.4, 0.6), 30, 3);
-  schedule(1.4, () => { state = 'dead'; showOverlay(deathHTML()); });
+  schedule(1.4, () => { state = 'dead'; if (!autoRevive()) showOverlay(deathHTML()); });
+}
+function autoRevive() {
+  if (MAP.duel || !pl.dead) return false;
+  if (!((pl.rev || 0) > 0) && pl.tickets < REV_TIX) return false;
+  reviveHere(); return !pl.dead;
 }
 function reviveHere() {
   if (!pl.dead || state !== 'dead') return;
-  if (!((pl.rev || 0) > 0)) { if (pl.tickets < REV_TIX) return; pl.tickets -= REV_TIX; pl.rev = (pl.rev || 0) + 1; }
+  let swapped = false;
+  if (!((pl.rev || 0) > 0)) { if (pl.tickets < REV_TIX) return; pl.tickets -= REV_TIX; pl.rev = (pl.rev || 0) + 1; swapped = true; }
   pl.rev--; pl.pvpDeath = false; pl.dead = false; pl.hp = S.maxHp; pl.mp = S.maxMp; pl.invuln = 3; pl.dashT = 0;
   model.body.rotation.x = 0; model.body.position.y = 0;
   for (const e of enemies) { const dx = e.x - pl.x, dz = e.z - pl.z, d = Math.hypot(dx, dz); if (d < 3.5 && d > 0.01 && !e.boss) { e.x = pl.x + dx / d * 3.5; e.z = pl.z + dz / d * 3.5; } }
   hideOverlay(); state = 'play';
   burst(pl.x, 1.2, pl.z, hdr(2.6, 2.4, 1.4), 40, 4); ringFx(pl.x, pl.z, hdr(2.4, 2.2, 1.2), 0.4, 4, 0.9); SFX.pickup();
-  toast('🕊️ ชุบชีวิตแล้ว!', `ฟื้นตรงจุดเดิม HP/MP เต็ม · เหลือใบชุบชีวิต ${pl.rev} ใบ`);
+  toast('🕊️ ชุบชีวิตอัตโนมัติ!', swapped ? `ใบชุบหมด แลกตั๋วสุ่ม ${REV_TIX} ใบให้แล้ว · เหลือตั๋ว ${pl.tickets} ใบ` : `ฟื้นตรงจุดเดิม HP/MP เต็ม · เหลือใบชุบชีวิต ${pl.rev} ใบ`);
+  if (!pl.rev && pl.tickets < REV_TIX) setTimeout(() => toast('ใบชุบชีวิตและตั๋วสุ่มหมดแล้ว', 'ตายครั้งหน้าจะต้องฟื้นที่ศาลเจ้า'), 2600);
   saveGame();
 }
 function respawn() {
@@ -8938,7 +8949,7 @@ function startGame(save) {
   pl.runes = Array.isArray(save?.runes) ? save.runes.map(cleanRune).filter(Boolean).slice(0, RUNE_MAX) : []; pl.runeDust = clamp(Math.round(num(save?.runeDust)), 0, 1e7);
   pl.lbPose = poseOk(save?.lbPose) ? save.lbPose : ''; pl.pose = '';
   pl.duelW = clamp(Math.round(num(save?.duelW)), 0, 1e6); pl.duelL = clamp(Math.round(num(save?.duelL)), 0, 1e6);
-  cardsLoad(save); pl.stones = clamp(Math.round(num(save?.stones)), 0, 1e6);
+  cardsLoad(save); runeSlotsLoad(save); pl.stones = clamp(Math.round(num(save?.stones)), 0, 1e6);
   RN.item = RN.rune = null;
   if (save && save.auraCol && typeof save.auraCol === 'object') for (const t in save.auraCol) { const c = save.auraCol[t]; if (AURAS[t] && Array.isArray(c) && auValid(c[0]) && (c[1] === -1 || auValid(c[1]))) pl.auraCol[t] = [c[0], c[1]]; }
   setPet(pl.petOn); gres = [];
@@ -9078,7 +9089,7 @@ function shopHTML() {
     </div></section>
   <section class="sec"><h3>ตีบวกอุปกรณ์<span>สูงสุด +10</span></h3>
     <div class="alloc"><div>ยันกันแตก<small>ใช้ตอนตีบวกตั้งแต่ +${PROT_FROM} ขึ้นไป ถ้าพลาดจะไม่ลดขั้นและไม่แตก (เสียยัน 1 ใบเฉพาะตอนพลาด) · มีอยู่ ${pl.prot} ใบ · ตั๋วสุ่ม ${pl.tickets} ใบ</small></div><b>${PROT_TIX} ตั๋ว</b><button class="mini gold" data-act="protbuy" ${pl.tickets < PROT_TIX ? 'disabled' : ''}>แลก 1 ใบ</button><button class="mini${pl.protOn ? ' gold' : ''}" data-act="proton" aria-pressed="${!!pl.protOn}">${pl.protOn ? 'ใช้ยัน: เปิด' : 'ใช้ยัน: ปิด'}</button></div>
-    <div class="alloc"><div>🕊️ ใบชุบชีวิต<small>ตายเมื่อไหร่ ฟื้นตรงจุดที่ตายทันที HP/MP เต็ม ใช้ได้ทุกที่ ทั้งแมพ ดันเจี้ยน หอคอย · มีอยู่ ${pl.rev || 0} ใบ · ตั๋วสุ่ม ${pl.tickets} ใบ</small></div><b>${REV_TIX} ตั๋ว</b><button class="mini gold" data-act="revbuy" data-n="1" ${pl.tickets < REV_TIX ? 'disabled' : ''}>แลก 1 ใบ</button><button class="mini gold" data-act="revbuy" data-n="10" ${pl.tickets < REV_TIX * 10 ? 'disabled' : ''}>แลก 10 ใบ</button></div>
+    <div class="alloc"><div>🕊️ ใบชุบชีวิต<small>ตายแล้วฟื้นตรงจุดเดิมอัตโนมัติ HP/MP เต็ม (ใบหมดจะแลกตั๋วสุ่มให้เอง) ใช้ได้ทุกที่ ทั้งแมพ ดันเจี้ยน หอคอย ยกเว้นดวล/อารีน่า · มีอยู่ ${pl.rev || 0} ใบ · ตั๋วสุ่ม ${pl.tickets} ใบ</small></div><b>${REV_TIX} ตั๋ว</b><button class="mini gold" data-act="revbuy" data-n="1" ${pl.tickets < REV_TIX ? 'disabled' : ''}>แลก 1 ใบ</button><button class="mini gold" data-act="revbuy" data-n="10" ${pl.tickets < REV_TIX * 10 ? 'disabled' : ''}>แลก 10 ใบ</button></div>
     <div class="alloc">${SLOTS.map(s => { const it = pl.eq[s], c = it ? enhCost(it) : 0, max = it && it.plus >= 10;
       return `<div>${it ? `<span style="color:${RAR.css[it.r]}">${itemName(it)}</span>` : SLOT_NAME[s] + ' (ว่าง)'}<small>${it ? statLine(it) : 'สวมอุปกรณ์ก่อนจึงตีบวกได้'}</small></div><b>${it && !max ? c : '–'}</b><button class="mini gold" data-act="enh" data-s="${s}" ${!it || max || pl.gold < c ? 'disabled' : ''}>${max ? 'สูงสุด' : 'ตีบวก'}</button><span class="enhr ${it && !max ? enhRisk(it.plus) : ''}">${it && !max ? `${Math.round(ENH_RATE[it.plus] * 100)}%${enhRisk(it.plus) === 'break' ? ' · พังแตก!' : enhRisk(it.plus) === 'down' ? ' · พลาดลด 1' : ''}` : ''}</span>`; }).join('')}</div>
     <p class="note">ตีบวกแต่ละขั้นเพิ่มค่าสถานะ 10% · โอกาสสำเร็จ +1 95% · +2 90% · +3 80% · +4 70% · +5 60% · +6 45% · +7 35% · +8 25% · +9 15% · +10 8% · ตั้งแต่ +5 ขึ้นไป ถ้าพลาดจะลดลง 1 ขั้น · ตั้งแต่ +8 ขึ้นไป ถ้าพลาดอุปกรณ์จะ<b>แตกสลาย</b></p></section>`;
@@ -9809,7 +9820,7 @@ function runeLinesHTML(it) {
   return `<div class="rlines">${[0, 1, 2].map(i => { const r = sk[i]; if (!r || !RUNE_KIND[r.k]) return `<div class="rline empty"><i class="rdot"></i><span>ช่อง ${i + 1}</span><b>ว่าง</b></div>`;
     const K = RUNE_KIND[r.k]; return `<div class="rline" style="--rk:${K.c}"><i class="rdot"></i><span>ช่อง ${i + 1}</span><b>${K.n} ${K.s} ${runeVal(r)}</b><small>T${r.t} · ${RAR.name[r.r]}</small></div>`; }).join('')}</div>`;
 }
-const runeDots = it => it.runes && it.runes.some(Boolean) ? ` · รูน ${it.runes.map(r => r ? '◆' : '◇').join('')}` : '';
+const runeDots = it => '';
 const runeCost = ru => Math.round((ru.t >= 80 ? 900 : 400) * (1 + (ru.s - 1) * 0.5));
 const runeDustCost = t => t >= 80 ? 60 : 30;
 const allGear = () => [...SLOTS.map(s => pl.eq[s]).filter(Boolean), ...pl.bag];
@@ -9847,7 +9858,10 @@ function runeHTML() {
       <button class="mini" data-act="rnRem" data-i="${remI}" ${remR && !remWhy ? '' : 'disabled'}>ถอดรูน${remR ? `ช่อง ${remI + 1} · ${remC} ทอง` : ''}</button></div>
     ${remWhy && remR ? `<p class="note bad">ถอดรูนไม่ได้: ${remWhy}</p>` : ''}
     ${target && ru ? '<p class="note">ช่องที่เลือกมีรูนอยู่แล้ว ใส่ทับแล้วรูนเดิมจะกลับเข้ากระเป๋ารูน</p>' : ''}${msg}
-    <p class="note">รวมพลังรูนที่สวมอยู่: ${tot || 'ยังไม่มี'}</p></section>
+    <p class="note">รวมพลังรูนที่สวมอยู่: ${tot || 'ยังไม่มี'}</p>
+    <div class="rgrid24"><b>ช่องรูนทั้งหมด ${SLOTS.reduce((n, sl) => n + ((pl.eq[sl] && pl.eq[sl].runes) || []).filter(Boolean).length, 0)}/24</b>${SLOTS.map(sl => { const e = pl.eq[sl], rs = (e && e.runes) || [null, null, null];
+      return `<div class="rg"><small>${SLOT_NAME[sl]}</small>${[0, 1, 2].map(i => { const x = rs[i]; return x && RUNE_KIND[x.k] ? `<i style="--rk:${RUNE_KIND[x.k].c}" title="${RUNE_KIND[x.k].n}">${RUNE_KIND[x.k].s}</i>` : `<i class="e"></i>`; }).join('')}</div>`; }).join('')}</div>
+    <p class="note">รูนสลักบนอุปกรณ์ ชิ้นละ 3 ช่อง × 8 ชิ้น = 24 ช่อง · การ์ดแยกอยู่หน้าการ์ด 10 ช่อง ไม่ใช้ช่องรูน</p></section>
   <section class="sec"><h3>เลือกอุปกรณ์<span>${RN.bag ? 'สวมอยู่ + กระเป๋า' : 'ที่สวมอยู่'}</span></h3>
     <div class="row2"><button class="mini" data-act="rnBag">${RN.bag ? 'ซ่อนของในกระเป๋า' : 'แสดงของในกระเป๋าด้วย'}</button></div>
     <div class="items">${gear.map(g => `<button class="item r${g.r}${sameId(RN.item, g.id) ? ' sel' : ''}" data-act="rnItem" data-id="${g.id}"><b>${itemName(g)}</b><small>${SLOT_NAME[g.slot]} · Lv ${g.lvl}${SLOTS.some(s => pl.eq[s] === g) ? ' · สวมอยู่' : ''}</small><span>${(g.runes || [null, null, null]).map(r => r ? `<i class="rdot" style="--rk:${RUNE_KIND[r.k].c}"></i>` : '<i class="rdot"></i>').join('')}</span></button>`).join('') || '<p class="note">ยังไม่มีอุปกรณ์</p>'}</div></section>
@@ -9986,8 +10000,8 @@ const CARD_WT = CARD_W.reduce((a, b) => a + b, 0);
 // per rarity, then cut: normal kills ½ overall and ⅓ for legendary/mythic; map bosses ½ for legendary/mythic only
 const CARD_CUT = [0.5, 0.5, 0.5, 1 / 3, 1 / 3], CARD_CUT_BOSS = [1, 1, 1, 0.5, 0.5];
 const CARD_RATE = CARD_W.map((w, i) => CARD_DROP * w / CARD_WT * CARD_CUT[i]), CARD_RATE_BOSS = CARD_W.map((w, i) => CARD_DROP_BOSS * w / CARD_WT * CARD_CUT_BOSS[i]);
-/* one card socket on every piece of gear (weapon + 7 wearables); the card lives on the item */
-const CARD_SLOTS = 8;
+/* a card board of its own: ten slots that belong to the hero, not to any piece of gear (runes stay on the gear: 3 x 8 = 24) */
+const CARD_SLOTS = 10;
 const cardCost = (r, s) => s + 1 + r;              // ★s → ★s+1 : common 2,3,4,5 · rare 3,4,5,6 …
 /* card stats: the rune stats plus two boss stats; each monster's card follows a class-flavoured profile */
 const CARD_STAT = {
@@ -10034,11 +10048,18 @@ function cardsLoad(save) {
   pl.cards = {};
   const src = save && save.cards && typeof save.cards === 'object' ? save.cards : {};
   for (const [k, v] of Object.entries(src)) if (cardOk(k) && v && typeof v === 'object') pl.cards[k] = { s: clamp(Math.round(num(v.s, 1)), 1, 5), n: clamp(Math.round(num(v.n, 0)), 0, 999) };
+  pl.cardSlots = Array(CARD_SLOTS).fill(null);
+  const cs = save && Array.isArray(save.cslots) ? save.cslots : null;
+  if (cs) cs.slice(0, CARD_SLOTS).forEach((k, i) => { if (typeof k === 'string' && pl.cards[k] && !pl.cardSlots.includes(k)) pl.cardSlots[i] = k; });
+  // older saves kept a card on each piece of gear: move those onto the new board (worn gear first), then clear them off the items
+  const gear = [...SLOTS.map(sl => pl.eq[sl]).filter(Boolean), ...(pl.bag || [])];
+  for (const it of gear) { if (!it || !it.card) continue; const k = it.card; delete it.card;
+    if (!cs && pl.cards[k] && !pl.cardSlots.includes(k)) { const i = pl.cardSlots.indexOf(null); if (i >= 0) pl.cardSlots[i] = k; } }
 }
 function cardBonusInto(b) {
   if (!pl.cards) return;
-  for (const sl of SLOTS) {
-    const it = pl.eq[sl], key = it && it.card, c = key && pl.cards[key]; if (!c) continue;
+  for (const key of (pl.cardSlots || [])) {
+    const c = key && pl.cards[key]; if (!c) continue;
     const { kind, r } = cardParse(key), L = cardLines(kind);
     for (let i = 0; i < c.s; i++) b[L[i]] = (b[L[i]] || 0) + cardVal(L[i], r, c.s);
   }
@@ -10092,8 +10113,9 @@ function cardGive(kind, r, e) {
   if (state === 'panel' && ptab === 'card') renderPanel();
 }
 const CD = { sel: null, map: -2, own: false, msg: null, put: null };
-const cardHolder = key => allGear().find(g => g.card === key) || null;
+const cardHolder = key => { const i = (pl.cardSlots || []).indexOf(key); return i >= 0 ? { i } : null; };
 function cardLineHTML(it) {
+  return '';
   const key = it && it.card, c = key && pl.cards && pl.cards[key];
   if (!c) return `<div class="rlines"><div class="rline empty"><i class="rdot"></i><span>ช่องการ์ด</span><b>ว่าง</b></div></div>`;
   const { kind, r } = cardParse(key), L = cardLines(kind);
@@ -10111,13 +10133,13 @@ function cardFace(kind, r, c, extra = '') {
 function cardHTML() {
   const kinds = cardKinds(), owned = Object.keys(pl.cards).length, total = kinds.length * 5;
   const putting = CD.put && pl.cards[CD.put];
-  const slots = SLOTS.map(sl => {
-    const it = pl.eq[sl], key = it && it.card, c = key && pl.cards[key];
-    if (!it) return `<div class="cdslot empty"><span>${SLOT_NAME[sl]}</span><small>ยังไม่สวมอุปกรณ์</small></div>`;
-    if (putting) return `<button class="cdslot pick${c ? ' cr' + cardParse(key).r : ''}" data-act="cdPut" data-s="${sl}"><span class="cdmini">${c ? cardArt(cardParse(key).kind) : '＋'}</span><b>${SLOT_NAME[sl]}</b><small>${c ? 'แตะเพื่อสลับ' : 'แตะเพื่อใส่'}</small></button>`;
-    if (!c) return `<div class="cdslot empty"><span>${SLOT_NAME[sl]}</span><small>ช่องการ์ดว่าง</small></div>`;
+  if (!Array.isArray(pl.cardSlots)) pl.cardSlots = Array(CARD_SLOTS).fill(null);
+  const slots = pl.cardSlots.map((key, i) => {
+    const c = key && pl.cards[key];
+    if (putting) return `<button class="cdslot pick${c ? ' cr' + cardParse(key).r : ''}" data-act="cdPut" data-s="${i}"><span class="cdmini">${c ? cardArt(cardParse(key).kind) : '＋'}</span><b>ช่อง ${i + 1}</b><small>${c ? 'แตะเพื่อสลับ' : 'แตะเพื่อใส่'}</small></button>`;
+    if (!c) return `<div class="cdslot empty"><span>ช่อง ${i + 1}</span><small>ว่าง</small></div>`;
     const { kind, r } = cardParse(key);
-    return `<button class="cdslot cr${r}" data-act="cdSel" data-k="${esc(kind)}"><span class="cdmini">${cardArt(kind)}</span><b>${SLOT_NAME[sl]} · ${esc(DEF[kind].name)}</b><small>${RAR.name[r]} · ${cardStars(c.s)}</small></button>`;
+    return `<button class="cdslot cr${r}" data-act="cdSel" data-k="${esc(kind)}"><span class="cdmini">${cardArt(kind)}</span><b>${i + 1}. ${esc(DEF[kind].name)}</b><small>${RAR.name[r]} · ${cardStars(c.s)}</small></button>`;
   }).join('');
   const tot = {}; cardBonusInto(tot);
   const sum = Object.entries(tot).filter(([, v]) => v > 0).map(([k, v]) => `${CARD_STAT[k].th} +${(v * 100).toFixed(1)}%`).join(' · ') || 'ยังไม่ได้ใส่การ์ด';
@@ -10137,7 +10159,7 @@ function cardHTML() {
           const need = c.s < 5 ? cardCost(r, c.s) : 0;
           ft = `<div class="cdft">${c.s < 5 ? `<span class="cdbar"><i style="width:${Math.min(100, c.n / need * 100)}%"></i></span><span>${c.n}/${need} ใบ → ★${c.s + 1}</span>` : `<span class="max">MAX ★5</span><span>เหลือ ${c.n} ใบ</span>`}</div>
             <div class="cdbtns">${c.s < 5 ? `<button class="btn${c.n >= need ? ' primary' : ''}" data-act="cdUp" data-key="${esc(key)}" ${c.n >= need ? '' : 'disabled'}>อัปดาว</button>` : ''}
-            <button class="btn" data-act="${on ? 'cdOff' : 'cdOn'}" data-key="${esc(key)}">${on ? 'ถอด' : 'ใส่อุปกรณ์'}</button></div>${on ? `<div class="cdft"><span>อยู่บน ${esc(itemName(hold))}</span></div>` : ''}`;
+            <button class="btn" data-act="${on ? 'cdOff' : 'cdOn'}" data-key="${esc(key)}">${on ? 'ถอด' : 'ใส่ช่องการ์ด'}</button></div>${on ? `<div class="cdft"><span>อยู่ช่องการ์ด ${hold.i + 1}</span></div>` : ''}`;
         }
         return cardFace(k, r, c, ft);
       }).join('')}</div></div>`;
@@ -10151,10 +10173,10 @@ function cardHTML() {
     const mine = cardProf(c.kind).cls.includes(pl.cls);
     return `<button class="cdtile${any ? '' : ' none'}${CD.sel === c.kind ? ' sel' : ''}" data-act="cdSel" data-k="${esc(c.kind)}">${up ? '<em class="cdup">อัปได้</em>' : ''}${mine ? `<em class="cdme" title="เหมาะกับ${CLASSES[pl.cls].th}">✓ ${CLASSES[pl.cls].th}</em>` : ''}<span class="cdmini">${cardArt(c.kind)}</span><b>${esc(DEF[c.kind].name)}</b><small class="cdprof">${cardProf(c.kind).n}</small><span class="cdpips">${pips}</span></button>`;
   }).join('') || '<p class="note">ยังไม่มีการ์ดในหมวดนี้</p>';
-  const nOn = SLOTS.filter(sl => pl.eq[sl] && pl.eq[sl].card && pl.cards[pl.eq[sl].card]).length;
-  return `<section class="sec cdsec"><h3>ช่องการ์ดบนอุปกรณ์<span>${nOn}/${CARD_SLOTS}</span></h3>
-    ${putting ? `<p class="note ok">เลือกอุปกรณ์ที่จะใส่การ์ด ${esc(DEF[cardParse(CD.put).kind].name)} (${RAR.name[cardParse(CD.put).r]}) <button class="btn" data-act="cdCancel">ยกเลิก</button></p>` : ''}
-    <div class="cdslots">${slots}</div><p class="note">อาวุธและของสวมใส่มีช่องการ์ดชิ้นละ 1 ช่อง การ์ดติดไปกับอุปกรณ์ชิ้นนั้น (ถอดเปลี่ยนได้ฟรี) · โบนัสรวม: ${sum}</p></section>
+  const nOn = pl.cardSlots.filter(k => k && pl.cards[k]).length;
+  return `<section class="sec cdsec"><h3>ช่องการ์ด<span>${nOn}/${CARD_SLOTS}</span></h3>
+    ${putting ? `<p class="note ok">ช่องเต็มแล้ว เลือกช่องที่จะเอาการ์ด ${esc(DEF[cardParse(CD.put).kind].name)} (${RAR.name[cardParse(CD.put).r]}) <button class="btn" data-act="cdCancel">ยกเลิก</button></p>` : ''}
+    <div class="cdslots">${slots}</div><p class="note">ช่องการ์ด 10 ช่องเป็นของตัวละคร แยกจากอุปกรณ์และรูน (รูนมีหน้าของตัวเอง 24 ช่อง) เปลี่ยนอาวุธหรือชุดการ์ดก็ยังอยู่ · ใส่และถอดฟรี ไม่จำกัดครั้ง · ใส่การ์ดชนิดเดียวกันซ้ำ 2 ช่องไม่ได้ · ยิ่งดาวสูง ยิ่งปลดสเตตัสได้มาก · โบนัส: ${sum}</p></section>
     ${detail}
     <section class="sec"><h3>สมุดสะสมการ์ด<span>มีแล้ว ${owned}/${total} ใบ</span></h3>
     <p class="note">ตีมอนตัวไหนในแมพปกติก็มีโอกาสดรอปการ์ด แล้วสุ่มว่าได้การ์ดมอนตัวไหนในแมพนั้น · ในดันเจี้ยนไม่ดรอป แต่พิชิตหอคอยครบ 100 ชั้นได้การ์ดสุ่ม (อีซี่ 2 ใบ · ฮาร์ด 3 ใบ) · ฆ่ามอน 1 ตัวมีโอกาสได้การ์ด 4% (ราว 1 ใบต่อ 25 ตัว) บอสแมพ 12% · การ์ดที่ได้สุ่มระดับ: ธรรมดา 37.5% · หายาก 25% · มหากาพย์ 18.75% · ตำนาน 12.5% · มหาตำนาน 6.25% · จุดสีใต้ชื่อคือระดับที่มีแล้ว ตัวเลขคือดาว · แตะมอนเพื่อดู อัปดาว และใส่การ์ด</p>
@@ -10168,11 +10190,11 @@ function cardAct(a, b) {
   if (a === 'cdMine') { CD.mine = !!b.checked; return; }
   if (a === 'cdCancel') { CD.put = null; return; }
   if (a === 'cdPut') {
-    const it = pl.eq[b.dataset.s], key = CD.put; CD.put = null;
-    if (!it || !key || !pl.cards[key]) return;
-    const old = cardHolder(key); if (old) delete old.card;
-    it.card = key; SFX.pickup();
-    CD.msg = { t: `ใส่การ์ด${DEF[cardParse(key).kind].name} ที่${SLOT_NAME[it.slot]}แล้ว` };
+    const i = Math.round(+b.dataset.s), key = CD.put; CD.put = null;
+    if (!(i >= 0 && i < CARD_SLOTS) || !key || !pl.cards[key]) return;
+    const old = pl.cardSlots.indexOf(key); if (old >= 0) pl.cardSlots[old] = null;
+    pl.cardSlots[i] = key; SFX.pickup();
+    CD.msg = { t: `ใส่การ์ด${DEF[cardParse(key).kind].name} ที่ช่อง ${i + 1} แล้ว` };
     recalc(); saveGame(); return;
   }
   const key = b.dataset.key, c = key && pl.cards[key]; if (!c) return;
@@ -10181,9 +10203,10 @@ function cardAct(a, b) {
     const need = cardCost(r, c.s); if (c.s >= 5 || c.n < need) return;
     c.n -= need; c.s++; SFX.level(); CD.msg = { t: `${DEF[kind].name} (${RAR.name[r]}) ขึ้นเป็น ★${c.s} · ปลดสเตตัส ${CARD_STAT[cardLines(kind)[c.s - 1]].th}` };
   } else if (a === 'cdOn') {
-    if (!SLOTS.some(sl => pl.eq[sl])) { CD.msg = { bad: true, t: 'ยังไม่ได้สวมอุปกรณ์เลย' }; return; }
-    CD.put = key; return;
-  } else if (a === 'cdOff') { const h = cardHolder(key); if (h) delete h.card; }
+    const free = pl.cardSlots.indexOf(null);
+    if (free >= 0) { pl.cardSlots[free] = key; SFX.pickup(); CD.msg = { t: `ใส่การ์ด${DEF[kind].name} ที่ช่อง ${free + 1} แล้ว` }; }
+    else { CD.put = key; return; }
+  } else if (a === 'cdOff') { const i = pl.cardSlots.indexOf(key); if (i >= 0) pl.cardSlots[i] = null; }
   recalc(); saveGame();
 }
 
@@ -15117,16 +15140,17 @@ function botFarmed(cls, path) {
   for (const sl of SLOTS) {
     const it = { id: -1, slot: sl, r: 3, lvl: MAXLV, plus: 10, v: 1.1, cls: 3,
       runes: BOT_RUNES[sl].map(k => ({ k: k === 'atk' && mag ? 'matk' : k, t: 80, s: 3, r: 3, v: RUNE_KIND[k === 'atk' && mag ? 'matk' : k].b * 1.8 * 1.8 * 1.3 })) };
-    if (cardKind) it.card = `${cardKind}:3`;
     eq[sl] = it;
   }
   if (cardKind) cards[`${cardKind}:3`] = { s: 5, n: 0 };
-  const keep = { cls: pl.cls, path: pl.path, level: pl.level, attr: pl.attr, eq: pl.eq, cards: pl.cards, pets: pl.pets, petOn: pl.petOn, mountOn: pl.mountOn, bf: pl.bf };
+  const cardSlots = cardKind ? Array(8).fill(`${cardKind}:3`) : [];
+  const runeSlots = SLOTS.flatMap(sl => eq[sl].runes || []); for (const sl of SLOTS) delete eq[sl].runes;
+  const keep = { cls: pl.cls, path: pl.path, level: pl.level, attr: pl.attr, eq: pl.eq, cards: pl.cards, cardSlots: pl.cardSlots, runeSlots: pl.runeSlots, pets: pl.pets, petOn: pl.petOn, mountOn: pl.mountOn, bf: pl.bf };
   const keepS = S, rw = refreshWeaponLook;
   let out = null;
   try {
     refreshWeaponLook = () => {};
-    Object.assign(pl, { cls, path, level: MAXLV, attr, eq, cards, pets: [{ type: 'phoenix', star: 5 }], petOn: 'phoenix', mountOn: null, bf: {} });
+    Object.assign(pl, { cls, path, level: MAXLV, attr, eq, cards, cardSlots, runeSlots, pets: [{ type: 'phoenix', star: 5 }], petOn: 'phoenix', mountOn: null, bf: {} });
     calcStats(); out = { ...S };
   } finally {
     Object.assign(pl, keep); refreshWeaponLook = rw; S = keepS;
@@ -16731,6 +16755,98 @@ function townExtra(G) {
     };
   } catch (e) { console.warn('town extra', e); }
 }
+
+
+/* =====================================================================
+   patch98 — the rune board: 24 rune slots that belong to the hero, not to the gear (same idea as the 10 card slots).
+   Swapping or selling gear never touches them; stats change only when a rune is put in or taken out.
+   ===================================================================== */
+const RUNE_SLOTS = 24;
+function runeSlotsLoad(save) {
+  pl.runeSlots = Array(RUNE_SLOTS).fill(null);
+  const rs = save && Array.isArray(save.rslots) ? save.rslots : null;
+  if (rs) rs.slice(0, RUNE_SLOTS).forEach((x, i) => { pl.runeSlots[i] = cleanRune(x); });
+  // older saves: runes sat in 3 sockets on each piece of gear. Worn gear goes onto the board in order, the rest back to the rune bag
+  let i = 0; const next = () => { while (i < RUNE_SLOTS && pl.runeSlots[i]) i++; return i < RUNE_SLOTS ? i : -1; };
+  const back = ru => { if (pl.runes.length < RUNE_MAX) pl.runes.push(ru); else pl.runeDust += ru.t >= 80 ? 12 * ru.s : 6 * ru.s; };
+  for (const sl of SLOTS) { const it = pl.eq[sl]; if (!it || !Array.isArray(it.runes)) continue; for (const x of it.runes) { const ru = cleanRune(x); if (!ru) continue; const j = rs ? -1 : next(); if (j >= 0) pl.runeSlots[j] = ru; else back(ru); } delete it.runes; }
+  for (const it of pl.bag || []) { if (!it || !Array.isArray(it.runes)) continue; for (const x of it.runes) { const ru = cleanRune(x); if (ru) back(ru); } delete it.runes; }
+}
+runeBonus = function () {
+  const b = Object.fromEntries(Object.keys(RUNE_KIND).map(k => [k, 0]));
+  for (const ru of pl.runeSlots || []) if (ru && RUNE_KIND[ru.k]) b[ru.k] += ru.v;
+  cardBonusInto(b);
+  b.def = Math.min(0.5, b.def); b.mdef = Math.min(0.5, b.mdef); b.aspd = Math.min(0.8, b.aspd);
+  return b;
+};
+runeLinesHTML = () => '';
+runeHTML = function () {
+  if (!Array.isArray(pl.runeSlots)) pl.runeSlots = Array(RUNE_SLOTS).fill(null);
+  const here = runeCanUse(), ru = pl.runes.find(x => x.id === RN.rune) || null;
+  if (!(RN.slot >= 0 && RN.slot < RUNE_SLOTS)) RN.slot = 0;
+  const cur = pl.runeSlots[RN.slot], cost = ru ? runeCost(ru) : 0, remC = cur ? Math.round(runeCost(cur) / 2) : 0;
+  const canIns = here && ru && pl.gold >= cost;
+  const remWhy = !cur ? '' : !here ? 'ออกจากดันเจี้ยนหรือสนามประลองก่อนถึงจะถอดได้' : pl.runes.length >= RUNE_MAX ? `กระเป๋ารูนเต็ม (${RUNE_MAX}) ย่อยรูนบางอันก่อน` : pl.gold < remC ? `ทองไม่พอ ต้องใช้ ${remC} ทอง` : '';
+  const rb = {}; for (const x of pl.runeSlots) if (x && RUNE_KIND[x.k]) rb[x.k] = (rb[x.k] || 0) + x.v;
+  const tot = Object.entries(rb).filter(([, v]) => v > 0).map(([k, v]) => `<span style="color:${RUNE_KIND[k].c}">${RUNE_KIND[k].s} +${(v * 100).toFixed(1)}%</span>`).join(' · ');
+  const nOn = pl.runeSlots.filter(Boolean).length, msg = RN.msg ? `<p class="note ${RN.msg.bad ? 'bad' : 'ok'}">${esc(RN.msg.t)}</p>` : '';
+  const grid = pl.runeSlots.map((x, i) => x && RUNE_KIND[x.k]
+    ? `<button class="rbs has${RN.slot === i ? ' on' : ''}" style="--rk:${RUNE_KIND[x.k].c}" data-act="rnSlot" data-i="${i}"><em>${i + 1}</em><b>${RUNE_KIND[x.k].s}</b><small>${runeVal(x)} · T${x.t}</small></button>`
+    : `<button class="rbs${RN.slot === i ? ' on' : ''}" data-act="rnSlot" data-i="${i}"><em>${i + 1}</em><b>ว่าง</b></button>`).join('');
+  return `${npcSayHTML()}
+  <section class="sec"><h3>ช่องรูน<span>${nOn}/${RUNE_SLOTS}</span></h3>
+    <p class="note">ช่องรูน 24 ช่องเป็นของตัวละคร แยกจากอุปกรณ์และการ์ด ถอดชุด เปลี่ยนอาวุธ หรือขายของ รูนก็ยังอยู่ · ${here ? 'ขั้นตอน: แตะช่อง → แตะรูนในกระเป๋ารูน → กดใส่รูน' : 'อยู่ในดันเจี้ยนหรือสนามประลอง ใส่/ถอดรูนไม่ได้ ออกไปก่อนแล้วทำได้ทุกที่'}</p>
+    <div class="rboard">${grid}</div>
+    <div class="rbench1"><div><small>ช่องที่เลือก</small><b>ช่อง ${RN.slot + 1}</b><span>${cur ? `<i style="color:${RUNE_KIND[cur.k].c}">${RUNE_KIND[cur.k].n}</i> ${runeLabel(cur)} · T${cur.t} · ${RAR.name[cur.r]}` : 'ว่าง'}</span></div>
+      <div><small>รูนที่จะใส่</small>${ru ? `<b style="color:${RUNE_KIND[ru.k].c}">${RUNE_KIND[ru.k].n}</b><span>${runeLabel(ru)} · T${ru.t} · ${RAR.name[ru.r]}</span>` : '<span>แตะรูนในกระเป๋ารูนด้านล่าง</span>'}</div></div>
+    <div class="row2"><button class="btn primary" data-act="rnIns" ${canIns ? '' : 'disabled'}>ใส่รูนช่อง ${RN.slot + 1}${ru ? ` · ${cost} ทอง` : ''}</button>
+      <button class="mini" data-act="rnRem" ${cur && !remWhy ? '' : 'disabled'}>ถอดรูนช่อง ${RN.slot + 1}${cur ? ` · ${remC} ทอง` : ''}</button></div>
+    ${remWhy ? `<p class="note bad">ถอดรูนไม่ได้: ${remWhy}</p>` : ''}${cur && ru ? '<p class="note">ช่องนี้มีรูนอยู่แล้ว ใส่ทับแล้วรูนเดิมจะกลับเข้ากระเป๋ารูน</p>' : ''}${msg}
+    <p class="note">รวมพลังรูน: ${tot || 'ยังไม่มี'}</p></section>
+  <section class="sec"><h3>กระเป๋ารูน<span>${pl.runes.length} / ${RUNE_MAX} · ผงรูน ${pl.runeDust}</span></h3>
+    ${pl.runes.length ? `<div class="rchips">${[...pl.runes].sort((a, b) => b.t - a.t || b.r - a.r || b.v / RUNE_KIND[b.k].b - a.v / RUNE_KIND[a.k].b).map(x => runeChip(x, x.id === RN.rune)).join('')}</div>` : '<p class="note">ยังไม่มีรูน ลงดันเจี้ยนรูนได้ที่ผู้เฝ้าประตูในเมือง (Lv 50 ขึ้นไป) หรือสร้างจากผงรูน</p>'}
+    <div class="row2"><button class="mini" data-act="rnSalv" ${here && ru ? '' : 'disabled'}>ย่อยรูนที่เลือก${ru ? ` · +${ru.t >= 80 ? 12 * ru.s : 6 * ru.s} ผงรูน` : ''}</button></div></section>
+  <section class="sec"><h3>สร้างรูน<span>ใช้ผงรูน</span></h3>
+    <p class="note">เลือกชนิดรูนตามค่าสถานะที่อยากได้ ความแรงสุ่มตามระดับ (สเต็ป 1–3)</p>
+    <div class="rkinds">${Object.entries(RUNE_KIND).map(([k, K]) => `<button class="rkind${RN.kind === k ? ' on' : ''}" style="--rk:${K.c}" data-act="rnKind" data-k="${k}">${K.s}<small>${K.n}</small></button>`).join('')}</div>
+    <div class="row2"><button class="mini${RN.tier === 50 ? ' gold' : ''}" data-act="rnTier" data-t="50">รูน T50 · ${runeDustCost(50)} ผง</button><button class="mini${RN.tier === 80 ? ' gold' : ''}" data-act="rnTier" data-t="80" ${pl.level >= 80 ? '' : 'disabled title="ต้องการ Lv 80"'}>รูน T80 · ${runeDustCost(80)} ผง</button>
+      <button class="btn primary" data-act="rnCraft" ${here && pl.runeDust >= runeDustCost(RN.tier) && pl.runes.length < RUNE_MAX && (RN.tier < 80 || pl.level >= 80) ? '' : 'disabled'}>สร้าง${RUNE_KIND[RN.kind].n}</button></div></section>`;
+};
+{ const old = runeAct; runeAct = function (a, b) {
+  if (a !== 'rnSlot' && a !== 'rnIns' && a !== 'rnRem') return old(a, b);
+  RN.msg = null;
+  if (a === 'rnSlot') { RN.slot = clamp(Math.round(+b.dataset.i), 0, RUNE_SLOTS - 1); return; }
+  if (!runeCanUse()) { RN.msg = { bad: true, t: 'ออกจากดันเจี้ยนหรือสนามประลองก่อน แล้วทำได้ทุกที่' }; return; }
+  if (a === 'rnIns') {
+    const ri = pl.runes.findIndex(x => x.id === RN.rune); if (ri < 0) return;
+    const ru = pl.runes[ri], cost = runeCost(ru); if (pl.gold < cost) { RN.msg = { bad: true, t: 'ทองไม่พอ' }; return; }
+    const prev = pl.runeSlots[RN.slot]; pl.runes.splice(ri, 1); if (prev) pl.runes.push(prev);
+    pl.runeSlots[RN.slot] = ru; pl.gold -= cost; RN.rune = null;
+    const at = RN.slot + 1, nx = pl.runeSlots.indexOf(null); if (nx >= 0) RN.slot = nx;
+    SFX.quest(); burst(pl.x, 1.2, pl.z, hdr(1.4, 2.4, 2.2), 24, 3, 0.8);
+    RN.msg = { t: `ใส่${RUNE_KIND[ru.k].n} (${runeLabel(ru)}) ที่ช่อง ${at} แล้ว${prev ? ' · รูนเดิมกลับเข้ากระเป๋ารูน' : ''}` };
+    try { TTL.c.ri++; } catch (_) { /* titles optional */ }
+  } else {
+    const ru = pl.runeSlots[RN.slot]; if (!ru) { RN.msg = { bad: true, t: 'ช่องนี้ไม่มีรูน' }; return; }
+    const c = Math.round(runeCost(ru) / 2); if (pl.gold < c) { RN.msg = { bad: true, t: `ทองไม่พอ ต้องใช้ ${c} ทอง` }; return; }
+    if (pl.runes.length >= RUNE_MAX) { RN.msg = { bad: true, t: 'กระเป๋ารูนเต็ม ย่อยรูนบางอันก่อน' }; return; }
+    pl.runeSlots[RN.slot] = null; pl.runes.push(ru); pl.gold -= c; SFX.pickup();
+    RN.msg = { t: `ถอด${RUNE_KIND[ru.k].n}ออกจากช่อง ${RN.slot + 1} แล้ว` };
+  }
+  recalc(); saveGame();
+}; }
+{ const st = document.createElement('style'); st.textContent = `
+  .rboard{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:8px 0}
+  @media (max-width:520px){.rboard{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .rbs{position:relative;min-height:58px;padding:6px 4px;border-radius:10px;border:1px dashed var(--edge);background:rgba(255,255,255,.03);color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;font:inherit}
+  .rbs em{position:absolute;top:3px;left:6px;font-style:normal;font-size:10px;opacity:.7}
+  .rbs b{font-size:13px}.rbs small{font-size:10px;opacity:.85}
+  .rbs.has{border-style:solid;border-color:var(--rk);color:var(--ink);background:linear-gradient(180deg,color-mix(in srgb,var(--rk) 22%,transparent),rgba(0,0,0,.2))}
+  .rbs.has b{color:var(--rk)}
+  .rbs.on{outline:2px solid #ffd860;outline-offset:1px}
+  .rbench1{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+  .rbench1>div{border:1px solid var(--edge);border-radius:10px;padding:8px 10px;background:rgba(255,255,255,.03);display:flex;flex-direction:column;gap:2px;min-width:0}
+  .rbench1 small{color:var(--muted);font-size:11px}.rbench1 span{font-size:12.5px}.rbench1 i{font-style:normal;font-weight:700}`; document.head.appendChild(st); }
 
 </script>
 </body>
