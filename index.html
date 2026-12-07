@@ -442,6 +442,8 @@ button.rbox{font:inherit;color:inherit;text-align:left;cursor:pointer}
 .detail{background:rgba(255,255,255,.04);border:1px solid var(--edge);padding:10px 12px;display:grid;gap:6px;font-size:13px}
 .row2{display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center}
 .note{font-size:12px;color:var(--muted);margin:0}
+.revbox{margin:8px 0 0;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,230,150,.4);background:rgba(255,230,150,.08);font-size:14px}.revbox b{color:#ffe9a8}
+.btn.revbtn{background:linear-gradient(#fff2c0,#e8c060);color:#3a2a08;border-color:#ffe9a8}
 .toggle{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
 .toggle input{width:18px;height:18px;accent-color:var(--gold)}
 .row{flex-wrap:wrap;justify-content:flex-end;max-width:100%}
@@ -1229,19 +1231,19 @@ const PAL = {
 };
 const CLASSES = {
   hunter: { th: 'นักล่า', en: 'Hunter', role: 'ธนูระยะไกล คล่องตัว เหมาะกับการตั้งหลักยิง', attack: 'arrow',
-    st: { hp: 1, mp: 1, atk: 1, matk: 0.6, rate: 0.42, speed: 5.2, def: 1, crit: 0.12 }, pw: { str: 0.8, dex: 2.2 }, bars: { hp: .55, atk: .6, spd: .75, rng: 1 },
+    st: { hp: 1, mp: 1, atk: 1, matk: 0.6, rate: 0.42, speed: 5.7, def: 1, crit: 0.12 }, pw: { str: 0.8, dex: 2.2 }, bars: { hp: .55, atk: .6, spd: .75, rng: 1 },
     icons: ['arrow', 'volley', 'star'], skills: [{ name: 'ศรมรกต', mp: 18, cd: 4 }, { name: 'ดาราพิฆาต', mp: 32, cd: 8 }] },
   knight: { th: 'อัศวิน', en: 'Knight', role: 'ดาบและโล่ เลือดหนา รับดาเมจน้อยลง', attack: 'melee', melee: { r: 2.7, arc: 2.3 },
-    st: { hp: 1.5, mp: 0.8, atk: 1.4, matk: 0.6, rate: 0.55, speed: 4.8, def: 0.7, crit: 0.1 }, pw: { str: 2.2, dex: 0.5 }, bars: { hp: 1, atk: .8, spd: .5, rng: .3 },
+    st: { hp: 1.5, mp: 0.8, atk: 1.4, matk: 0.6, rate: 0.55, speed: 5.3, def: 0.7, crit: 0.1 }, pw: { str: 2.2, dex: 0.5 }, bars: { hp: 1, atk: .8, spd: .5, rng: .3 },
     icons: ['sword', 'whirl', 'smash'], skills: [{ name: 'พายุดาบ', mp: 16, cd: 5 }, { name: 'ทุบศักดิ์สิทธิ์', mp: 30, cd: 8 }] },
   mage: { th: 'จอมเวท', en: 'Mage', role: 'ลูกพลังระเบิดวงกว้าง มานามาก แต่ตัวบาง', attack: 'orb',
-    st: { hp: 0.85, mp: 1.5, atk: 0.7, matk: 1.3, rate: 0.62, speed: 4.9, def: 1.1, crit: 0.1 }, pw: { str: 1, dex: 0.5 }, bars: { hp: .4, atk: .9, spd: .55, rng: .85 },
+    st: { hp: 0.85, mp: 1.5, atk: 0.7, matk: 1.3, rate: 0.62, speed: 5.4, def: 1.1, crit: 0.1 }, pw: { str: 1, dex: 0.5 }, bars: { hp: .4, atk: .9, spd: .55, rng: .85 },
     icons: ['orb', 'frost', 'meteor'], skills: [{ name: 'วงแหวนเยือกแข็ง', mp: 22, cd: 6 }, { name: 'อุกกาบาต', mp: 40, cd: 10 }] },
   assassin: { th: 'นักฆ่า', en: 'Assassin', role: 'มีดคู่โจมตีรัว คริติคอลสูง พุ่งหลบได้บ่อย', attack: 'melee', melee: { r: 2.1, arc: 1.8 },
     st: { hp: 0.95, mp: 0.9, atk: 0.8, matk: 0.6, rate: 0.26, speed: 6.0, def: 0.95, crit: 0.3, critDmg: 1.8, eva: 0.05, dashCd: 1.3 }, pw: { str: 1.8, agi: 0.6, dex: 0.4 }, bars: { hp: .5, atk: 1, spd: 1, rng: .2 },
     icons: ['dagger', 'knives', 'shadow'], skills: [{ name: 'พายุมีดบิน', mp: 16, cd: 4 }, { name: 'จู่โจมเงา', mp: 24, cd: 6 }] },
   cleric: { th: 'นักบวช', en: 'Cleric', role: 'ลำแสงติดตามเป้า ฟื้นพลังตัวเองได้', attack: 'bolt',
-    st: { hp: 1.15, mp: 1.3, atk: 0.95, matk: 1.05, rate: 0.5, speed: 5.0, def: 0.9, crit: 0.1, regen: 3 }, pw: { str: 2.0, dex: 0.5 }, bars: { hp: .7, atk: .55, spd: .6, rng: .8 },
+    st: { hp: 1.15, mp: 1.3, atk: 0.95, matk: 1.05, rate: 0.5, speed: 5.5, def: 0.9, crit: 0.1, regen: 3 }, pw: { str: 2.0, dex: 0.5 }, bars: { hp: .7, atk: .55, spd: .6, rng: .8 },
     icons: ['light', 'heal', 'pillar'], skills: [{ name: 'สถานศักดิ์สิทธิ์', mp: 28, cd: 8 }, { name: 'ประกาศิตแห่งแสง', mp: 34, cd: 9 }] },
 };
 const ICONS = {
@@ -6776,7 +6778,7 @@ const SAVE_KEY = 'emerald-legends-v1';
 const saveData = () => ({
   v: 2, arena: arnSave(), ttl: ttlSave(), cls: pl.cls, level: pl.level, exp: pl.exp, gold: pl.gold, potions: pl.potions, mpots: pl.mpots, stage: Q.stage, prog: Q.prog, bossDefeated,
   attr: pl.attr, stp: pl.stp, sp: pl.sp, skl: pl.skl, path: pl.path, bag: pl.bag, eq: pl.eq, autoSell: pl.autoSell, bounty: pl.bounty, kills: pl.kills, itemId, pvpKills: pl.pvpKills || 0,
-  tickets: pl.tickets, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, cosCol: pl.cosCol, runes: pl.runes, runeDust: pl.runeDust, lbPose: pl.lbPose || '', cards: pl.cards, stones: pl.stones || 0, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgRec: { f: pl.dgRec.f, d: Math.round(pl.dgRec.d) }, dgClaim: pl.dgClaim, duelW: pl.duelW || 0, duelL: pl.duelL || 0, dgBE: pl.dgBE || 0, dgBH: pl.dgBH || 0, dgBV: pl.dgBV || 0, dgClV: pl.dgClV || [], dgClE: pl.dgClE || [], dgClH: pl.dgClH || [], cosTix: pl.cosTix, wpnTix: pl.wpnTix, daily: DQ, prot: pl.prot || 0, protOn: !!pl.protOn, sid: pl.sid, mats: pl.mats, guild: pl.guild,
+  tickets: pl.tickets, rev: pl.rev || 0, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, cosCol: pl.cosCol, runes: pl.runes, runeDust: pl.runeDust, lbPose: pl.lbPose || '', cards: pl.cards, stones: pl.stones || 0, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgRec: { f: pl.dgRec.f, d: Math.round(pl.dgRec.d) }, dgClaim: pl.dgClaim, duelW: pl.duelW || 0, duelL: pl.duelL || 0, dgBE: pl.dgBE || 0, dgBH: pl.dgBH || 0, dgBV: pl.dgBV || 0, dgClV: pl.dgClV || [], dgClE: pl.dgClE || [], dgClH: pl.dgClH || [], cosTix: pl.cosTix, wpnTix: pl.wpnTix, daily: DQ, prot: pl.prot || 0, protOn: !!pl.protOn, sid: pl.sid, mats: pl.mats, guild: pl.guild,
 });
 
 /* ---------- items ---------- */
@@ -7505,6 +7507,17 @@ function die() {
   pl.hp = 0; pl.dead = true; pl.deadT = 0;
   burst(pl.x, 1, pl.z, hdr(2.6, 0.4, 0.6), 30, 3);
   schedule(1.4, () => { state = 'dead'; showOverlay(deathHTML()); });
+}
+function reviveHere() {
+  if (!pl.dead || state !== 'dead') return;
+  if (!((pl.rev || 0) > 0)) { if (pl.tickets < REV_TIX) return; pl.tickets -= REV_TIX; pl.rev = (pl.rev || 0) + 1; }
+  pl.rev--; pl.pvpDeath = false; pl.dead = false; pl.hp = S.maxHp; pl.mp = S.maxMp; pl.invuln = 3; pl.dashT = 0;
+  model.body.rotation.x = 0; model.body.position.y = 0;
+  for (const e of enemies) { const dx = e.x - pl.x, dz = e.z - pl.z, d = Math.hypot(dx, dz); if (d < 3.5 && d > 0.01 && !e.boss) { e.x = pl.x + dx / d * 3.5; e.z = pl.z + dz / d * 3.5; } }
+  hideOverlay(); state = 'play';
+  burst(pl.x, 1.2, pl.z, hdr(2.6, 2.4, 1.4), 40, 4); ringFx(pl.x, pl.z, hdr(2.4, 2.2, 1.2), 0.4, 4, 0.9); SFX.pickup();
+  toast('🕊️ ชุบชีวิตแล้ว!', `ฟื้นตรงจุดเดิม HP/MP เต็ม · เหลือใบชุบชีวิต ${pl.rev} ใบ`);
+  saveGame();
 }
 function respawn() {
   const wasDg = dg.on, lost = pl.pvpDeath || wasDg ? 0 : Math.floor(pl.gold * 0.25); pl.gold -= lost; pl.pvpDeath = false;
@@ -8624,7 +8637,8 @@ function gfxHTML() {
 }
 const deathHTML = by => `<p class="eyebrow">${by ? 'แพ้การดวล' : 'พ่ายแพ้'}</p><h2 class="title sm">${by ? 'ถูก ' + esc(by) + ' ล้ม' : 'คุณหมดสติ'}</h2>
   <p class="lead">${by ? 'แพ้ PvP ไม่เสียทอง ฟื้นที่ศาลเจ้าแล้วกลับไปแก้มือได้เลย' : dg.on ? 'ฟื้นในดันเจี้ยนได้ทันทีโดยไม่เสียทอง ถ้าตายในห้องที่ประตูปิด จะฟื้นในห้องนั้นเลย (บอสจะฟื้นพลัง 25%)' : 'ฟื้นคืนชีพที่ศาลเจ้ากลางป่าได้ทันที แต่จะเสียทองที่พกไว้ 25%'}</p>
-  <div class="btns">${!by && dg.on ? '<button class="btn primary" data-act="respawn">ฟื้นในดันเจี้ยน</button><button class="btn" data-act="dgleave">ออกจากดันเจี้ยน</button>' : '<button class="btn primary" data-act="respawn">ฟื้นที่ศาลเจ้า</button><button class="btn" data-act="menu">กลับเมนู</button>'}</div>`;
+  ${!by && !(typeof MAP !== 'undefined' && MAP.duel) ? `<div class="revbox">🕊️ ใบชุบชีวิต <b>${pl.rev || 0}</b> ใบ · ตั๋วสุ่ม <b>${pl.tickets}</b> ใบ</div>` : ''}
+  <div class="btns">${!by && !(typeof MAP !== 'undefined' && MAP.duel) && ((pl.rev || 0) > 0 || pl.tickets >= REV_TIX) ? `<button class="btn primary revbtn" data-act="revhere">🕊️ ${(pl.rev || 0) > 0 ? 'ใช้ใบชุบชีวิต ฟื้นตรงนี้' : `แลกตั๋ว ${REV_TIX} ใบ แล้วฟื้นตรงนี้`}</button>` : ''}${!by && dg.on ? '<button class="btn primary" data-act="respawn">ฟื้นในดันเจี้ยน</button><button class="btn" data-act="dgleave">ออกจากดันเจี้ยน</button>' : '<button class="btn primary" data-act="respawn">ฟื้นที่ศาลเจ้า</button><button class="btn" data-act="menu">กลับเมนู</button>'}</div>`;
 const victoryHTML = () => `<p class="eyebrow">ชัยชนะ</p><h2 class="title sm">ปราบ${DEF[MAP.boss].name}สำเร็จ</h2>
   <p class="lead">ป่ามรกตกลับมาสงบอีกครั้ง ${CLASSES[pl.cls].th}ของคุณกลายเป็นตำนาน ถึง Lv 21 จะเปิดแมพภูเขาลำธาร กดปุ่มแผนที่เพื่อเดินทาง</p>
   <div class="summary"><div><small>เลเวล</small><b>${pl.level}</b></div><div><small>อสูรที่ปราบ</small><b>${pl.kills}</b></div><div><small>ทอง</small><b>${pl.gold}</b></div></div>
@@ -8646,6 +8660,7 @@ overlay.addEventListener('click', e => {
   else if (a === 'gfxback') ovPanel.innerHTML = state === 'menu' ? menuHTML() : pauseHTML();
   else if (a === 'resume') { hideOverlay(); state = 'play'; }
   else if (a === 'respawn') respawn();
+  else if (a === 'revhere') reviveHere();
   else if (a === 'dgleave') dgLeaveDead();
   else if (a === 'endless') { hideOverlay(); state = 'play'; }
   else if (a === 'full') toggleFull();
@@ -8888,7 +8903,7 @@ function startGame(save) {
     const old = save && save.dgBE === undefined ? pl.dgBest : 0;   // floors already reached under the old (harder) tower unlock both modes
     pl.dgBE = clamp(Math.round(num(save?.dgBE, old)), 0, DG_MAX); pl.dgBH = clamp(Math.round(num(save?.dgBH, old)), 0, DG_MAX);
     pl.dgClE = cl(save?.dgClE); pl.dgClH = cl(save?.dgClH); pl.dgClV = cl(save?.dgClV); pl.dgBV = clamp(Math.round(num(save?.dgBV, 0)), 0, DG_MAX); pl.dgBest = Math.max(pl.dgBest, pl.dgBE, pl.dgBH); }
-  pl.cosTix = Math.max(0, Math.round(num(save?.cosTix))); pl.prot = clamp(Math.round(num(save?.prot)), 0, 9999); pl.protOn = save?.protOn !== false; pl.wpnTix = 0; { const wt = Math.max(0, Math.round(num(save?.wpnTix))); if (wt) { pl.tickets = Math.max(0, Math.round(num(save?.tickets))) + wt; save.tickets = pl.tickets; } }   // the abyss weapon banner is gone: leftover weapon tickets become normal tickets
+  pl.cosTix = Math.max(0, Math.round(num(save?.cosTix))); pl.prot = clamp(Math.round(num(save?.prot)), 0, 9999); pl.rev = clamp(Math.round(num(save?.rev)), 0, 9999); pl.protOn = save?.protOn !== false; pl.wpnTix = 0; { const wt = Math.max(0, Math.round(num(save?.wpnTix))); if (wt) { pl.tickets = Math.max(0, Math.round(num(save?.tickets))) + wt; save.tickets = pl.tickets; } }   // the abyss weapon banner is gone: leftover weapon tickets become normal tickets
   /* retired outfits: each one owned becomes a costume ticket (they drop out of the save after this) */
   if (save && Array.isArray(save.cosOwned)) pl.cosTix += save.cosOwned.filter(c => typeof c === 'string' && !COSTUMES[c]).length;
   pl.path = save ? clamp(Math.round(num(save.path)), 0, 1) : menuPath;
@@ -8970,7 +8985,7 @@ const boxPrice = () => 120 + pl.level * 35;
 const ENH_RATE = [0.95, 0.9, 0.8, 0.7, 0.6, 0.45, 0.35, 0.25, 0.15, 0.08];
 const enhRisk = p => p >= 8 ? 'break' : p >= 5 ? 'down' : 'safe';
 /* protection charm: from +7 up, a failed roll with a charm armed costs the charm instead of the level or the item */
-const PROT_FROM = 7, PROT_TIX = 3;
+const PROT_FROM = 7, PROT_TIX = 3, REV_TIX = 1;
 function enhRoll(slot, it) {
   const from = it.plus, ok = Math.random() < ENH_RATE[from];
   if (ok) { it.plus++; SFX.level(); pillarFx(pl.x, pl.z, hdr(2.6, 2.2, 0.8), 0.6, 4, 0.7); toast(`ตีบวกสำเร็จ! ${itemName(it)}`, `+${from} → +${it.plus}`); return; }
@@ -9063,6 +9078,7 @@ function shopHTML() {
     </div></section>
   <section class="sec"><h3>ตีบวกอุปกรณ์<span>สูงสุด +10</span></h3>
     <div class="alloc"><div>ยันกันแตก<small>ใช้ตอนตีบวกตั้งแต่ +${PROT_FROM} ขึ้นไป ถ้าพลาดจะไม่ลดขั้นและไม่แตก (เสียยัน 1 ใบเฉพาะตอนพลาด) · มีอยู่ ${pl.prot} ใบ · ตั๋วสุ่ม ${pl.tickets} ใบ</small></div><b>${PROT_TIX} ตั๋ว</b><button class="mini gold" data-act="protbuy" ${pl.tickets < PROT_TIX ? 'disabled' : ''}>แลก 1 ใบ</button><button class="mini${pl.protOn ? ' gold' : ''}" data-act="proton" aria-pressed="${!!pl.protOn}">${pl.protOn ? 'ใช้ยัน: เปิด' : 'ใช้ยัน: ปิด'}</button></div>
+    <div class="alloc"><div>🕊️ ใบชุบชีวิต<small>ตายเมื่อไหร่ ฟื้นตรงจุดที่ตายทันที HP/MP เต็ม ใช้ได้ทุกที่ ทั้งแมพ ดันเจี้ยน หอคอย · มีอยู่ ${pl.rev || 0} ใบ · ตั๋วสุ่ม ${pl.tickets} ใบ</small></div><b>${REV_TIX} ตั๋ว</b><button class="mini gold" data-act="revbuy" data-n="1" ${pl.tickets < REV_TIX ? 'disabled' : ''}>แลก 1 ใบ</button><button class="mini gold" data-act="revbuy" data-n="10" ${pl.tickets < REV_TIX * 10 ? 'disabled' : ''}>แลก 10 ใบ</button></div>
     <div class="alloc">${SLOTS.map(s => { const it = pl.eq[s], c = it ? enhCost(it) : 0, max = it && it.plus >= 10;
       return `<div>${it ? `<span style="color:${RAR.css[it.r]}">${itemName(it)}</span>` : SLOT_NAME[s] + ' (ว่าง)'}<small>${it ? statLine(it) : 'สวมอุปกรณ์ก่อนจึงตีบวกได้'}</small></div><b>${it && !max ? c : '–'}</b><button class="mini gold" data-act="enh" data-s="${s}" ${!it || max || pl.gold < c ? 'disabled' : ''}>${max ? 'สูงสุด' : 'ตีบวก'}</button><span class="enhr ${it && !max ? enhRisk(it.plus) : ''}">${it && !max ? `${Math.round(ENH_RATE[it.plus] * 100)}%${enhRisk(it.plus) === 'break' ? ' · พังแตก!' : enhRisk(it.plus) === 'down' ? ' · พลาดลด 1' : ''}` : ''}</span>`; }).join('')}</div>
     <p class="note">ตีบวกแต่ละขั้นเพิ่มค่าสถานะ 10% · โอกาสสำเร็จ +1 95% · +2 90% · +3 80% · +4 70% · +5 60% · +6 45% · +7 35% · +8 25% · +9 15% · +10 8% · ตั้งแต่ +5 ขึ้นไป ถ้าพลาดจะลดลง 1 ขั้น · ตั้งแต่ +8 ขึ้นไป ถ้าพลาดอุปกรณ์จะ<b>แตกสลาย</b></p></section>`;
@@ -9143,6 +9159,7 @@ function panelClick(e) {
       addItem(it); toast(`เปิดกล่องได้ ${itemName(it)}`, `${RAR.name[it.r]} · Lv ${it.lvl} · ${statLine(it)}`); SFX.quest();
     }
   }
+  else if (a === 'revbuy') { const n = Math.min(+b.dataset.n || 1, Math.floor(pl.tickets / REV_TIX)); if (n > 0) { pl.tickets -= n * REV_TIX; pl.rev = (pl.rev || 0) + n; SFX.pickup(); toast(`แลกใบชุบชีวิต ${n} ใบแล้ว`, `มีใบชุบชีวิต ${pl.rev} ใบ · เหลือตั๋วสุ่ม ${pl.tickets} ใบ`); saveGame(); } }
   else if (a === 'protbuy') { if (pl.tickets >= PROT_TIX) { pl.tickets -= PROT_TIX; pl.prot = (pl.prot || 0) + 1; SFX.pickup(); toast('แลกยันกันแตกแล้ว', `มียันกันแตก ${pl.prot} ใบ · เหลือตั๋วสุ่ม ${pl.tickets} ใบ`); saveGame(); } }
   else if (a === 'proton') { pl.protOn = !pl.protOn; saveGame(); }
   else if (a === 'enh') { const it = pl.eq[b.dataset.s]; if (it && it.plus < 10 && pl.gold >= enhCost(it)) { pl.gold -= enhCost(it); enhRoll(b.dataset.s, it); recalc(); saveGame(); } }
@@ -14851,8 +14868,11 @@ async function fbInit() {
     const base = 'https://www.gstatic.com/firebasejs/10.12.2/';
     const [A, F, Au] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-firestore.js'), import(base + 'firebase-auth.js')]);
     const app = A.initializeApp(FB_CFG), auth = Au.getAuth(app), db = F.getFirestore(app);
-    const cred = await Au.signInAnonymously(auth);
-    Object.assign(fbLB, { uid: cred.user.uid, db, F, ready: true });
+    // keep whoever is already signed in on this device (a cloud account), else an anonymous player
+    try { if (auth.authStateReady) await auth.authStateReady(); } catch (_) { /* older sdk */ }
+    const cred = auth.currentUser ? { user: auth.currentUser } : await Au.signInAnonymously(auth);
+    Object.assign(fbLB, { uid: cred.user.uid, db, F, Au, auth, ready: true });
+    try { accBoot(); } catch (e) { console.warn('account boot', e); }
     F.onSnapshot(F.query(F.collection(db, 'tower'), F.orderBy('td', 'desc'), F.limit(50)), snap => {
       fbLB.raw = snap.docs.filter(x => x.id !== fbLB.uid).map(x => { const g = x.data() || {}; return { docId: x.id, id: 'fb:' + x.id, alt: x.id.startsWith(fbLB.uid + '_'), name: typeof g.nm === 'string' ? g.nm : '', g }; });
       fbLB.docs = true;
@@ -14869,6 +14889,192 @@ lbStatus = () => !fbLB.err ? (fbLB.docs ? '' : 'กำลังเชื่อ�
 document.addEventListener('visibilitychange', () => { if (document.hidden) fbPush(true); });
 lbPersist = () => fbPush(true);
 fbInit();
+
+/* =====================================================================
+   cloud account: one code, the same heroes on every phone, tablet and computer.
+   The code is turned into a Firebase email/password login (the code is the password), so every device that
+   enters it signs in as the same player id. The whole roster is kept, gzipped, in saves/<uid> and synced
+   automatically: pushed shortly after each save, pulled when the game opens or comes back to the menu.
+   ===================================================================== */
+const ACC = { code: '', busy: false, msg: '', err: '', pend: null, lastPush: 0, lastPull: 0, pushT: 0, cloud: null, view: false };
+const ACC_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const accLs = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (_) { return null; } return null; };
+ACC.code = accLs('emerald-acc-code') || '';
+const ACC_DEV = accLs('emerald-dev') || (() => { let d = ''; for (let i = 0; i < 10; i++) d += ACC_ABC[Math.floor(Math.random() * ACC_ABC.length)]; accLs('emerald-dev', d); return d; })();
+const accNorm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const accFmt = c => c.replace(/(.{4})(?=.)/g, '$1-');
+const accEmail = c => `${c.toLowerCase()}@emerald-legend.game`, accPass = c => `EL!${c}#sync`;
+const accLinked = () => !!(fbLB.ready && fbLB.auth && fbLB.auth.currentUser && !fbLB.auth.currentUser.isAnonymous);
+function accNewCode() { const a = new Uint32Array(12); crypto.getRandomValues(a); let c = ''; for (const x of a) c += ACC_ABC[x % ACC_ABC.length]; return c; }
+async function accZip(str) {
+  if (typeof CompressionStream === 'undefined') return { r: str };
+  const buf = await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+  let bin = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+  return { z: btoa(bin) };
+}
+async function accUnzip(d) {
+  if (typeof d.r === 'string') return d.r;
+  if (typeof d.z !== 'string' || typeof DecompressionStream === 'undefined') return null;
+  const bin = atob(d.z), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+}
+const accSum = r => { const s = (r && Array.isArray(r.slots)) ? r.slots.filter(d => d && CLASSES[d.cls]) : []; return { n: s.length, lv: s.reduce((m, d) => Math.max(m, Math.round(num(d.level, 1))), 0), list: s.map(d => `${CLASSES[d.cls].th} Lv ${Math.round(num(d.level, 1))}`).join(' · ') }; };
+const accEdit = () => +(accLs('emerald-acc-edit') || 0);
+const accErrTh = e => { const c = (e && e.code) || (e && e.message) || ''; return /operation-not-allowed/.test(c) ? 'ยังเปิดระบบบัญชีใน Firebase ไม่ได้ (ต้องเปิด Email/Password ในหน้า Authentication ก่อน)'
+  : /invalid-credential|user-not-found|wrong-password|invalid-email|invalid-login/.test(c) ? 'ไม่พบรหัสนี้ ลองเช็คตัวอักษรอีกครั้ง'
+  : /too-many-requests/.test(c) ? 'ลองหลายครั้งเกินไป รอสักครู่แล้วลองใหม่' : /network/.test(c) ? 'เน็ตหลุด ลองใหม่อีกครั้ง'
+  : /permission/.test(c) ? 'กฎ Firestore ยังไม่อนุญาตตาราง saves' : `เกิดข้อผิดพลาด (${c || 'ไม่ทราบสาเหตุ'})`; };
+async function accPush(force) {
+  if (!accLinked() || ACC.busy) return;
+  const now = Date.now(); if (!force && now - ACC.lastPush < 15000) { clearTimeout(ACC.pushT); ACC.pushT = setTimeout(() => accPush(false), 15500 - (now - ACC.lastPush)); return; }
+  ACC.lastPush = now;
+  try {
+    const r = readRoster(), str = JSON.stringify(r), s = accSum(r), F = fbLB.F;
+    if (!s.n) return;
+    const body = await accZip(str);
+    await F.setDoc(F.doc(fbLB.db, 'saves', fbLB.auth.currentUser.uid), { ...body, n: s.n, lv: s.lv, dev: ACC_DEV, ts: accEdit() || now, t: F.serverTimestamp() });
+    accLs('emerald-acc-synced', String(accEdit() || now)); ACC.err = ''; ACC.msg = `ซิงค์ขึ้นคลาวด์แล้ว ${new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}`;
+  } catch (e) { ACC.err = accErrTh(e); console.warn('cloud push', e); }
+  accRedraw();
+}
+async function accFetch() {
+  const F = fbLB.F, snap = await F.getDoc(F.doc(fbLB.db, 'saves', fbLB.auth.currentUser.uid));
+  if (!snap.exists()) return null;
+  const d = snap.data() || {}, txt = await accUnzip(d); if (!txt) return null;
+  const r = JSON.parse(txt); if (!r || !Array.isArray(r.slots)) return null;
+  return { r, dev: d.dev || '', ts: +d.ts || 0 };
+}
+function accApply(r) {
+  try { localStorage.setItem(ROSTER_KEY, JSON.stringify(r)); } catch (_) { /* storage blocked */ }
+  roster = readRoster(); accLs('emerald-acc-edit', String(Date.now())); accLs('emerald-acc-synced', accLs('emerald-acc-edit'));
+  const d = loadSave(); if (d) { menuCls = d.cls; try { pl.cos = COSTUMES[d.cos] ? d.cos : null; setClass(d.cls); } catch (_) { } }
+}
+/* opening the game (or coming back to the menu): take the cloud copy if another device saved more recently */
+async function accPull(why) {
+  if (!accLinked() || ACC.busy) return;
+  if (Date.now() - ACC.lastPull < 8000) return; ACC.lastPull = Date.now();
+  try {
+    const c = await accFetch(); if (!c) { if (readRoster().slots.length) accPush(true); return; }
+    const mine = Math.max(accEdit(), +(accLs('emerald-acc-synced') || 0));
+    if (c.ts > mine + 1000 && c.dev !== ACC_DEV) {
+      if (state === 'menu') { accApply(c.r); ACC.msg = `โหลดเซฟล่าสุดจากเครื่องอื่นแล้ว (${accSum(c.r).list || 'ไม่มีตัวละคร'})`; if (!ACC.view) ovPanel.innerHTML = menuHTML(); }
+      else ACC.msg = 'มีเซฟใหม่จากเครื่องอื่น กลับเมนูเพื่อโหลด';
+    } else if (mine > c.ts + 1000) accPush(true);
+  } catch (e) { ACC.err = accErrTh(e); console.warn('cloud pull', e); }
+  accRedraw();
+}
+function accBoot() {
+  if (accLinked() && !ACC.code) ACC.code = accNorm((fbLB.auth.currentUser.email || '').split('@')[0]);
+  if (accLinked()) accPull('boot');
+  accRedraw();
+}
+/* every save marks local progress and syncs a little later; leaving the tab syncs at once */
+{ const s0 = saveGame; saveGame = function () { const r = s0.apply(this, arguments); if (pl.sid) { accLs('emerald-acc-edit', String(Date.now())); if (accLinked()) accPush(false); } return r; }; }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (accLinked() && accEdit() > +(accLs('emerald-acc-synced') || 0)) accPush(true); } else if (state === 'menu') accPull('focus'); });
+setInterval(() => { if (state === 'menu' && !document.hidden) accPull('menu'); }, 30000);
+
+/* make a code from this device: the anonymous player becomes a permanent account, same id, nothing moves */
+async function accCreate() {
+  if (!fbLB.ready) { ACC.err = 'ยังต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง'; return accRedraw(); }
+  ACC.busy = true; ACC.err = ''; ACC.msg = 'กำลังสร้างรหัส…'; accRedraw();
+  try {
+    const Au = fbLB.Au; let code = '', ok = false;
+    for (let i = 0; i < 3 && !ok; i++) { code = accNewCode(); try { await Au.linkWithCredential(fbLB.auth.currentUser, Au.EmailAuthProvider.credential(accEmail(code), accPass(code))); ok = true; } catch (e) { if (!/email-already-in-use|credential-already-in-use/.test(e.code || '')) throw e; } }
+    if (!ok) throw new Error('code-collision');
+    ACC.code = code; accLs('emerald-acc-code', code); ACC.busy = false; ACC.msg = 'สร้างรหัสแล้ว เก็บรหัสนี้ไว้ให้ดี';
+    await accPush(true);
+  } catch (e) { ACC.busy = false; ACC.err = accErrTh(e); ACC.msg = ''; console.warn('account create', e); }
+  accRedraw();
+}
+/* enter a code on another device: sign in as that account, then choose which heroes to keep */
+async function accJoin(raw) {
+  const code = accNorm(raw);
+  if (code.length !== 12) { ACC.err = 'รหัสต้องมี 12 ตัว (เช่น ABCD-EFGH-JKMN)'; return accRedraw(); }
+  if (!fbLB.ready) { ACC.err = 'ยังต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง'; return accRedraw(); }
+  ACC.busy = true; ACC.err = ''; ACC.msg = 'กำลังเชื่อมต่อบัญชี…'; accRedraw();
+  try {
+    const Au = fbLB.Au, F = fbLB.F, old = fbLB.auth.currentUser;
+    // tidy this device's guest rows off the boards first (the heroes kept will be written again under the account)
+    if (old && old.isAnonymous) for (const d of readRoster().slots) if (fbSidOk(d.sid)) for (const col of ['tower', 'arena']) F.deleteDoc(F.doc(fbLB.db, col, `${old.uid}_${d.sid}`)).catch(() => {});
+    await Au.signInWithEmailAndPassword(fbLB.auth, accEmail(code), accPass(code));
+    ACC.code = code; accLs('emerald-acc-code', code);
+    const c = await accFetch(), local = readRoster();
+    ACC.busy = false; ACC.msg = '';
+    if (c && accSum(c.r).n && accSum(local).n) { ACC.pend = c; }                 // both have heroes: ask
+    else if (c && accSum(c.r).n) { accApply(c.r); accReload('ใช้ตัวละครจากบัญชีแล้ว'); return; }
+    else { await accPush(true); accReload('อัปโหลดตัวละครของเครื่องนี้ขึ้นบัญชีแล้ว'); return; }
+  } catch (e) { ACC.busy = false; ACC.err = accErrTh(e); ACC.msg = ''; console.warn('account join', e); }
+  accRedraw();
+}
+function accReload(msg) { ACC.msg = msg + ' · กำลังเริ่มเกมใหม่…'; accRedraw(); setTimeout(() => location.reload(), 900); }
+async function accLeave() {
+  ACC.busy = true; accRedraw();
+  try { await accPush(true); const F = fbLB.F, uid = fbLB.auth.currentUser.uid; await Promise.all(readRoster().slots.filter(d => fbSidOk(d.sid)).flatMap(d => ['tower', 'arena'].map(col => F.deleteDoc(F.doc(fbLB.db, col, `${uid}_${d.sid}`)).catch(() => {})))); await fbLB.Au.signOut(fbLB.auth); } catch (e) { console.warn('account leave', e); }
+  ACC.code = ''; accLs('emerald-acc-code', null); accReload('ออกจากบัญชีบนเครื่องนี้แล้ว ตัวละครยังอยู่ในเครื่อง');
+}
+
+/* ---------- screens ---------- */
+function accBarHTML() {
+  const on = accLinked();
+  return `<div class="accbar${on ? ' on' : ''}"><span>☁️ ${on ? `บัญชีคลาวด์ <b>${esc(accFmt(ACC.code || ''))}</b> · ซิงค์อัตโนมัติ` : 'ยังไม่ผูกบัญชี · ย้ายไปเล่นเครื่องอื่นไม่ได้'}</span><button class="mini" data-act="accopen">${on ? 'จัดการบัญชี' : 'ผูกบัญชี / ใส่รหัส'}</button></div>${ACC.msg && on ? `<p class="note accmsg">${esc(ACC.msg)}</p>` : ''}`;
+}
+function accHTML() {
+  const on = accLinked(), loc = accSum(readRoster());
+  let body = '';
+  if (ACC.pend) {
+    const c = accSum(ACC.pend.r);
+    body = `<p class="lead">บัญชีนี้มีตัวละครอยู่แล้ว และเครื่องนี้ก็มีตัวละครเหมือนกัน เลือกว่าจะใช้ชุดไหน (อีกชุดจะถูกแทนที่)</p>
+      <div class="accpick"><button class="btn primary" data-act="accusecloud">☁️ ใช้ของบัญชี<small>${c.n} ตัว · ${esc(c.list)}</small></button>
+      <button class="btn" data-act="accuselocal">📱 ใช้ของเครื่องนี้<small>${loc.n} ตัว · ${esc(loc.list)}</small></button></div>`;
+  } else if (on) {
+    body = `<p class="lead">เครื่องนี้ผูกกับบัญชีแล้ว ตัวละคร ของ เลเวล การ์ด รูน อารีน่า ฉายา จะซิงค์ขึ้นคลาวด์อัตโนมัติหลังเซฟทุกครั้ง</p>
+      <div class="acccode"><small>รหัสบัญชีของคุณ</small><b id="accCode">${esc(accFmt(ACC.code || ''))}</b><button class="mini" data-act="acccopy">คัดลอก</button></div>
+      <p class="note">ไปเครื่องอื่น (มือถือ แท็บเล็ต คอม เบราว์เซอร์ไหนก็ได้) เปิดเกม กด “ผูกบัญชี / ใส่รหัส” แล้วใส่รหัสนี้ จะได้ตัวละครชุดเดียวกัน · อย่าให้รหัสกับคนอื่น ใครมีรหัสก็เข้าบัญชีนี้ได้</p>
+      <div class="btns"><button class="btn primary" data-act="accsync">ซิงค์ตอนนี้</button><button class="btn" data-act="accleave">ออกจากบัญชีบนเครื่องนี้</button></div>`;
+  } else {
+    body = `<p class="lead">ผูกบัญชีครั้งเดียว แล้วเล่นต่อได้ทุกเครื่องทุกแพลตฟอร์ม ตัวละครชุดเดียวกัน ซิงค์ให้อัตโนมัติ</p>
+      <div class="accbox"><b>เครื่องแรก (ที่มีตัวละครอยู่แล้ว)</b><p class="note">สร้างรหัสบัญชีจากเครื่องนี้ ตัวละคร ${loc.n} ตัวในเครื่องจะถูกเก็บขึ้นคลาวด์${loc.n ? ` (${esc(loc.list)})` : ''}</p><button class="btn primary" data-act="acccreate">สร้างรหัสบัญชี</button></div>
+      <div class="accbox"><b>เครื่องอื่น (มีรหัสแล้ว)</b><p class="note">ใส่รหัส 12 ตัวที่ได้จากเครื่องแรก</p><div class="accin"><input id="accIn" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-JKMN"><button class="btn primary" data-act="accjoin">เชื่อมต่อ</button></div></div>`;
+  }
+  return `<p class="eyebrow">บัญชีคลาวด์</p><h2 class="title sm">เล่นต่อได้ทุกเครื่อง</h2>${body}
+    ${ACC.busy ? '<p class="note">⏳ กำลังทำงาน…</p>' : ''}${ACC.err ? `<p class="note accerr">${esc(ACC.err)}</p>` : ''}${ACC.msg && !ACC.busy ? `<p class="note accok">${esc(ACC.msg)}</p>` : ''}
+    ${!fbLB.ready ? `<p class="note">${fbLB.err ? 'ต่อเซิร์ฟเวอร์ไม่ได้: ' + esc(fbLB.err) : 'กำลังต่อเซิร์ฟเวอร์…'}</p>` : ''}
+    <div class="btns"><button class="btn" data-act="accback">กลับ</button></div>`;
+}
+function accRedraw() {
+  if (state !== 'menu') return;
+  if (ACC.view) { const v = $('accIn') ? $('accIn').value : ''; ovPanel.innerHTML = accHTML(); if ($('accIn')) $('accIn').value = v; }
+  else { const bar = ovPanel.querySelector('.accbar'); if (bar) { const st = overlay.scrollTop; ovPanel.innerHTML = menuHTML(); overlay.scrollTop = st; } }
+}
+{ const m0 = menuHTML; menuHTML = function () { const h = m0.apply(this, arguments); return typeof fbLB !== 'undefined' ? h.replace('<h1 class="title">Emerald Legends</h1>', '<h1 class="title">Emerald Legends</h1>' + accBarHTML()) : h; }; }
+overlay.addEventListener('click', e => {
+  const b = e.target.closest('[data-act^="acc"]'); if (!b) return;
+  e.stopImmediatePropagation();
+  const a = b.dataset.act;
+  if (a === 'accopen') { ACC.view = true; ACC.err = ''; ovPanel.innerHTML = accHTML(); overlay.scrollTop = 0; }
+  else if (a === 'accback') { ACC.view = false; ACC.pend = null; ACC.err = ''; ovPanel.innerHTML = menuHTML(); }
+  else if (a === 'acccreate' && !ACC.busy) accCreate();
+  else if (a === 'accjoin' && !ACC.busy) accJoin($('accIn') ? $('accIn').value : '');
+  else if (a === 'accsync' && !ACC.busy) { ACC.lastPull = 0; accPush(true).then(() => accPull('manual')); }
+  else if (a === 'accleave' && !ACC.busy) accLeave();
+  else if (a === 'acccopy') { const t = accFmt(ACC.code); try { navigator.clipboard.writeText(t).then(() => { ACC.msg = 'คัดลอกรหัสแล้ว'; accRedraw(); }, () => { ACC.msg = `รหัส: ${t}`; accRedraw(); }); } catch (_) { ACC.msg = `รหัส: ${t}`; accRedraw(); } }
+  else if (a === 'accusecloud' && ACC.pend) { const c = ACC.pend; ACC.pend = null; accApply(c.r); accReload('ใช้ตัวละครจากบัญชีแล้ว'); }
+  else if (a === 'accuselocal' && ACC.pend) { ACC.pend = null; accLs('emerald-acc-edit', String(Date.now())); accPush(true).then(() => accReload('ใช้ตัวละครของเครื่องนี้ และอัปขึ้นบัญชีแล้ว')); }
+}, true);
+overlay.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'accIn') { e.preventDefault(); accJoin(e.target.value); } });
+{ const st = document.createElement('style'); st.textContent = `
+  .accbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:6px 0 4px;padding:8px 10px;border:1px solid var(--edge);border-radius:10px;background:rgba(255,255,255,.04);font-size:13px}
+  .accbar.on{border-color:rgba(120,220,160,.5);background:rgba(80,200,130,.08)}
+  .accbar b{letter-spacing:.06em}
+  .accmsg{margin:0 0 6px}
+  .accbox{border:1px solid var(--edge);border-radius:12px;padding:10px 12px;margin:8px 0;background:rgba(255,255,255,.03)}
+  .accbox>b{display:block;margin-bottom:4px}.accbox .btn{margin-top:8px}
+  .accin{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.accin .btn{margin-top:0}
+  .accin input{flex:1;min-width:0;font:700 18px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;padding:9px 10px;border-radius:10px;border:1px solid var(--edge);background:rgba(0,0,0,.35);color:var(--ink)}
+  .acccode{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0;padding:12px;border-radius:12px;border:1px solid rgba(255,216,120,.5);background:rgba(255,216,120,.08)}
+  .acccode small{width:100%;color:var(--muted)}.acccode b{font:800 24px/1.1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:#ffe9a8;user-select:all}
+  .accpick{display:grid;gap:8px;margin:10px 0}.accpick .btn{display:flex;flex-direction:column;align-items:flex-start;text-align:left}.accpick small{font-weight:400;opacity:.85;margin-top:3px}
+  .accerr{color:#ff9a9a}.accok{color:#8ae8b0}`; document.head.appendChild(st); }
 /* boot */
 calcStats();
 loadMap(0);
