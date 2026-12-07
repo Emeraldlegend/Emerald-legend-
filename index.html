@@ -8611,10 +8611,10 @@ function menuHTML() {
       `<button class="cls${k === menuCls ? ' on' : ''}" data-cls="${k}" role="radio" aria-checked="${k === menuCls}" style="--c:${PAL[k].ui}"><b>${c.th}</b><small>${c.en}</small></button>`).join('')}</div>
     <div class="clsinfo" id="clsInfo">${clsInfoHTML(menuCls)}</div>
     ${controlsHTML()}
-    <div class="mpbox"><p class="eyebrow">เล่นออนไลน์ · เลือกช่อง (ช่องละไม่เกิน 20 คน)</p>
+    <div class="mpbox"><p class="eyebrow">เล่นออนไลน์ · เซิร์ฟเวอร์เดียว ทุกคนเจอกัน (สูงสุด 20 คน)</p>
       <div class="mprow one"><input id="nameIn" maxlength="16" placeholder="ชื่อในเกม" value="${esc(net.myName)}" aria-label="ชื่อในเกม"></div>
       <div id="chList">${lobbyHTML()}</div>
-      <details class="mppriv"${mp.pendingCode ? ' open' : ''}><summary>ห้องส่วนตัว (ใช้รหัส)</summary>
+      <details class="mppriv" hidden${mp.pendingCode ? ' open' : ''}><summary>ห้องส่วนตัว (ใช้รหัส)</summary>
       <div class="mprow"><button class="btn" data-act="host">สร้างห้องส่วนตัว</button></div>
       <div class="mprow"><input id="codeIn" maxlength="5" placeholder="รหัสห้อง 5 ตัว" value="${esc(mp.pendingCode)}" aria-label="รหัสห้อง" autocapitalize="characters" autocomplete="off"><button class="btn" data-act="join">เข้าห้อง</button></div></details>
       <p class="note" id="mpStatus">${esc(mp.status || (sv ? `เข้าห้องด้วยตัวละครที่เซฟไว้: ${CLASSES[sv.cls].th} Lv ${sv.level}` : `เข้าห้องด้วยอาชีพที่เลือกด้านบน`))}</p></div>
@@ -9013,6 +9013,22 @@ function enhRoll(slot, it) {
   if (risk === 'down') { it.plus = from - 1; SFX.deny(); toast('ตีบวกไม่สำเร็จ', `${itemName(it)} ลดลงจาก +${from} เหลือ +${it.plus}`); return; }
   SFX.deny(); toast('ตีบวกไม่สำเร็จ', `${itemName(it)} ยังเป็น +${from} เหมือนเดิม`);
 }
+/* never let a piece shatter by surprise: with the charm switched on, an empty charm pouch is refilled from lucky tickets,
+   and if that is not possible the roll is stopped; with the charm switched off, a shatter-risk roll needs a second tap */
+let enhWarn = null;
+function enhGuard(slot, it) {
+  const risk = enhRisk(it.plus); if (risk === 'safe' || it.plus < PROT_FROM) return true;
+  if (pl.protOn) {
+    if (pl.prot > 0) return true;
+    if (pl.tickets >= PROT_TIX) { pl.tickets -= PROT_TIX; pl.prot = 1; toast('แลกยันกันแตกให้อัตโนมัติ', `ยันหมด เลยใช้ตั๋วสุ่ม ${PROT_TIX} ใบแลกมา 1 ใบ · เหลือตั๋ว ${pl.tickets} ใบ`); return true; }
+    SFX.deny(); toast('ยันกันแตกหมดแล้ว · ยังไม่ตีให้', `ตีจาก +${it.plus} ถ้าพลาด${risk === 'break' ? 'ของจะแตก' : 'จะลดขั้น'} · หาตั๋วสุ่มมาแลกยันก่อน หรือปิด "ใช้ยัน" ถ้าจะเสี่ยงเอง`); return false;
+  }
+  if (risk !== 'break') return true;
+  const now = performance.now();
+  if (enhWarn && enhWarn.s === slot && now - enhWarn.t < 4000) { enhWarn = null; return true; }
+  enhWarn = { s: slot, t: now }; SFX.deny();
+  toast('⚠ ยันกันแตกปิดอยู่!', `ตีจาก +${it.plus} ถ้าพลาดของจะแตกหายไป · กดตีบวกอีกครั้งภายใน 4 วินาทีเพื่อยืนยัน`); return false;
+}
 const enhCost = it => Math.round((30 + it.lvl * 8) * Math.pow(1 + it.plus, 1.5));
 function recalc() { const hr = pl.hp / S.maxHp, mr = pl.mp / S.maxMp; calcStats(); pl.hp = Math.max(1, hr * S.maxHp); pl.mp = mr * S.maxMp; }
 function toggleAuto() {
@@ -9174,7 +9190,7 @@ function panelClick(e) {
   else if (a === 'revbuy') { const n = Math.min(+b.dataset.n || 1, Math.floor(pl.tickets / REV_TIX)); if (n > 0) { pl.tickets -= n * REV_TIX; pl.rev = (pl.rev || 0) + n; SFX.pickup(); toast(`แลกใบชุบชีวิต ${n} ใบแล้ว`, `มีใบชุบชีวิต ${pl.rev} ใบ · เหลือตั๋วสุ่ม ${pl.tickets} ใบ`); saveGame(); } }
   else if (a === 'protbuy') { if (pl.tickets >= PROT_TIX) { pl.tickets -= PROT_TIX; pl.prot = (pl.prot || 0) + 1; SFX.pickup(); toast('แลกยันกันแตกแล้ว', `มียันกันแตก ${pl.prot} ใบ · เหลือตั๋วสุ่ม ${pl.tickets} ใบ`); saveGame(); } }
   else if (a === 'proton') { pl.protOn = !pl.protOn; saveGame(); }
-  else if (a === 'enh') { const it = pl.eq[b.dataset.s]; if (it && it.plus < 10 && pl.gold >= enhCost(it)) { pl.gold -= enhCost(it); enhRoll(b.dataset.s, it); recalc(); saveGame(); } }
+  else if (a === 'enh') { const it = pl.eq[b.dataset.s]; if (it && it.plus < 10 && pl.gold >= enhCost(it) && enhGuard(b.dataset.s, it)) { pl.gold -= enhCost(it); enhRoll(b.dataset.s, it); recalc(); saveGame(); } }
   else if (a === 'gtab') { gtab = b.dataset.g; gres = []; }
   else if (a === 'draw') { const r = gachaDraw(gtab, +b.dataset.n); if (r) gres = r; }
   else if (a === 'cos') { wearCostume(b.dataset.c || null); SFX.pickup(); }
@@ -11700,8 +11716,8 @@ function worldUpdate(dt) {
       bossRespawnT -= dt;
       if (bossRespawnT <= 0) {
         spawnBoss();
-        toast(`${boss.name} ฟื้นคืนชีพ`, `Lv ${boss.lvl} รออยู่ที่${MAP.arena}ทางทิศเหนือ`);
-        mpBroadcast({ t: 'fx', k: 'toast', a: `${boss.name} ฟื้นคืนชีพ`, b: `Lv ${boss.lvl} รออยู่ที่${MAP.arena}ทางทิศเหนือ` });
+        if (boss) toast(`${boss.name} ฟื้นคืนชีพ`, `Lv ${boss.lvl} รออยู่ที่${MAP.arena}ทางทิศเหนือ`);
+        if (boss) mpBroadcast({ t: 'fx', k: 'toast', a: `${boss.name} ฟื้นคืนชีพ`, b: `Lv ${boss.lvl} รออยู่ที่${MAP.arena}ทางทิศเหนือ` });
       }
     }
     spawnT -= dt;
@@ -13979,7 +13995,7 @@ function onlineHTML() {
   const far = all.filter(([id, g]) => g && typeof g === 'object' && CLASSES[g.c] && !net.remotes.has(id));
   const row = (c, name, tag, a, b) => `<div class="prow" style="--c:${c}"><b>${esc(name)}</b><span class="tag">${tag}</span><small>${esc(a)}</small><small>${esc(b)}</small></div>`;
   const head = mp.mode === 'solo'
-    ? `<p class="note">ตอนนี้เล่นคนเดียวอยู่ กด "กลับเมนู" จากปุ่มพักเกม แล้วเลือกช่องที่มีเพื่อนออนไลน์อยู่ หรือช่องว่างเพื่อเป็นหัวห้องเอง</p>`
+    ? `<p class="note">ตอนนี้เล่นคนเดียวอยู่ กด "กลับเมนู" จากปุ่มพักเกม แล้วกดเข้าเซิร์ฟเวอร์หลัก ทุกคนเล่นอยู่ในเซิร์ฟเดียวกัน</p>`
     : `<div class="detail"><span class="note">${mp.mode === 'host' ? 'คุณเป็นหัวห้อง มอนสเตอร์และบอสของทุกคนทำงานบนเครื่องคุณ ถ้าคุณออก คนที่อยู่ในห้องนานที่สุดจะเป็นหัวห้องแทนอัตโนมัติ' : 'ถ้าหัวห้องหลุด คนที่อยู่ในห้องนานที่สุดจะเป็นหัวห้องแทน ทุกคนต่อกลับเข้ามาเอง ไม่ต้องทำอะไร'}</span>
         <b style="font-family:var(--f-display);font-size:30px;letter-spacing:.12em;color:var(--gold)">${esc(chLabel(mp.code))}</b>
         <span class="hostline">👑 หัวห้อง: <b>${esc(mp.mode === 'host' ? (net.myName || 'คุณ') + ' (คุณ)' : (mp.hostName || (mp.host && nameOfAny(mp.host.peer)) || '—'))}</b> · ออนไลน์ ${mpRoomCount()} / ${CH_MAX} คน</span>
@@ -13991,8 +14007,6 @@ function onlineHTML() {
     ${list.map(r => row(PAL[r.cls].ui, remoteName(r), r.g.pvp ? 'PvP' : '', `Lv ${Math.round(num(r.g.l, 1))} ${CLASSES[r.cls].th} · CP ${Math.round(num(r.g.cp))}`, `${typeof r.g.zn === 'string' ? r.g.zn.slice(0, 30) : ''} · ชนะ PvP ${Math.round(num(r.g.pk))} ครั้ง`).replace(/<\/div>$/, `<button class="mini duelb" data-act="duelreq" data-id="${esc(r.peer)}" ${DUEL.on || dg.on ? 'disabled' : ''}>⚔ ท้าดวล</button></div>`)).join('')}
     ${far.map(([id, g]) => { const m = MAPS[Math.round(num(g.mp))], ok = m && !m.hidden && mapOpen(m); return `<div class="prow" style="--c:${PAL[g.c].ui}"><b>${esc(typeof g.nm === 'string' && g.nm.trim() ? g.nm.trim().slice(0, 16) : CLASSES[g.c].th)}</b><span class="tag">${m ? (m.hidden ? 'หอคอย' : 'แมพอื่น') : ''}</span><small>${esc(`Lv ${Math.round(num(g.l, 1))} ${CLASSES[g.c].th} · อยู่ที่${m ? m.name : '?'}`)}</small><small>${ok ? `<button class="mini gold" data-act="travel" data-m="${m.id}">ไปหา</button>` : m && m.hidden ? 'กำลังลุยหอคอย' : m ? 'ต้อง Lv ' + m.min : ''}</small>${m && !m.hidden ? `<button class="mini duelb" data-act="duelreq" data-id="${esc(id)}" ${DUEL.on || dg.on ? 'disabled' : ''}>⚔ ท้าดวล</button>` : ''}</div>`; }).join('')}</section>
   ${mp.mode !== 'solo' ? `<p class="note">⚔ ท้าดวล 1:1: กดปุ่มท้าดวลข้างชื่อผู้เล่น (อยู่คนละแมพก็ได้ ยกเว้นคนที่ลุยหอคอยอยู่) ถ้าอีกฝ่ายรับ ทั้งคู่จะย้ายไปสนามประลองทันที · ในสนามใช้ยาฟื้นพลังได้ทุก ${DUEL_POT_CD} วินาที (ลดคูลดาวน์ไม่มีผล) · สถิติดวล ชนะ ${pl.duelW || 0} แพ้ ${pl.duelL || 0}</p>` : ''}
-  <section class="sec"><h3>ย้ายช่อง<span>ไม่ต้องกลับเมนู</span></h3><div id="chList2">${lobbyHTML(true)}</div>
-    <p class="note">แตะช่องที่อยากไป ตัวละครเล่นต่อได้ระหว่างย้าย ถ้าคุณเป็นหัวห้อง คนที่อยู่นานที่สุดจะเป็นหัวห้องแทน${dg.on ? ' · ตอนนี้อยู่ในดันเจี้ยน ต้องออกก่อนถึงจะย้ายได้' : ''}</p></section>
   ${partyHTML()}
   ${voiceHTML()}
   ${guildHTML()}
@@ -14009,7 +14023,7 @@ function onlineHTML() {
 const KINDS = Object.keys(DEF);
 const PEER_PREFIX = 'emerald-legends-v1-';
 const mp = { mode: 'solo', peer: null, conns: new Map(), host: null, code: '', pendingCode: '', status: '', players: new Map(), enemySeq: 0, mirrors: new Map(), joining: false, party: new Map(), lootRR: new Map(), away: false, hostMap: -1, synced: false, roomP: {}, order: [], migr: null, hostName: '' };
-const CH_N = 6, CH_MAX = 20;
+const CH_N = 1, CH_MAX = 20;   // one public server for everyone
 bossMe = () => selfId();
 bossGroupOf = id => { const L = mp.mode !== 'solo' && partyOf(id); return L ? 'p:' + L : id; };
 bossNameOf = id => id === selfId() ? (net.myName || CLASSES[pl.cls].th) : nameOfAny(id);
@@ -14017,8 +14031,8 @@ bossZoneHas = (e, R) => enemyTargets().some(t => !t.dead && Math.hypot(t.x - e.h
 bossRankNotify = (id, r, n, l) => mpSendTo(id, { t: 'brw', r, n, l });
 /* one id per browser: lets the head spot the same player coming back on a new connection */
 let DEV_ID = ''; try { DEV_ID = localStorage.getItem('emerald-dev-id') || ''; if (!DEV_ID) { DEV_ID = Math.random().toString(36).slice(2, 12); localStorage.setItem('emerald-dev-id', DEV_ID); } } catch (_) { DEV_ID = Math.random().toString(36).slice(2, 12); }
-const isCh = rid => /^ch[1-9]$/.test(rid || '');
-const chLabel = rid => isCh(rid) ? 'ช่อง ' + rid.slice(2) : 'ห้อง ' + rid;
+const isCh = rid => rid === 'ch1';
+const chLabel = rid => isCh(rid) ? 'เซิร์ฟเวอร์หลัก' : 'ห้อง ' + rid;
 /* a client mirrors the host's monsters only while on the host's map; anywhere else it runs its own world */
 const isMirror = () => mp.mode === 'client' && (!mp.away || !!mp.sub);
 /* dungeon instances: every run is private to whoever started it; only players who followed the head in (party) share it.
@@ -14326,7 +14340,7 @@ function mpHost(tries = 0, rid = null, migrate = false) {
       toast('คุณเป็นหัวห้องแล้ว', `หัวห้องคนก่อนหลุด · ${chLabel(code)} ยังอยู่ เพื่อน ๆ กำลังต่อกลับเข้ามา`);
     } else {
       if (state === 'menu') startGame(loadSave());   // already playing (new character / continue): keep the world
-      toast(rid ? `เข้า${chLabel(code)}แล้ว` : `สร้างห้อง ${code} แล้ว`, rid ? 'ยังไม่มีใครอยู่ คุณเป็นหัวห้องของช่องนี้ ชวนเพื่อนเลือกช่องเดียวกันได้เลย' : 'แตะปุ่ม "ห้อง" มุมขวาเพื่อคัดลอกลิงก์ชวนเพื่อน');
+      toast(rid ? `เข้า${chLabel(code)}แล้ว` : `สร้างห้อง ${code} แล้ว`, rid ? 'ยังไม่มีใครออนไลน์ คุณเป็นหัวห้องของเซิร์ฟตอนนี้ เพื่อนที่เข้าเกมจะมาเจอคุณที่นี่' : 'แตะปุ่ม "ห้อง" มุมขวาเพื่อคัดลอกลิงก์ชวนเพื่อน');
     }
     updateNetChip(); if (state === 'panel' && ptab === 'online') renderPanel();
   });
@@ -14362,7 +14376,7 @@ function mpJoin(raw) {
   mp.joining = true; if (!ch) mp.pendingCode = code; setStatus(`กำลังเข้า${chLabel(code)}…`);
   const peer = new Peer();
   peer.on('call', c => vcIncoming(c));
-  const fail = t => { mp.joining = false; setStatus(t); if (state !== 'menu') toast('เข้าห้องออนไลน์ไม่สำเร็จ', t + ' · เล่นคนเดียวต่อได้ หรือกลับเมนูแล้วเลือกช่องใหม่'); try { peer.destroy(); } catch (_) { /* ignore */ } };
+  const fail = t => { mp.joining = false; setStatus(t); if (state !== 'menu') toast('เข้าห้องออนไลน์ไม่สำเร็จ', t + ' · เล่นคนเดียวต่อได้ หรือกลับเมนูแล้วเข้าใหม่'); try { peer.destroy(); } catch (_) { /* ignore */ } };
   const timer = setTimeout(() => { if (mp.mode !== 'client' && mp.joining) fail('เข้าห้องไม่สำเร็จเพราะรอนานเกินไป ลองใหม่อีกครั้ง'); }, 15000);
   peer.on('open', () => {
     const conn = peer.connect(PEER_PREFIX + code, { reliable: true, serialization: 'json' });
@@ -14464,7 +14478,7 @@ function migrLater(sec, claimFailed = false) {
 function migrStep() {
   const M = mp.migr; if (!M || mp.mode !== 'solo' || state === 'menu') { if (mp.migr && state === 'menu') mp.migr = null; return; }
   const el = (performance.now() - M.t0) / 1000;
-  if (el > 75) { try { if (M.peer) M.peer.destroy(); } catch (_) { /* ignore */ } mp.migr = null; mp.code = ''; mp.party.clear(); toast('ต่อห้องไม่สำเร็จ', 'เล่นต่อคนเดียวได้ ความคืบหน้ายังอยู่ครบ · กลับเมนูแล้วเลือกช่องใหม่ได้'); updateNetChip(); return; }
+  if (el > 75) { try { if (M.peer) M.peer.destroy(); } catch (_) { /* ignore */ } mp.migr = null; mp.code = ''; mp.party.clear(); toast('ต่อห้องไม่สำเร็จ', 'เล่นต่อคนเดียวได้ ความคืบหน้ายังอยู่ครบ · กลับเมนูแล้วเข้าใหม่ได้'); updateNetChip(); return; }
   // my turn to claim the head: the longest-staying player at once, the next one after ~4 s, and so on
   if (!M.joinNext && el >= M.idx * 4) {
     if (M.peer) { try { M.peer.destroy(); } catch (_) { /* ignore */ } M.peer = null; }
@@ -14517,9 +14531,9 @@ function lobbyHTML(inGame = false) {
     const rid = 'ch' + (k + 1), c = LOBBY.ch[rid]; if (c) total += c.n;
     const here = inGame && mp.mode !== 'solo' && mp.code === rid;
     const full = c && c.n >= CH_MAX, txt = here ? 'คุณอยู่ที่นี่' : !c ? 'กำลังดู…' : c.n ? `${c.n}/${CH_MAX} คน` : 'ว่าง';
-    return `<button class="chbtn${c && c.n ? ' on' : ''}${full ? ' full' : ''}${(inGame ? here : mp.pendingCh === rid) ? ' pick' : ''}" data-act="${inGame ? 'chgo' : 'ch'}" data-ch="${rid}" ${full || here ? 'disabled' : ''}><b>ช่อง ${k + 1}</b><span>${txt}</span><small>${c && c.n ? `หัวห้อง: ${esc(c.h || 'ไม่ระบุชื่อ')}` : c ? 'เข้าแล้วเป็นหัวห้อง' : ''}</small></button>`;
+    return `<button class="chbtn${c && c.n ? ' on' : ''}${full ? ' full' : ''}${(inGame ? here : mp.pendingCh === rid) ? ' pick' : ''}" data-act="${inGame ? 'chgo' : 'ch'}" data-ch="${rid}" ${full || here ? 'disabled' : ''}><b>เซิร์ฟเวอร์หลัก</b><span>${txt}</span><small>${c && c.n ? `หัวห้อง: ${esc(c.h || 'ไม่ระบุชื่อ')}` : c ? 'เข้าแล้วเป็นหัวห้อง' : ''}</small></button>`;
   }).join('');
-  return `<div class="chgrid">${cells}</div><p class="note chsum">ออนไลน์ทุกช่องรวม ${total} คน · <button class="mini" data-act="chref">รีเฟรช</button></p>`;
+  return `<div class="chgrid">${cells}</div><p class="note chsum">ออนไลน์ตอนนี้ ${total} คน · <button class="mini" data-act="chref">รีเฟรช</button></p>`;
 }
 function lobbyPaint() { const el = $('chList'); if (el) el.innerHTML = lobbyHTML(); const e2 = $('chList2'); if (e2) e2.innerHTML = lobbyHTML(true); }
 /* switch channel without leaving the game: leave this room, keep playing, join the other one */
@@ -15111,17 +15125,21 @@ overlay.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && 
    private room and solo player alike. Kill a map's boss anywhere and it is down everywhere for 3 minutes,
    so nobody can kill it in one channel and hop to the next. Whoever runs a world reads the same clock.
    ===================================================================== */
-const BC = { key: '', unsub: null, t: {}, err: '', loaded: {}, tries: {}, retry: 0 };
+const BC = { key: '', unsub: null, t: {}, err: '', loaded: {}, tries: {}, retry: 0, off: 0, offOk: false, wAt: {} };
+/* the device clock can be minutes or hours off: learn the gap from our own server writes (server time - local time) */
+function bcSkew(key, t) { const w = BC.wAt[key]; if (!w || !t) return; const now = Date.now(); if (now - w > 20000) return; BC.wAt[key] = 0; const off = t - (w + now) / 2; BC.off = BC.offOk ? BC.off * 0.5 + off * 0.5 : off; BC.offOk = true; }
+const bcNow = () => Date.now() + (BC.offOk ? BC.off : 0);
+const bcRunsWorld = () => !isMirror();
 const BC_RESPAWN = 180;
 const bcKey = () => (!dg.on && MAPS[pl.map] && !MAPS[pl.map].town && !MAPS[pl.map].duel && !MAPS[pl.map].dungeon && !MAPS[pl.map].hidden) ? `all_${pl.map}` : '';
-const bcLeft = key => { const t = BC.t[key]; return t ? (t + BC_RESPAWN * 1000 - Date.now()) / 1000 : -1; };
+const bcLeft = key => { const t = BC.t[key]; if (!t) return -1; const l = (t + BC_RESPAWN * 1000 - bcNow()) / 1000; return l > BC_RESPAWN + 60 ? -1 : Math.min(l, BC_RESPAWN); };
 function bcApply() {
-  const key = bcKey(); if (!key || mp.mode === 'client' || state === 'menu') return;
+  const key = bcKey(); if (!key || !bcRunsWorld() || state === 'menu') return;
   const left = bcLeft(key); if (left <= 0) return;
   bossReady[pl.map] = pl.time + left;
   if (!bossAlive) { bossDefeated = true; bossRespawnT = left; return; }
   // killed somewhere else (another channel, room or player): it is gone here too
-  if (boss && boss.alive) {
+  if (boss && boss.alive && BC.t[key] > (boss.bornAt || 0) - 3000) {
     const fought = boss.dmgBy && boss.dmgBy.size, name = boss.name;
     burst(boss.x, 2, boss.z, hdr(1.6, 1.6, 2.4), 40, 5, 0.8);
     removeEnemy(boss); boss = null; bossAlive = false; beacon.visible = false; bossDefeated = true; bossRespawnT = left; curZone = null;
@@ -15137,7 +15155,7 @@ function bcWatch() {
   const F = fbLB.F;
   BC.unsub = F.onSnapshot(F.doc(fbLB.db, 'boss', key), snap => {
     const d = snap.exists() ? snap.data() : null, t = d && d.t && d.t.toMillis ? d.t.toMillis() : 0;
-    if (t) BC.t[key] = t; BC.loaded[key] = true; BC.err = '';
+    if (t) { bcSkew(key, t); BC.t[key] = t; } BC.loaded[key] = true; BC.err = '';
     bcApply();
   }, e => { BC.err = (e && e.code) || 'read-failed'; BC.loaded[key] = true; console.warn('boss clock read', e); });
 }
@@ -15145,18 +15163,18 @@ setInterval(() => { try { bcWatch(); bcApply(); } catch (e) { console.warn('boss
 { const k0 = killEnemy; killEnemy = function (e) {
   const was = e && e.boss && e.alive && !dg.on, key = was ? bcKey() : '';
   const r = k0.apply(this, arguments);
-  if (key && mp.mode !== 'client' && fbLB.ready && !e.mirror) { BC.t[key] = Date.now(); const F = fbLB.F; F.setDoc(F.doc(fbLB.db, 'boss', key), { t: F.serverTimestamp(), m: pl.map }).catch(err => console.warn('boss clock write', err)); }
+  if (key && bcRunsWorld() && fbLB.ready && !e.mirror) { BC.t[key] = bcNow(); BC.wAt[key] = Date.now(); const F = fbLB.F; F.setDoc(F.doc(fbLB.db, 'boss', key), { t: F.serverTimestamp(), m: pl.map }).catch(err => console.warn('boss clock write', err)); }
   return r;
 }; }
 { const s0 = spawnBoss; spawnBoss = function () {
   const key = bcKey();
-  if (key && mp.mode !== 'client') {
+  if (key && bcRunsWorld()) {
     if (bcLeft(key) > 0) { bcApply(); return; }
     // just opened the game / changed map: the server clock has not answered yet, so wait for it (up to ~10 s) instead of calling the boss blind
     if (!BC.loaded[key] && (BC.tries[key] = (BC.tries[key] || 0) + 1) <= 5) { try { bcWatch(); } catch (_) { } clearTimeout(BC.retry); BC.retry = setTimeout(() => { if (!bossAlive && state !== 'menu') spawnBoss(); }, 2000); return; }
   }
   if (key) BC.tries[key] = 0;
-  return s0.apply(this, arguments);
+  const r = s0.apply(this, arguments); if (boss) boss.bornAt = Date.now(); return r;
 }; }
 
 /* ---------- boss claim: the first world to hit a map boss holds it; other worlds can see it but not hurt it ----------
@@ -15166,16 +15184,16 @@ const BCL = { key: '', unsub: null, c: {}, lastW: 0, note: 0 };
 const BCL_LIFE = 25000;
 function bclWorld() {
   if (mp.mode === 'host' && mp.code) return isCh(mp.code) ? mp.code : 'r' + String(mp.code).slice(0, 8);
-  if (mp.mode === 'solo' && fbLB.uid) return 'p' + fbLB.uid.slice(0, 10);
+  if ((mp.mode === 'solo' || (mp.mode === 'client' && !isMirror())) && fbLB.uid) return 'p' + fbLB.uid.slice(0, 10);
   return '';
 }
-const bclName = w => !w ? '' : /^ch[1-9]$/.test(w) ? `ช่อง ${w.slice(2)}` : w[0] === 'r' ? 'ห้องส่วนตัว' : 'ผู้เล่นอีกคน';
+const bclName = w => !w ? '' : /^ch[1-9]$/.test(w) ? 'ผู้เล่นในเซิร์ฟหลัก' : w[0] === 'r' ? 'ห้องส่วนตัว' : 'ผู้เล่นอีกคน';
 function bclClaim() { const c = BCL.c[BCL.key]; return c && Date.now() - c.t < BCL_LIFE ? c : null; }
 // my world may not hurt the boss: someone else's live claim (clients ask through the head, so this runs on the head or a solo player)
-function bclLockedOut() { if (!BCL.key || mp.mode === 'client') return false; const c = bclClaim(), me = bclWorld(); return !!(c && c.w && me && c.w !== me); }
+function bclLockedOut() { if (!BCL.key || !bcRunsWorld()) return false; const c = bclClaim(), me = bclWorld(); return !!(c && c.w && me && c.w !== me); }
 function bclNotice(e) { const now = performance.now(); if (now - BCL.note < 1200) return; BCL.note = now; const c = bclClaim(); floatText(e.x, e.y + 4.6, e.z, `${bclName(c && c.w)} กำลังสู้อยู่ · ตีไม่เข้า`, 'info'); }
 function bclPing(force) {
-  if (!fbLB.ready || !BCL.key || mp.mode === 'client' || !boss || !boss.alive) return;
+  if (!fbLB.ready || !BCL.key || !bcRunsWorld() || !boss || !boss.alive) return;
   const me = bclWorld(), c = bclClaim(); if (!me || (c && c.w && c.w !== me)) return;
   const now = Date.now(); if (!force && now - BCL.lastW < 8000) return; BCL.lastW = now;
   BCL.c[BCL.key] = { w: me, t: now };
@@ -15204,7 +15222,9 @@ setInterval(() => {
     bclWatch();
     if (boss && boss.alive && performance.now() - (boss.lastHitT || 0) < 6000) bclPing(false);
     // the boss bar says who holds the boss
-    const bn = $('bossName'); if (bn && boss && boss.alive) { const c = bclClaim(), me = bclWorld(), base = `${boss.name} · Lv ${boss.lvl}`;
+    const bn = $('bossName');
+    if (bn && !boss && !dg.on && MAPS[pl.map] && !MAPS[pl.map].town && !MAPS[pl.map].duel && MAP.boss && DEF[MAP.boss]) { const l = Math.max(bcLeft(BC.key), mp.mode === 'client' ? (bossReady[pl.map] || 0) - pl.time : bossRespawnT); const want = l > 0.5 ? `${DEF[MAP.boss].name} · เกิดใหม่ในอีก ${Math.floor(l / 60)}:${String(Math.floor(l % 60)).padStart(2, '0')}` : `${DEF[MAP.boss].name} · กำลังเรียกบอส…`; if (bn.textContent !== want) bn.textContent = want; }
+    if (bn && boss && boss.alive) { const c = bclClaim(), me = bclWorld(), base = `${boss.name} · Lv ${boss.lvl}`;
       const want = c && c.w && c.w !== me && (mp.mode !== 'client' || c.w !== (isCh(mp.code) ? mp.code : '')) ? `${base} · 🔒 ${bclName(c.w)} กำลังสู้อยู่` : base;
       if (bn.textContent !== want) bn.textContent = want; }
   } catch (e) { console.warn('boss claim', e); }
