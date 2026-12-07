@@ -9789,22 +9789,23 @@ function runeChip(ru, sel, act = 'rnRune') {
   const K = RUNE_KIND[ru.k];
   return `<button class="rchip r${ru.r}${sel ? ' sel' : ''}" style="--rk:${K.c}" data-act="${act}" data-id="${ru.id}"><i></i><b>${K.s} ${runeVal(ru)}</b><small>T${ru.t} · สเต็ป ${ru.s} · ${RAR.name[ru.r]}</small></button>`;
 }
+const runeCanUse = () => !dg.on && !MAP.duel;
 function runeHTML() {
-  const here = nearNpc('rune');
+  const here = runeCanUse();
   const it = allGear().find(x => sameId(x.id, RN.item)) || null, ru = pl.runes.find(x => x.id === RN.rune) || null;
   const sk = it ? (it.runes || [null, null, null]) : [null, null, null];
   if (it && RN.slot > 2) RN.slot = 0;
   const target = sk[RN.slot];
   /* remove: the selected socket if it holds a rune, otherwise the first socket that does */
   const remI = target ? RN.slot : sk.findIndex(Boolean), remR = remI >= 0 ? sk[remI] : null, remC = remR ? Math.round(runeCost(remR) / 2) : 0;
-  const remWhy = !it ? '' : !remR ? 'อุปกรณ์ชิ้นนี้ยังไม่มีรูน' : !here ? 'ต้องคุยกับอาจารย์รูนิกในเมืองก่อนถึงจะถอดได้' : pl.runes.length >= RUNE_MAX ? `กระเป๋ารูนเต็ม (${RUNE_MAX}) ย่อยรูนบางอันก่อน` : pl.gold < remC ? `ทองไม่พอ ต้องใช้ ${remC} ทอง` : '';
+  const remWhy = !it ? '' : !remR ? 'อุปกรณ์ชิ้นนี้ยังไม่มีรูน' : !here ? 'ออกจากดันเจี้ยนหรือสนามประลองก่อนถึงจะถอดได้' : pl.runes.length >= RUNE_MAX ? `กระเป๋ารูนเต็ม (${RUNE_MAX}) ย่อยรูนบางอันก่อน` : pl.gold < remC ? `ทองไม่พอ ต้องใช้ ${remC} ทอง` : '';
   const gear = [...SLOTS.map(s => pl.eq[s]).filter(Boolean), ...(RN.bag ? [...pl.bag].sort((a, b) => b.r - a.r || b.lvl - a.lvl) : [])];
   const cost = ru ? runeCost(ru) : 0, canIns = here && it && ru && pl.gold >= cost;
   const rb = runeBonus(), tot = Object.entries(rb).filter(([, v]) => v > 0).map(([k, v]) => `<span style="color:${RUNE_KIND[k].c}">${RUNE_KIND[k].s} +${(v * 100).toFixed(1)}%</span>`).join(' · ');
   const msg = RN.msg ? `<p class="note ${RN.msg.bad ? 'bad' : 'ok'}">${esc(RN.msg.t)}</p>` : '';
   return `${npcSayHTML()}
-  <section class="sec"><h3>แท่นสลักรูน<span>${here ? 'อยู่กับช่างรูน' : 'ต้องคุยกับช่างรูนในเมือง'}</span></h3>
-    ${here ? '' : '<p class="note">ดูรูนและช่องรูนได้ทุกที่ แต่การใส่ ถอด สร้าง และย่อยรูน ต้องทำที่อาจารย์รูนิกในเมืองมรกต (แผนที่ › เมืองมรกต)</p>'}
+  <section class="sec"><h3>แท่นสลักรูน<span>${here ? 'ใช้ได้ทุกที่' : 'ออกจากดันเจี้ยนก่อน'}</span></h3>
+    ${here ? '<p class="note">ใส่ ถอด สร้าง และย่อยรูนได้ทุกที่ · ขั้นตอน: เลือกอุปกรณ์ด้านล่าง → แตะรูนในกระเป๋ารูน → เลือกช่อง → กดใส่รูน</p>' : '<p class="note bad">อยู่ในดันเจี้ยนหรือสนามประลอง ดูรูนได้ แต่ใส่ ถอด สร้าง และย่อยรูนได้เมื่อออกมาแล้ว</p>'}
     <div class="rbench">
       <${it ? 'button data-act="rnClrItem" title="แตะเพื่อนำออก"' : 'div'} class="rbox${it ? ' full' : ''}"><small>อุปกรณ์${it ? ' · แตะเพื่อนำออก' : ''}</small>${it ? `<b style="color:${RAR.css[it.r]}">${itemName(it)}</b><span>${SLOT_NAME[it.slot]} · Lv ${it.lvl}</span>` : '<span>แตะเลือกอุปกรณ์ด้านล่าง</span>'}</${it ? 'button' : 'div'}>
       <div class="rplus">+</div>
@@ -9829,7 +9830,7 @@ function runeHTML() {
       <button class="btn primary" data-act="rnCraft" ${here && pl.runeDust >= runeDustCost(RN.tier) && pl.runes.length < RUNE_MAX && (RN.tier < 80 || pl.level >= 80) ? '' : 'disabled'}>สร้าง${RUNE_KIND[RN.kind].n}</button></div></section>`;
 }
 function runeAct(a, b) {
-  const here = nearNpc('rune'); RN.msg = null;
+  const here = runeCanUse(); RN.msg = null;
   if (a === 'rnItem') {
     if (RN.item != null && sameId(RN.item, b.dataset.id)) { RN.item = null; RN.slot = 0; RN.msg = { t: 'นำอุปกรณ์ออกจากแท่นแล้ว เลือกชิ้นใหม่ได้เลย' }; }
     else { RN.item = b.dataset.id; const it = allGear().find(x => sameId(x.id, RN.item)); if (it) { const sk = it.runes || []; const e = [0, 1, 2].find(i => !sk[i]); RN.slot = it.runes && it.runes.some(Boolean) ? sk.findIndex(Boolean) : (e ?? 0); } }
@@ -9841,7 +9842,7 @@ function runeAct(a, b) {
   else if (a === 'rnBag') RN.bag = !RN.bag;
   else if (a === 'rnKind') { if (RUNE_KIND[b.dataset.k]) RN.kind = b.dataset.k; }
   else if (a === 'rnTier') RN.tier = +b.dataset.t === 80 ? 80 : 50;
-  else if (!here) { RN.msg = { bad: true, t: 'ต้องอยู่ใกล้อาจารย์รูนิกในเมืองมรกต' }; }
+  else if (!here) { RN.msg = { bad: true, t: 'ออกจากดันเจี้ยนหรือสนามประลองก่อน แล้วทำได้ทุกที่' }; }
   else if (a === 'rnIns') {
     const it = allGear().find(x => sameId(x.id, RN.item)), ri = pl.runes.findIndex(x => x.id === RN.rune);
     if (!it || ri < 0) return;
