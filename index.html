@@ -7112,13 +7112,13 @@ function mobLeash(e, dt, chasing, dist) {
 }
 
 /* ---------- map bosses: 3× tougher, stay within 10 m of their lair, and rank everyone who hits them ---------- */
-const BOSS_MUL = 3, BOSS_LEASH = 10, BOSS_ZONE = 20;   // lair radius doubled; the 'anyone fighting?' zone grows with it
+const BOSS_MUL = 3, BOSS_LEASH = 10, BOSS_ZONE = 28;   // lair radius doubled; the 'anyone fighting?' zone grows with it
 let bossMe = () => 'me';
 let bossGroupOf = id => id;                                    // online: a whole party counts as one entry
 let bossNameOf = id => (net.myName || CLASSES[pl.cls].th);
 let bossZoneHas = (e, R) => !pl.dead && state === 'play' && Math.hypot(pl.x - e.homeX, pl.z - e.homeZ) < R;
 let bossRankNotify = (id, rank, n, lvl) => {};
-function bossLedger(e, id, d) { if (d > 0) e.dmgBy.set(id, (e.dmgBy.get(id) || 0) + d); }
+function bossLedger(e, id, d) { if (d > 0) { e.dmgBy.set(id, (e.dmgBy.get(id) || 0) + d); e.lastHitT = performance.now(); } }
 function bossRankRows(e) {
   const G = new Map();
   for (const [id, d] of e.dmgBy) {
@@ -7134,7 +7134,8 @@ function bossLeash(e, dt) {
   const hx = e.homeX - e.x, hz = e.homeZ - e.z, hd = Math.hypot(hx, hz);
   if (!e.leashing) {
     if (hd > BOSS_LEASH) { e.x = e.homeX - hx / hd * BOSS_LEASH; e.z = e.homeZ - hz / hd * BOSS_LEASH; }
-    const near = bossZoneHas(e, BOSS_ZONE);
+    // still being hit (a hunter or mage shooting from range counts) = still a fight: no walking home, no full heal
+    const near = bossZoneHas(e, BOSS_ZONE) || performance.now() - (e.lastHitT || 0) < 5000;
     e.outT = near ? 0 : (e.outT || 0) + dt;
     if (e.hp < e.maxHp && e.outT > 2) { e.leashing = true; e.chg = null; floatText(e.x, e.y + 4.6, e.z, 'บอสกลับฐาน', 'info'); }
     else return false;
@@ -9205,8 +9206,8 @@ function arriveMap() {
   if (MAP.town) { $('bossName').textContent = 'เมืองมรกต · เขตปลอดภัย'; return; }
   if (MAP.duel) { $('bossName').textContent = 'สนามประลอง · ดวล 1:1'; return; }
   const wait = (bossReady[MAP.id] || 0) - pl.time;
-  if (MAP.id === 0 && !bossDefeated) { if (QUESTS[Q.stage]?.kind === 'boss') spawnBoss(); }
-  else if (wait > 0) bossRespawnT = wait;
+  if (MAP.id === 0 && !bossDefeated) { if (QUESTS[Q.stage]?.kind === 'boss' && wait <= 0) spawnBoss(); }
+  else if (wait > 0) { bossRespawnT = wait; bossDefeated = true; }
   else spawnBoss();
   if (!isMirror()) for (let i = 0; i < 4; i++) spawnRandom();
 }
@@ -13615,7 +13616,7 @@ function netTick(dt) {
     if (!c.open) continue;
     const cg = mp.players.get(cid) || {}, cm = Math.round(num(cg.mp, pl.map)), p = {}, withMe = sameInst(cg, cid);
     for (const [id, pg] of all) p[id] = Math.round(num(pg.mp, pl.map)) === cm ? pg : lite(pg);
-    try { c.send({ t: 's', m: pl.map, p, e: withMe ? es : [], py, df, dm, ho, hn, br: withMe ? br : null }); } catch (_) { /* dropped */ }
+    try { c.send({ t: 's', m: pl.map, bt: bossAlive ? 0 : Math.max(0.01, Math.round(((bossReady[MAP.id] || 0) - pl.time) * 10) / 10), p, e: withMe ? es : [], py, df, dm, ho, hn, br: withMe ? br : null }); } catch (_) { /* dropped */ }
   }
 }
 function remoteName(r) { return (r.g && typeof r.g.nm === 'string' && r.g.nm.trim().slice(0, 16)) || (r.by && net.names[r.by]) || `${CLASSES[r.cls] ? CLASSES[r.cls].th : 'ผู้เล่น'}นิรนาม`; }
@@ -14174,6 +14175,7 @@ function hostOnData(conn, m) {
   } else if (m.t === 'hit') {
     const e = enemies.find(x => x.id === num(m.id) && x.alive);
     if (!e || e.leashing) return;
+    if (e.boss && bclLockedOut()) { bclNotice(e); return; }
     const d = clamp(Math.round(num(m.d)), 0, 1e6);
     e.hp -= d; e.pop = 1; e.hitBy.add(id);
     if (e.dmgBy) bossLedger(e, id, d + Math.min(0, e.hp));
@@ -14216,6 +14218,8 @@ function clientOnData(m) {
     bossRankNet = Array.isArray(m.br) && !mp.away ? { at: performance.now(), rows: m.br.filter(r => Array.isArray(r) && typeof r[0] === 'string').slice(0, 20).map(r => [r[0], cleanChat(String(r[1] || '')).slice(0, 24), clamp(num(r[2]), 0, 1e15)]) } : null;
     if (typeof m.dm === 'string' && !dg.on) dgNetMode(m.dm);
     mp.hostMap = mi;
+    // the head's boss timer: if the head leaves, whoever takes over keeps the same countdown instead of calling the boss at once
+    if (mi === pl.map && Number.isFinite(+m.bt) && !dg.on) { const bt = +m.bt; bossReady[mi] = bt > 0.05 ? pl.time + Math.min(bt, 600) : 0; }
     if (state !== 'menu' && MAPS[mi]) {
       /* nobody is pulled along any more: a host warp only leaves this player on their own map;
          they catch up with the "ติดตาม" button on the party bar */
@@ -15101,6 +15105,110 @@ overlay.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && 
   .acccode small{width:100%;color:var(--muted)}.acccode b{font:800 24px/1.1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:#ffe9a8;user-select:all}
   .accpick{display:grid;gap:8px;margin:10px 0}.accpick .btn{display:flex;flex-direction:column;align-items:flex-start;text-align:left}.accpick small{font-weight:400;opacity:.85;margin-top:3px}
   .accerr{color:#ff9a9a}.accok{color:#8ae8b0}`; document.head.appendChild(st); }
+
+/* =====================================================================
+   boss clock on the server: ONE death time per map for the whole server (boss/all_<map>), every channel,
+   private room and solo player alike. Kill a map's boss anywhere and it is down everywhere for 3 minutes,
+   so nobody can kill it in one channel and hop to the next. Whoever runs a world reads the same clock.
+   ===================================================================== */
+const BC = { key: '', unsub: null, t: {}, err: '', loaded: {}, tries: {}, retry: 0 };
+const BC_RESPAWN = 180;
+const bcKey = () => (!dg.on && MAPS[pl.map] && !MAPS[pl.map].town && !MAPS[pl.map].duel && !MAPS[pl.map].dungeon && !MAPS[pl.map].hidden) ? `all_${pl.map}` : '';
+const bcLeft = key => { const t = BC.t[key]; return t ? (t + BC_RESPAWN * 1000 - Date.now()) / 1000 : -1; };
+function bcApply() {
+  const key = bcKey(); if (!key || mp.mode === 'client' || state === 'menu') return;
+  const left = bcLeft(key); if (left <= 0) return;
+  bossReady[pl.map] = pl.time + left;
+  if (!bossAlive) { bossDefeated = true; bossRespawnT = left; return; }
+  // killed somewhere else (another channel, room or player): it is gone here too
+  if (boss && boss.alive) {
+    const fought = boss.dmgBy && boss.dmgBy.size, name = boss.name;
+    burst(boss.x, 2, boss.z, hdr(1.6, 1.6, 2.4), 40, 5, 0.8);
+    removeEnemy(boss); boss = null; bossAlive = false; beacon.visible = false; bossDefeated = true; bossRespawnT = left; curZone = null;
+    if (fought || Math.hypot(pl.x - RUINS.x, pl.z - RUINS.z) < 40) { const msg = [`${name} ถูกปราบที่อื่นแล้ว`, `บอสตัวเดียวกันทั้งเซิร์ฟ · เกิดใหม่ในอีก ${Math.ceil(left / 60)} นาที`]; toast(...msg); if (mp.mode === 'host') mpBroadcast({ t: 'fx', k: 'toast', a: msg[0], b: msg[1] }); }
+  }
+}
+function bcWatch() {
+  if (typeof fbLB === 'undefined' || !fbLB.ready) return;
+  const key = bcKey();
+  if (key === BC.key) return;
+  if (BC.unsub) { try { BC.unsub(); } catch (_) { } BC.unsub = null; }
+  BC.key = key; if (!key) return;
+  const F = fbLB.F;
+  BC.unsub = F.onSnapshot(F.doc(fbLB.db, 'boss', key), snap => {
+    const d = snap.exists() ? snap.data() : null, t = d && d.t && d.t.toMillis ? d.t.toMillis() : 0;
+    if (t) BC.t[key] = t; BC.loaded[key] = true; BC.err = '';
+    bcApply();
+  }, e => { BC.err = (e && e.code) || 'read-failed'; BC.loaded[key] = true; console.warn('boss clock read', e); });
+}
+setInterval(() => { try { bcWatch(); bcApply(); } catch (e) { console.warn('boss clock', e); } }, 2000);
+{ const k0 = killEnemy; killEnemy = function (e) {
+  const was = e && e.boss && e.alive && !dg.on, key = was ? bcKey() : '';
+  const r = k0.apply(this, arguments);
+  if (key && mp.mode !== 'client' && fbLB.ready && !e.mirror) { BC.t[key] = Date.now(); const F = fbLB.F; F.setDoc(F.doc(fbLB.db, 'boss', key), { t: F.serverTimestamp(), m: pl.map }).catch(err => console.warn('boss clock write', err)); }
+  return r;
+}; }
+{ const s0 = spawnBoss; spawnBoss = function () {
+  const key = bcKey();
+  if (key && mp.mode !== 'client') {
+    if (bcLeft(key) > 0) { bcApply(); return; }
+    // just opened the game / changed map: the server clock has not answered yet, so wait for it (up to ~10 s) instead of calling the boss blind
+    if (!BC.loaded[key] && (BC.tries[key] = (BC.tries[key] || 0) + 1) <= 5) { try { bcWatch(); } catch (_) { } clearTimeout(BC.retry); BC.retry = setTimeout(() => { if (!bossAlive && state !== 'menu') spawnBoss(); }, 2000); return; }
+  }
+  if (key) BC.tries[key] = 0;
+  return s0.apply(this, arguments);
+}; }
+
+/* ---------- boss claim: the first world to hit a map boss holds it; other worlds can see it but not hurt it ----------
+   bossclaim/all_<map> = { w: world id, t: last heartbeat }. A claim lives 25 s past its last heartbeat; the holder
+   renews it every 8 s while someone is still hitting. Walk away, lose, or let it leash and the claim lapses. */
+const BCL = { key: '', unsub: null, c: {}, lastW: 0, note: 0 };
+const BCL_LIFE = 25000;
+function bclWorld() {
+  if (mp.mode === 'host' && mp.code) return isCh(mp.code) ? mp.code : 'r' + String(mp.code).slice(0, 8);
+  if (mp.mode === 'solo' && fbLB.uid) return 'p' + fbLB.uid.slice(0, 10);
+  return '';
+}
+const bclName = w => !w ? '' : /^ch[1-9]$/.test(w) ? `ช่อง ${w.slice(2)}` : w[0] === 'r' ? 'ห้องส่วนตัว' : 'ผู้เล่นอีกคน';
+function bclClaim() { const c = BCL.c[BCL.key]; return c && Date.now() - c.t < BCL_LIFE ? c : null; }
+// my world may not hurt the boss: someone else's live claim (clients ask through the head, so this runs on the head or a solo player)
+function bclLockedOut() { if (!BCL.key || mp.mode === 'client') return false; const c = bclClaim(), me = bclWorld(); return !!(c && c.w && me && c.w !== me); }
+function bclNotice(e) { const now = performance.now(); if (now - BCL.note < 1200) return; BCL.note = now; const c = bclClaim(); floatText(e.x, e.y + 4.6, e.z, `${bclName(c && c.w)} กำลังสู้อยู่ · ตีไม่เข้า`, 'info'); }
+function bclPing(force) {
+  if (!fbLB.ready || !BCL.key || mp.mode === 'client' || !boss || !boss.alive) return;
+  const me = bclWorld(), c = bclClaim(); if (!me || (c && c.w && c.w !== me)) return;
+  const now = Date.now(); if (!force && now - BCL.lastW < 8000) return; BCL.lastW = now;
+  BCL.c[BCL.key] = { w: me, t: now };
+  const F = fbLB.F; F.setDoc(F.doc(fbLB.db, 'bossclaim', BCL.key), { w: me, t: F.serverTimestamp(), m: pl.map }).catch(err => console.warn('boss claim write', err));
+}
+function bclWatch() {
+  if (!fbLB.ready) return;
+  const key = bcKey(); if (key === BCL.key) return;
+  if (BCL.unsub) { try { BCL.unsub(); } catch (_) { } BCL.unsub = null; }
+  BCL.key = key; if (!key) return;
+  const F = fbLB.F;
+  BCL.unsub = F.onSnapshot(F.doc(fbLB.db, 'bossclaim', key), snap => {
+    const d = snap.exists() ? snap.data() : null, t = d && d.t && d.t.toMillis ? d.t.toMillis() : 0;
+    if (d && t && typeof d.w === 'string') BCL.c[key] = { w: d.w, t };
+  }, e => console.warn('boss claim read', e));
+}
+{ const d0 = damageEnemy; damageEnemy = function (e) {
+  if (e && e.boss && !e.mirror && bclLockedOut()) { bclNotice(e); return; }
+  const r = d0.apply(this, arguments);
+  if (e && e.boss && !e.mirror) bclPing(false);
+  return r;
+}; }
+{ const l0 = bossLedger; bossLedger = function (e) { const r = l0.apply(this, arguments); if (e && e.boss && !e.mirror) bclPing(false); return r; }; }
+setInterval(() => {
+  try {
+    bclWatch();
+    if (boss && boss.alive && performance.now() - (boss.lastHitT || 0) < 6000) bclPing(false);
+    // the boss bar says who holds the boss
+    const bn = $('bossName'); if (bn && boss && boss.alive) { const c = bclClaim(), me = bclWorld(), base = `${boss.name} · Lv ${boss.lvl}`;
+      const want = c && c.w && c.w !== me && (mp.mode !== 'client' || c.w !== (isCh(mp.code) ? mp.code : '')) ? `${base} · 🔒 ${bclName(c.w)} กำลังสู้อยู่` : base;
+      if (bn.textContent !== want) bn.textContent = want; }
+  } catch (e) { console.warn('boss claim', e); }
+}, 1000);
 /* boot */
 calcStats();
 loadMap(0);
