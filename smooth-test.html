@@ -13602,7 +13602,7 @@ function netTick(dt) {
   if (mp.mode === 'solo') return;
   net.sendT -= dt;
   if (net.sendT > 0) return;
-  net.sendT = mpRoomCount() > 10 ? 0.15 : mpRoomCount() > 4 ? 0.1 : 0.066;
+  net.sendT = DUEL.on ? 0.05 : mpRoomCount() > 10 ? 0.15 : mpRoomCount() > 4 ? 0.1 : 0.066;
   const g = myNetState();
   if (mp.mode === 'client') { mpSend({ t: 'st', g }); subTick(); return; }
   /* each player gets full detail only for people on their own map, and monsters only on the host's map */
@@ -13908,7 +13908,7 @@ const selfPlate = makePlate(); selfPlate.nm.remove(); selfPlate.sub.remove(); se
 function updateRemotes(dt, t) {
   for (const r of net.remotes.values()) {
     if (!r.ch) continue;
-    const age = Math.min(0.22, performance.now() / 1000 - (r.lt || 0)), px = r.tx + (r.vx || 0) * age, pz = r.tz + (r.vz || 0) * age;
+    const age = Math.min(DUEL.on ? 0.12 : 0.22, performance.now() / 1000 - (r.lt || 0)), px = r.tx + (r.vx || 0) * age, pz = r.tz + (r.vz || 0) * age;
     const far = Math.hypot(px - r.x, pz - r.z) > 8, k = 1 - Math.exp(-dt * 16);
     r.x = far ? px : lerp(r.x, px, k); r.z = far ? pz : lerp(r.z, pz, k);
     r.st.facing = lerpAngle(r.st.facing, r.tf, 1 - Math.exp(-dt * 12));
