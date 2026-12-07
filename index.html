@@ -16028,6 +16028,71 @@ setInterval(() => { try { if (state === 'play' || state === 'panel') ttlCheck();
 .alog li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:4px 8px;background:rgba(255,255,255,.035)}
 .alog li.w b{color:#7dffb8}.alog li.l b{color:#ff8a9a}.alog small{color:var(--muted);font-size:10.5px}.alog em{font-style:normal;font-variant-numeric:tabular-nums}.alog li.note{display:block}`;
   document.head.appendChild(st); }
+
+/* =====================================================================
+   patch93 — server-wide arena ranking on Firebase (collection "arena"), online build only.
+   Every character writes one row (doc id = <anonymous uid>_<character id>), the top 100 of the
+   current season are read live. If the rules don't allow it yet, the old ladder stays.
+   ===================================================================== */
+const ARG = { rows: null, err: '', sub: false, lastSig: '', lastW: 0, busy: false };
+const argOn = () => typeof fbLB !== 'undefined';
+function argStart() {
+  if (!argOn() || ARG.sub) return;
+  if (!fbLB.ready) { setTimeout(argStart, 3000); return; }
+  ARG.sub = true;
+  const F = fbLB.F;
+  F.onSnapshot(F.query(F.collection(fbLB.db, 'arena'), F.orderBy('ap', 'desc'), F.limit(100)), snap => {
+    ARG.rows = snap.docs.map(x => { const g = x.data() || {}; return { docId: x.id, nm: typeof g.nm === 'string' ? g.nm.slice(0, 16) : '', c: CLASSES[g.c] ? g.c : 'knight', l: Math.round(num(g.l, 1)),
+      ap: clamp(Math.round(num(g.ap)), 0, 5000), wn: Math.round(num(g.wn)), ls: Math.round(num(g.ls)), tt: typeof g.tt === 'string' && TITLES[g.tt] ? g.tt : '', ss: Math.round(num(g.ss)) }; });
+    ARG.err = '';
+    if (state === 'panel' && ptab === 'arena') renderPanel(true);
+  }, e => { ARG.err = (e && e.code) || 'read-failed'; console.warn('arena board read', e); });
+  setInterval(() => argPush(false), 30000);
+  setTimeout(() => argPush(true), 5000);
+}
+function argDoc() {
+  const nm = (net.myName || '').trim().slice(0, 16) || `${CLASSES[pl.cls] ? CLASSES[pl.cls].th : 'ผู้เล่น'}นิรนาม`;
+  return { nm, c: FB_CLASSES.includes(pl.cls) ? pl.cls : 'knight', l: clamp(Math.round(pl.level || 1), 1, 200), ap: clamp(Math.round(ARN.ap), 0, 5000),
+    wn: clamp(Math.round(ARN.w), 0, 1e6), ls: clamp(Math.round(ARN.l), 0, 1e6), tt: TTL.on && TITLES[TTL.on] ? TTL.on : '', ss: ARN.season || arnSeason() };
+}
+function argPush(force) {
+  if (!argOn() || !fbLB.ready || ARG.busy || state === 'menu' || !pl.cls || !fbSidOk(pl.sid)) return;
+  if (!ARN.w && !ARN.l) return;                    // only heroes who have fought in the arena are listed
+  const d = argDoc(), sig = pl.sid + JSON.stringify(d), now = Date.now();
+  if (sig === ARG.lastSig || (!force && now - ARG.lastW < 30000) || (force && now - ARG.lastW < 3000)) return;
+  const F = fbLB.F; ARG.busy = true; ARG.lastW = now;
+  F.setDoc(F.doc(fbLB.db, 'arena', fbDocId(pl.sid)), { ...d, t: F.serverTimestamp() })
+    .then(() => { ARG.lastSig = sig; if (!ARG.rows) ARG.err = ''; })
+    .catch(e => { ARG.err = (e && e.code) || 'write-failed'; console.warn('arena board write', e); })
+    .finally(() => { ARG.busy = false; });
+}
+/* the ladder: this season's rows from the server with you in your real place; the old ladder if the server isn't reachable */
+{ const local = arnLadder; arnLadder = function () {
+  if (!argOn() || !ARG.rows || ARG.err) return local();
+  const s = ARN.season || arnSeason(), mine = fbSidOk(pl.sid) ? fbDocId(pl.sid) : '';
+  const rows = ARG.rows.filter(r => r.ss === s && r.docId !== mine).map(r => ({ nm: r.nm, ap: r.ap, cls: r.c, tt: r.tt, who: 'srv', rec: `${r.wn}–${r.ls}`, l: r.l }));
+  rows.push({ nm: (net.myName || 'คุณ') + ' (คุณ)', ap: ARN.ap, cls: pl.cls, who: 'me', tt: TTL.on, rec: `${ARN.w}–${ARN.l}`, l: pl.level });
+  return rows.sort((a, b) => b.ap - a.ap);
+}; }
+{ const html = arenaHTML; arenaHTML = function () {
+  let h = html();
+  const srv = argOn() && ARG.rows && !ARG.err;
+  const note = srv ? `อันดับรวมทั้งเซิร์ฟเวอร์ ${arnSeasonName(ARN.season || arnSeason())} · 100 อันดับแรก อัปเดตสด${!ARN.w && !ARN.l ? ' · ชนะหรือแพ้อารีน่าสักครั้งเพื่อขึ้นตาราง' : ''}`
+    : !argOn() ? 'เวอร์ชันนี้ไม่ได้ต่อเซิร์ฟเวอร์ ตารางนี้เป็นคู่แข่งประจำฤดูกาลกับผู้เล่นในห้อง'
+    : /permission/.test(ARG.err) ? 'ยังต่ออันดับรวมทั้งเซิร์ฟไม่ได้: กฎ Firestore ยังไม่อนุญาตตาราง arena · ตอนนี้แสดงคู่แข่งประจำฤดูกาลกับผู้เล่นในห้องแทน'
+    : ARG.err ? 'เชื่อมต่ออันดับรวมไม่ได้ชั่วคราว · แสดงคู่แข่งประจำฤดูกาลแทน' : 'กำลังโหลดอันดับรวมทั้งเซิร์ฟ…';
+  h = h.replace('รวมคู่แข่งประจำฤดูกาล (ขยับแต้มทุกวัน) กับผู้เล่นออนไลน์ที่อยู่ในห้องเดียวกัน', note);
+  if (srv) h = h.replace('<h3>🏆 อันดับฤดูกาล<span>', '<h3>🏆 อันดับรวมทั้งเซิร์ฟ<span>');
+  return h;
+}; }
+/* results and title changes reach the board quickly; a deleted hero leaves it */
+{ const f = arnApply; arnApply = function () { const r = f.apply(this, arguments); setTimeout(() => argPush(true), 600); return r; }; }
+{ const f = ttlAct; ttlAct = function (a, b) { const r = f(a, b); setTimeout(() => argPush(true), 600); return r; }; }
+if (argOn()) {
+  const del = lbDeleteChar;
+  lbDeleteChar = sid => { del(sid); if (fbLB.ready && fbSidOk(sid)) fbLB.F.deleteDoc(fbLB.F.doc(fbLB.db, 'arena', fbDocId(sid))).catch(e => console.warn('arena board delete', e)); };
+  argStart();
+}
 </script>
 </body>
 </html>
