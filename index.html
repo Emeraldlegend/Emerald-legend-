@@ -6774,7 +6774,7 @@ const QUESTS = [
 const Q = { stage: 0, prog: 0 };
 const SAVE_KEY = 'emerald-legends-v1';
 const saveData = () => ({
-  v: 2, cls: pl.cls, level: pl.level, exp: pl.exp, gold: pl.gold, potions: pl.potions, mpots: pl.mpots, stage: Q.stage, prog: Q.prog, bossDefeated,
+  v: 2, arena: arnSave(), ttl: ttlSave(), cls: pl.cls, level: pl.level, exp: pl.exp, gold: pl.gold, potions: pl.potions, mpots: pl.mpots, stage: Q.stage, prog: Q.prog, bossDefeated,
   attr: pl.attr, stp: pl.stp, sp: pl.sp, skl: pl.skl, path: pl.path, bag: pl.bag, eq: pl.eq, autoSell: pl.autoSell, bounty: pl.bounty, kills: pl.kills, itemId, pvpKills: pl.pvpKills || 0,
   tickets: pl.tickets, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, cosCol: pl.cosCol, runes: pl.runes, runeDust: pl.runeDust, lbPose: pl.lbPose || '', cards: pl.cards, stones: pl.stones || 0, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgRec: { f: pl.dgRec.f, d: Math.round(pl.dgRec.d) }, dgClaim: pl.dgClaim, duelW: pl.duelW || 0, duelL: pl.duelL || 0, dgBE: pl.dgBE || 0, dgBH: pl.dgBH || 0, dgBV: pl.dgBV || 0, dgClV: pl.dgClV || [], dgClE: pl.dgClE || [], dgClH: pl.dgClH || [], cosTix: pl.cosTix, wpnTix: pl.wpnTix, daily: DQ, prot: pl.prot || 0, protOn: !!pl.protOn, sid: pl.sid, mats: pl.mats, guild: pl.guild,
 });
@@ -8895,7 +8895,7 @@ function startGame(save) {
   clearWorld(); setClass(k);
   pl.level = Math.min(MAXLV, save?.level || 1); pl.exp = save?.exp || 0; pl.gold = save?.gold || 0; pl.potions = save?.potions ?? 3; pl.mpots = Math.max(0, Math.round(+(save?.mpots ?? 3) || 0));
   Q.stage = save?.stage || 0; Q.prog = save?.prog || 0; bossDefeated = !!save?.bossDefeated;
-  dqLoad(save?.daily);
+  dqLoad(save?.daily); arnLoad(save?.arena); ttlLoad(save?.ttl);
   pl.attr = Object.assign({ str: 0, vit: 0, agi: 0, int: 0, dex: 0, luk: 0 }, save?.attr || {});
   for (const k in pl.attr) if (!ATTR_TH[k]) delete pl.attr[k]; else pl.attr[k] = Math.max(0, Math.round(num(pl.attr[k])));
   pl.stp = save?.stp ?? (pl.level - 1) * 3; pl.sp = save?.sp ?? (pl.level - 1);
@@ -9069,10 +9069,16 @@ function shopHTML() {
 }
 const greetFor = tab => TOWN.greet && MAP.town && (TOWN.greet.tab === tab || (TOWN.greet.tab === 'dungeon' && tab === 'map')) ? npcSayHTML() : '';
 function renderPanel(soft = false) {
+  try { return renderPanelRaw(soft); } catch (e) {
+    console.warn('panel', ptab, e);
+    const body = pcard && pcard.querySelector('.pbody'); if (body) body.innerHTML = `<p class="note bad">เปิดแท็บนี้ไม่สำเร็จ (${esc(String(e && e.message || e)).slice(0, 120)}) · แคปหน้าจอนี้ส่งให้ผู้พัฒนาได้เลย</p>`;
+  }
+}
+function renderPanelRaw(soft = false) {
   const shopOK = nearShrine();
-  const tabs = [['char', 'ตัวละคร'], ['bag', 'กระเป๋า'], ['map', 'แผนที่'], ['card', 'การ์ด'], ['rune', 'รูน'], ['cls', 'คลาส'], ['gacha', 'สุ่ม'], ['shop', 'ร้านค้า'], ['daily', 'เควสประจำ'], ['online', 'ออนไลน์']];
+  const tabs = [['char', 'ตัวละคร'], ['bag', 'กระเป๋า'], ['map', 'แผนที่'], ['card', 'การ์ด'], ['rune', 'รูน'], ['cls', 'คลาส'], ['gacha', 'สุ่ม'], ['shop', 'ร้านค้า'], ['daily', 'เควสประจำ'], ['arena', 'อารีน่า'], ['title', 'ฉายา'], ['online', 'ออนไลน์']];
   const html = `<div class="ptabs" role="tablist">${tabs.map(([k, l]) => `<button class="ptab${ptab === k ? ' on' : ''}" role="tab" aria-selected="${ptab === k}" data-act="tab" data-tab="${k}" ${k === 'shop' && !shopOK ? 'disabled title="ใช้ได้ที่ศาลเจ้ากลางป่า"' : ''}>${l}${k === 'char' && (pl.stp || pl.sp) ? ' •' : ''}</button>`).join('')}<button class="pclose" data-act="close" aria-label="ปิด">×</button></div>
-  <div class="pbody">${ptab === 'daily' ? dailyHTML() : ptab === 'char' ? charHTML() + towerStatHTML() : ptab === 'bag' ? bagHTML() : ptab === 'online' ? onlineHTML() : ptab === 'rune' ? runeHTML() : ptab === 'card' ? cardHTML() : ptab === 'cls' ? clsHTML() : ptab === 'rank' ? rankHTML() : greetFor(ptab) + (ptab === 'gacha' ? gachaHTML() : ptab === 'map' ? (TOWN.greet && TOWN.greet.id === 'gate' && MAP.town ? runeDgHTML() + stoneDgHTML() + dungeonHTML() + mapHTML() : mapHTML()) : shopHTML())}</div>`;
+  <div class="pbody">${ptab === 'arena' ? arenaHTML() : ptab === 'title' ? titleHTML() : ptab === 'daily' ? dailyHTML() : ptab === 'char' ? charHTML() + towerStatHTML() : ptab === 'bag' ? bagHTML() : ptab === 'online' ? onlineHTML() : ptab === 'rune' ? runeHTML() : ptab === 'card' ? cardHTML() : ptab === 'cls' ? clsHTML() : ptab === 'rank' ? rankHTML() : greetFor(ptab) + (ptab === 'gacha' ? gachaHTML() : ptab === 'map' ? (TOWN.greet && TOWN.greet.id === 'gate' && MAP.town ? runeDgHTML() + stoneDgHTML() + dungeonHTML() + mapHTML() : mapHTML()) : shopHTML())}</div>`;
   // live refresh: leave the DOM alone when nothing changed, so a tap that is in progress still lands on its button
   if (soft && html === pcard._html) return;
   const body = soft && pcard.querySelector('.pbody'), st = body ? body.scrollTop : 0;
@@ -9101,6 +9107,8 @@ function panelClick(e) {
   if (a === 'botquit') { closePanel(); botQuit(); return; }
   if (a === 'dgdiff') { DGSEL = DG_DIFF[b.dataset.d] ? b.dataset.d : 'easy'; try { localStorage.setItem('emerald-dg-diff', DGSEL); } catch (_) { /* ignore */ } renderPanel(); return; }
   if (a === 'rdgo') { enterRune(+b.dataset.t); return; }
+  if (a.startsWith('arn')) { arnAct(a, b); return; }
+  if (a.startsWith('ttl')) { ttlAct(a, b); renderPanel(); return; }
   if (a === 'dq') { dqAct(b.dataset.a, +b.dataset.i); return; }
   if (a === 'pty') { partyAct(b.dataset.a || '', b.dataset.id || ''); return; }
   if (a === 'guild') { guildAct(b.dataset.a || '', b.dataset.id || '', b.dataset.n || ''); return; }
@@ -9801,7 +9809,8 @@ function runeHTML() {
   const remWhy = !it ? '' : !remR ? 'อุปกรณ์ชิ้นนี้ยังไม่มีรูน' : !here ? 'ออกจากดันเจี้ยนหรือสนามประลองก่อนถึงจะถอดได้' : pl.runes.length >= RUNE_MAX ? `กระเป๋ารูนเต็ม (${RUNE_MAX}) ย่อยรูนบางอันก่อน` : pl.gold < remC ? `ทองไม่พอ ต้องใช้ ${remC} ทอง` : '';
   const gear = [...SLOTS.map(s => pl.eq[s]).filter(Boolean), ...(RN.bag ? [...pl.bag].sort((a, b) => b.r - a.r || b.lvl - a.lvl) : [])];
   const cost = ru ? runeCost(ru) : 0, canIns = here && it && ru && pl.gold >= cost;
-  const rb = runeBonus(), tot = Object.entries(rb).filter(([, v]) => v > 0).map(([k, v]) => `<span style="color:${RUNE_KIND[k].c}">${RUNE_KIND[k].s} +${(v * 100).toFixed(1)}%</span>`).join(' · ');
+  const rb = {}; for (const sl of SLOTS) { const e = pl.eq[sl]; if (e && e.runes) for (const x of e.runes) if (x && RUNE_KIND[x.k]) rb[x.k] = (rb[x.k] || 0) + x.v; }
+  const tot = Object.entries(rb).filter(([k, v]) => v > 0 && RUNE_KIND[k]).map(([k, v]) => `<span style="color:${RUNE_KIND[k].c}">${RUNE_KIND[k].s} +${(v * 100).toFixed(1)}%</span>`).join(' · ');
   const msg = RN.msg ? `<p class="note ${RN.msg.bad ? 'bad' : 'ok'}">${esc(RN.msg.t)}</p>` : '';
   return `${npcSayHTML()}
   <section class="sec"><h3>แท่นสลักรูน<span>${here ? 'ใช้ได้ทุกที่' : 'ออกจากดันเจี้ยนก่อน'}</span></h3>
@@ -15443,6 +15452,582 @@ chatDockDraw();
 /* ---- settings button: a gear ---- */
 { const b = $('bPause'); b.setAttribute('aria-label', 'ตั้งค่า'); b.title = 'ตั้งค่า (Esc)';
   b.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'; }
+
+/* =====================================================================
+   patch91 — ARENA (ranked points, tiers, season ladder) and TITLES (earned by feats, shown over your head)
+   ===================================================================== */
+
+/* ---------------- titles ---------------- */
+const TTL_RAR = {
+  c: { n: 'สามัญ', c: '#cfd6dc' }, r: { n: 'หายาก', c: '#5cb8ff' }, e: { n: 'มหากาพย์', c: '#c77dff' },
+  l: { n: 'ตำนาน', c: '#ffcf5a' }, m: { n: 'เทพนิยาย', c: '#ff8ad8' },
+};
+/* each title: icon, name, rarity, how to earn it, and the number it reads (cur) against its goal */
+const TITLES = {
+  hunt1: { i: '🗡️', n: 'นักล่ามือใหม่', r: 'c', d: 'ล้มมอนสเตอร์ 100 ตัว', g: 100, v: () => TTL.c.k },
+  hunt2: { i: '🌲', n: 'นักล่าแห่งป่ามรกต', r: 'r', d: 'ล้มมอนสเตอร์ 1,000 ตัว', g: 1000, v: () => TTL.c.k },
+  hunt3: { i: '☠️', n: 'ผู้กวาดล้าง', r: 'e', d: 'ล้มมอนสเตอร์ 10,000 ตัว', g: 10000, v: () => TTL.c.k },
+  elite: { i: '⭐', n: 'มือปราบหัวหน้า', r: 'r', d: 'ล้มมอนสเตอร์ระดับหัวหน้า (Elite) 50 ตัว', g: 50, v: () => TTL.c.el },
+  boss1: { i: '🐉', n: 'ผู้ปราบบอส', r: 'r', d: 'ปราบบอสประจำแมพ 10 ครั้ง', g: 10, v: () => TTL.c.b },
+  boss2: { i: '🔥', n: 'ฝันร้ายของบอส', r: 'e', d: 'ปราบบอสประจำแมพ 100 ครั้ง', g: 100, v: () => TTL.c.b },
+  lv30: { i: '🧭', n: 'นักผจญภัย', r: 'c', d: 'เลเวลถึง 30', g: 30, v: () => pl.level },
+  lv60: { i: '🛡️', n: 'วีรชนแห่งดินแดน', r: 'r', d: 'เลเวลถึง 60', g: 60, v: () => pl.level },
+  lv100: { i: '🌟', n: 'ตำนานแห่งป่าสนธยา', r: 'l', d: 'เลเวลถึง 100', g: 100, v: () => pl.level },
+  tower: { i: '🏯', n: 'นักพิชิตหอคอย', r: 'r', d: 'ผ่านชั้นหอคอยดันเจี้ยน 30 ชั้น', g: 30, v: () => TTL.c.tw },
+  rune: { i: '🔮', n: 'ผู้พิชิตบัลลังก์รูน', r: 'e', d: 'จบดันเจี้ยนรูนครบ 3 ด่าน 5 ครั้ง', g: 5, v: () => TTL.c.rn },
+  enh: { i: '⚒️', n: 'หัตถ์เทพแห่งการตีบวก', r: 'e', d: 'ตีบวกอุปกรณ์ถึง +10', g: 10, v: () => Math.max(0, ...SLOTS.map(s => (pl.eq[s] && pl.eq[s].plus) || 0)) },
+  runes: { i: '📜', n: 'ปราชญ์รูน', r: 'r', d: 'สลักรูนลงอุปกรณ์ 10 ครั้ง', g: 10, v: () => TTL.c.ri },
+  daily: { i: '📅', n: 'ผู้ไม่เคยขาดงาน', r: 'r', d: 'รับรางวัลเควสประจำ 30 เควส', g: 30, v: () => TTL.c.dq },
+  rich: { i: '💰', n: 'เศรษฐีมรกต', r: 'e', d: 'มีทองในตัว 1,000,000', g: 1000000, v: () => pl.gold },
+  rider: { i: '🐎', n: 'จ้าวแห่งอาชา', r: 'r', d: 'มีสัตว์ขี่ 3 ตัว', g: 3, v: () => (pl.mounts || []).length },
+  style: { i: '👘', n: 'แฟชั่นนิสต้า', r: 'r', d: 'มีคอสตูม 5 ชุด', g: 5, v: () => (pl.cosOwned || []).length },
+  pvp: { i: '⚔️', n: 'นักล่าผู้เล่น', r: 'e', d: 'ชนะผู้เล่นใน PvP 20 ครั้ง', g: 20, v: () => pl.pvpKills || 0 },
+  fall: { i: '🕯️', n: 'ผู้ไม่ยอมแพ้', r: 'c', d: 'ล้มแล้วลุกขึ้นใหม่ 50 ครั้ง', g: 50, v: () => TTL.c.dth },
+  arn1: { i: '🎌', n: 'ผู้ท้าชิงสังเวียน', r: 'c', d: 'ชนะอารีน่าครั้งแรก', g: 1, v: () => ARN.w },
+  arn2: { i: '🏟️', n: 'เจ้าสังเวียน', r: 'e', d: 'ชนะอารีน่า 50 ครั้ง', g: 50, v: () => ARN.w },
+  streak: { i: '⚡', n: 'ไร้พ่าย', r: 'l', d: 'ชนะอารีน่าติดกัน 10 ครั้ง', g: 10, v: () => ARN.bst },
+  dia: { i: '💎', n: 'เพชรแห่งสังเวียน', r: 'e', d: 'ขึ้นยศเพชรในอารีน่า (1,550 แต้ม)', g: 1550, v: () => ARN.peak },
+  king: { i: '👑', n: 'ราชันย์อารีน่า', r: 'm', d: 'ขึ้นยศราชันย์ในอารีน่า (1,900 แต้ม)', g: 1900, v: () => ARN.peak },
+  coll: { i: '🏆', n: 'นักสะสมฉายา', r: 'l', d: 'ปลดล็อกฉายาอื่น 15 ฉายา', g: 15, v: () => Object.keys(TTL.got).filter(k => k !== 'coll').length },
+};
+var TTL = { c: { k: 0, el: 0, b: 0, tw: 0, rn: 0, ri: 0, dq: 0, dth: 0 }, got: {}, on: null, seen: {} };
+function ttlSave() { return { c: TTL.c, got: TTL.got, on: TTL.on }; }
+function ttlLoad(d) {
+  TTL.c = { k: 0, el: 0, b: 0, tw: 0, rn: 0, ri: 0, dq: 0, dth: 0 }; TTL.got = {}; TTL.on = null;
+  if (d && typeof d === 'object') {
+    if (d.c && typeof d.c === 'object') for (const k in TTL.c) TTL.c[k] = clamp(Math.round(num(d.c[k])), 0, 1e9);
+    if (d.got && typeof d.got === 'object') for (const k in d.got) if (TITLES[k]) TTL.got[k] = 1;
+  }
+  ttlCheck(true);
+  if (d && TITLES[d.on] && TTL.got[d.on]) TTL.on = d.on;
+}
+const ttlCur = id => { try { return Math.max(0, num(TITLES[id].v())); } catch (_) { return 0; } };
+/* a badge: ribbon with icon and name in the rarity's colours; size 'h' is the one over a head */
+/* ---- ornate title frames: every title gets its own plate, ornaments on both ends, a crest on top, a gem below,
+        a pattern engraved in the plate and its own drifting particles ---- */
+const TF_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${[
+  ['tfGold', '#fff4c0', '#e8b850', '#7a4e10'], ['tfLeaf', '#d8ffc0', '#3fd46e', '#0b6a32'], ['tfEm', '#b8ffd8', '#22c06a', '#0a5a2c'],
+  ['tfCry', '#f2e8ff', '#a978f0', '#3e1a8a'], ['tfSil', '#ffffff', '#b8bccc', '#5a5e70'], ['tfRed', '#ffb09a', '#e0402a', '#7a0c0c'],
+  ['tfBlue', '#d8f0ff', '#4aa0ff', '#1a3a9a'], ['tfWing', '#fffbe0', '#ffd25a', '#b8740e'], ['tfMyth', '#ffffff', '#ffc0ec', '#7a6aff'],
+  ['tfWood', '#e8b070', '#a0602a', '#4a2408'], ['tfFire', '#fff6b0', '#ffa020', '#c0180a'], ['tfIce', '#ffffff', '#a8f0ff', '#2a80d8'],
+  ['tfBone', '#fffcee', '#dccfae', '#8a7650'], ['tfPink', '#fff0f8', '#ff9ad0', '#b8306e'], ['tfTeal', '#e0fff8', '#56e0c8', '#0a6a5a'],
+  ['tfStone', '#e2ded2', '#9a9486', '#4a463c'], ['tfParch', '#fff6dc', '#ecd090', '#a8803a'], ['tfBolt', '#ffffff', '#fff27a', '#3aa8ff'],
+  ['tfSteel', '#ffffff', '#c8d0dc', '#56606e'], ['tfNight', '#c8d8ff', '#5a6aff', '#1a1a6a'],
+].map(([id, a, b, c]) => `<linearGradient id="${id}" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join('')}
+  <radialGradient id="tfGlow"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+</defs></svg>`;
+{ const d = document.createElement('div'); d.innerHTML = TF_DEFS; document.body.appendChild(d.firstChild); }
+const sv = (vb, body) => `<svg viewBox="${vb}">${body}</svg>`;
+const ln = 'stroke-linejoin="round" stroke-linecap="round"';
+const sword = (rot, gem) => `<g transform="rotate(${rot})"><path d="M-1.7-17L0-21 1.7-17 1.7 5-1.7 5z" fill="url(#tfSteel)" stroke="#2a3040" stroke-width=".6"/><path d="M0-19V4" stroke="#fff" stroke-width=".5" opacity=".7"/><path d="M-6.5 5h13l-1 2.4h-11z" fill="url(#tfGold)" stroke="#5a3a08" stroke-width=".5"/><rect x="-1.3" y="7.4" width="2.6" height="5.6" fill="#4a2410"/><circle cy="14.6" r="2" fill="${gem}" stroke="#5a3a08" stroke-width=".5"/></g>`;
+const flower = (x, y, s, c) => `<g transform="translate(${x} ${y}) scale(${s})">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-4.6" rx="2.8" ry="4.4" transform="rotate(${a})" fill="url(#${c})" stroke="#8a1a4a" stroke-width=".35"/>`).join('')}<circle r="2" fill="url(#tfGold)"/></g>`;
+const leafAt = (x, y, a, s = 1) => `<path transform="translate(${x} ${y}) rotate(${a}) scale(${s})" d="M0 0C3-2 3-6 0-8-3-6-3-2 0 0z" fill="url(#tfLeaf)" stroke="#0b5a2a" stroke-width=".4"/>`;
+const coin = (x, y) => `<ellipse cx="${x}" cy="${y + 1.4}" rx="7" ry="2.6" fill="#7a4e10"/><ellipse cx="${x}" cy="${y}" rx="7" ry="2.6" fill="url(#tfGold)" stroke="#6a4208" stroke-width=".5"/>`;
+const star4 = (x, y, r, f = '#fff') => `<path d="M${x} ${y - r}L${x + r * .28} ${y - r * .28} ${x + r} ${y} ${x + r * .28} ${y + r * .28} ${x} ${y + r} ${x - r * .28} ${y + r * .28} ${x - r} ${y} ${x - r * .28} ${y - r * .28}z" fill="${f}"/>`;
+const wingSvg = g => sv('0 0 64 44', `<g fill="url(#${g})" stroke="#6a4208" stroke-width=".8" ${ln}><path d="M62 31C44 31 26 35 6 41 20 33 30 29 40 27z"/><path d="M62 27C42 25 22 25 2 31 16 21 30 19 42 20z"/><path d="M62 23C44 17 26 13 4 17 18 7 34 7 46 13z"/><path d="M62 20C48 9 34 3 12 3 26-1 44 3 60 13z"/></g><path d="M60 15C46 9 30 7 18 7M60 22C44 17 28 16 12 19M60 26C44 25 26 27 12 31" fill="none" stroke="#fff6d0" stroke-width=".7" opacity=".85"/>`);
+const crownSvg = g => sv('-17 -15 34 24', `<path d="M-13 7L-15-7-7 0 0-12 7 0 15-7 13 7z" fill="url(#${g})" stroke="#6a4208" stroke-width="1" ${ln}/><rect x="-13" y="5" width="26" height="4" rx="1" fill="url(#${g})" stroke="#6a4208" stroke-width=".8"/><circle cy="1" r="2.4" fill="#ff4a6a" stroke="#fff" stroke-width=".5"/><circle cx="-8" cy="3" r="1.4" fill="#4ad0ff"/><circle cx="8" cy="3" r="1.4" fill="#4ad0ff"/><circle cy="-12" r="1.6" fill="#fff8d0"/>`);
+const TF = {
+  /* ---------- common ---------- */
+  wood: { pal: ['#e0a868', '#5a3010', '#8a5a2e', '#3e2008'], gem: '#7ad06a', fx: 'leaf', anim: 'sway', pat: 'repeating-linear-gradient(90deg,rgba(40,16,0,.16) 0 .08em,transparent .08em .55em),repeating-linear-gradient(0deg,rgba(255,220,160,.06) 0 .1em,transparent .1em .3em)',
+    side: sv('-20 -20 40 40', `<circle r="11.5" fill="url(#tfWood)" stroke="#3a1e08" stroke-width="1.2"/><circle r="7.5" fill="none" stroke="#5a3010" stroke-width=".8"/><circle r="3.6" fill="none" stroke="#5a3010" stroke-width=".8"/><path d="M-11 4C-4 8 4 8 11 4" fill="none" stroke="#c8a060" stroke-width="1.6"/><path d="M-11 1C-4 5 4 5 11 1" fill="none" stroke="#8a6a30" stroke-width="1"/>${leafAt(4, -10, 30, 1.2)}${leafAt(8, -9, 75)}`),
+    top: sv('-20 -12 40 20', `<path d="M-14 5H14" stroke="url(#tfWood)" stroke-width="3" stroke-linecap="round"/>${leafAt(-2, 3, -60, 1.3)}${leafAt(2, 3, 60, 1.3)}${leafAt(0, 3, 0, 1.4)}`) },
+  iron: { pal: ['#f2f4f6', '#5a606a', '#5e6874', '#262c34'], gem: '#9ab0c8', fx: 'spark', anim: 'pulse', pat: 'radial-gradient(circle,rgba(255,255,255,.18) .07em,transparent .1em) 0 0/.7em .7em',
+    side: sv('-16 -16 32 32', `<path d="M-6-11H6L11 0 6 11H-6L-11 0z" fill="url(#tfSteel)" stroke="#2a2e36" stroke-width="1"/><circle r="3.4" fill="#7a808c" stroke="#fff" stroke-width=".6"/><circle cx="-1" cy="-1" r="1" fill="#fff" opacity=".8"/><circle cx="-5" cy="-6" r="1" fill="#3a3e48"/><circle cx="-5" cy="6" r="1" fill="#3a3e48"/>`),
+    bottom: sv('-10 -2 20 16', `<g fill="none" stroke="url(#tfSteel)" stroke-width="1.6"><ellipse cx="0" cy="3" rx="2.4" ry="3.4"/><ellipse cx="0" cy="9" rx="3.4" ry="2.2"/></g>`) },
+  soul: { pal: ['#bff4e8', '#1e5a52', '#1e5a56', '#06201e'], gem: '#5af0d8', fx: 'mote', anim: 'flick', pat: 'radial-gradient(ellipse at 50% 120%,rgba(90,240,216,.35),transparent 60%)',
+    side: sv('-20 -22 40 44', `<rect x="-5" y="-4" width="10" height="16" rx="2" fill="url(#tfBone)" stroke="#6a5a3a" stroke-width=".7"/><path d="M-5-1C-3 2-1-1 0 2 2-1 4 2 5-1" fill="none" stroke="#fffaf0" stroke-width="1"/><path class="tf-flame" d="M0-5C-4-9-2-14 0-19 2-14 4-9 0-5z" fill="#7affe8"/><path d="M0-6C-2-9-1-12 0-15 1-12 2-9 0-6z" fill="#fff"/><path d="M-9 12h18" stroke="url(#tfGold)" stroke-width="2.4" stroke-linecap="round"/>`),
+    top: sv('-12 -14 24 22', `<circle cy="-2" r="7" fill="url(#tfGlow)" opacity=".7"/><path d="M0-9C5-9 7-3 4 1 6 5 2 7 0 4-2 7-6 5-4 1-7-3-5-9 0-9z" fill="#aaffee" opacity=".9"/><circle cx="-2" cy="-3" r="1" fill="#06302a"/><circle cx="2" cy="-3" r="1" fill="#06302a"/>`) },
+  /* ---------- rare ---------- */
+  leaf: { pal: ['#f6dc8c', '#7a5212', '#45a565', '#17502c'], gem: '#3fe080', fx: 'leaf', anim: 'sway', pat: 'radial-gradient(ellipse at 20% 50%,rgba(170,255,150,.18),transparent 45%),radial-gradient(ellipse at 80% 50%,rgba(170,255,150,.18),transparent 45%)',
+    side: sv('-22 -22 44 44', `<path d="M8-5c7-7 13-3 16-8M8 5c7 7 13 3 16 8" fill="none" stroke="url(#tfGold)" stroke-width="1.6"/><path d="M0-17L17 0 0 17-17 0z" fill="url(#tfGold)" stroke="#4a2e06" stroke-width="1"/><path d="M0-13L13 0 0 13-13 0z" fill="#123a22"/>${[0, 90, 180, 270].map(a => `<g transform="rotate(${a})"><path d="M0-1.5C4.5-4 4.5-9.5 0-11.5-4.5-9.5-4.5-4 0-1.5z" fill="url(#tfLeaf)"/><path d="M0-2V-10.5" stroke="#0b5a2a" stroke-width=".7"/></g>`).join('')}`),
+    top: sv('-26 -16 52 26', `<path d="M-6 2C-14-6-22-2-25 4-18 2-12 4-6 6zM6 2C14-6 22-2 25 4 18 2 12 4 6 6z" fill="url(#tfLeaf)" stroke="#0b5a2a" stroke-width=".6"/><path d="M0-13L8-2 0 9-8-2z" fill="url(#tfGold)" stroke="#4a2e06" stroke-width=".8"/><path d="M0-10L5.5-2 0 6-5.5-2z" fill="url(#tfEm)"/><path d="M0-10L2.5-4-2-1z" fill="#eafff2" opacity=".75"/>`) },
+  arrow: { pal: ['#f4c674', '#6a3810', '#cc3a2c', '#5e0c0c'], gem: '#ffb040', fx: 'spark', anim: 'nudge', big: 1, pat: 'repeating-linear-gradient(115deg,rgba(0,0,0,.12) 0 .12em,transparent .12em .7em)',
+    side: sv('-22 -22 44 44', `<g stroke-linecap="round">${[1, -1].map(sy => `<g transform="scale(1,${sy})"><path d="M-17 15L15-15" stroke="#6a3a14" stroke-width="2.4"/><path d="M15-15l-2 7 2-2 3-1z" fill="url(#tfSil)" stroke="#333" stroke-width=".6"/><path d="M-17 15l-2-6 5 3zM-17 15l6 2-3-5z" fill="url(#tfRed)"/></g>`).join('')}</g>`),
+    side2: sv('-22 -22 44 44', `<path d="M-16 16L15-15" stroke="#6a3a14" stroke-width="2.4" stroke-linecap="round"/><path d="M15-15l-2 7 2-2 3-1z" fill="url(#tfSil)" stroke="#333" stroke-width=".6"/><path d="M4 18C-2 8 2-6 14-14 12-4 14 6 4 18z" fill="url(#tfRed)" stroke="#5a0a0a" stroke-width=".6"/><path d="M5 16C5 6 8-4 13-12" fill="none" stroke="#ffd8c8" stroke-width=".7"/><path d="M6 6l4-1M5 10l4-2M7 1l4-1" stroke="#5a0a0a" stroke-width=".5"/>`),
+    top: sv('-12 -10 24 16', `<path d="M-10 4L0-7 10 4 0 1z" fill="url(#tfGold)" stroke="#5a3a08" stroke-width=".7"/><path d="M-5 3L0-2 5 3z" fill="#c0302a"/>`) },
+  blade: { pal: ['#f0f4fa', '#4a5262', '#7a2a36', '#2a0a12'], gem: '#ff3a5a', fx: 'spark', anim: 'glint', big: 1, pat: 'linear-gradient(90deg,transparent 48%,rgba(255,255,255,.08) 50%,transparent 52%)',
+    side: sv('-22 -22 44 44', `${sword(-42, '#ff3a5a')}${sword(42, '#ff3a5a')}`),
+    top: sv('-14 -14 28 22', `<path d="M-9-8H9V0C9 5 4 8 0 9-4 8-9 5-9 0z" fill="url(#tfSteel)" stroke="#2a3040" stroke-width=".8"/><path d="M-6-5H6V0C6 3 3 5 0 6-3 5-6 3-6 0z" fill="#7a1a26"/><path d="M0-4L3 0 0 4-3 0z" fill="#ff5a7a" stroke="#fff" stroke-width=".4"/>`) },
+  shield: { pal: ['#f2f6fa', '#46566c', '#3a7ad4', '#142c66'], gem: '#6ac0ff', fx: 'glint', anim: 'pulse', pat: 'repeating-linear-gradient(45deg,rgba(255,255,255,.07) 0 .1em,transparent .1em .45em),repeating-linear-gradient(-45deg,rgba(255,255,255,.07) 0 .1em,transparent .1em .45em)',
+    side: sv('-20 -20 40 40', `<path d="M0-15L11 0 0 15-11 0z" fill="url(#tfSil)" stroke="#2a3446" stroke-width="1"/><path d="M0-10L7 0 0 10-7 0z" fill="url(#tfBlue)"/><path d="M0-10L3-3-3 0z" fill="#fff" opacity=".6"/><path d="M9-4L16 0 9 4" fill="none" stroke="url(#tfSil)" stroke-width="2"/>`),
+    top: sv('-16 -12 32 20', `<path d="M-14 6Q0-14 14 6z" fill="url(#tfSil)" stroke="#2a3446" stroke-width=".8"/><circle r="3.4" fill="url(#tfBlue)" stroke="#fff" stroke-width=".5"/>`) },
+  tower: { pal: ['#e8e2d2', '#5a5446', '#6a6458', '#2a2620'], gem: '#e04a3a', fx: 'mote', anim: 'wave', pat: 'linear-gradient(rgba(0,0,0,.22) .06em,transparent .06em) 0 0/1.1em .55em,linear-gradient(90deg,rgba(0,0,0,.22) .06em,transparent .06em) 0 0/1.1em 1.1em',
+    side: sv('-18 -22 36 44', `<path d="M-8-12H8V14H-8z" fill="url(#tfStone)" stroke="#2a261e" stroke-width=".9"/>${[-8, -3, 2].map(x => `<rect x="${x}" y="-16" width="4" height="4" fill="url(#tfStone)" stroke="#2a261e" stroke-width=".7"/>`).join('')}<path d="M-2-3a2 2 0 0 1 4 0V3h-4z" fill="#ffd060"/><path d="M-8 4H8M-8 9H8M0 4V9M-5 9V14M4 9V14" stroke="#4a463c" stroke-width=".5"/><path d="M0-16V-22" stroke="#5a3a14" stroke-width="1"/><path class="tf-flag" d="M0-22L-8-20 0-18z" fill="#d83a2a"/>`),
+    top: sv('-18 -14 36 22', `<path d="M0 6V-12" stroke="#5a3a14" stroke-width="1.2"/><path class="tf-flag" d="M0-12C-6-14-10-9-16-11-12-7-8-6 0-6z" fill="url(#tfRed)" stroke="#5a0a0a" stroke-width=".5"/><circle cy="-12" r="1.6" fill="url(#tfGold)"/>`) },
+  scroll: { pal: ['#f2d48a', '#6a4410', '#7a4e2a', '#2e1608'], gem: '#7ae0ff', fx: 'rune', anim: 'glint', pat: 'repeating-linear-gradient(0deg,rgba(255,230,170,.08) 0 .07em,transparent .07em .38em)',
+    side: sv('-20 -20 40 40', `<rect x="-6" y="-13" width="12" height="26" rx="5" fill="url(#tfParch)" stroke="#6a4a18" stroke-width=".9"/><ellipse cx="0" cy="-13" rx="6" ry="2.4" fill="#e8cc8a" stroke="#6a4a18" stroke-width=".7"/><path d="M-6-6H6M-6 6H6" stroke="#a07a3a" stroke-width=".7"/><path d="M-2-3L2 0-2 3M2-3V3" fill="none" stroke="#3ab0e0" stroke-width="1"/><rect x="-8" y="-15" width="16" height="3" rx="1.4" fill="url(#tfWood)"/><rect x="-8" y="12" width="16" height="3" rx="1.4" fill="url(#tfWood)"/>`),
+    top: sv('-14 -14 28 24', `<circle cy="-2" r="8" fill="none" stroke="#7ae0ff" stroke-width="1" class="tf-spin"/><circle cy="-2" r="5.4" fill="#0a2a3a" stroke="#7ae0ff" stroke-width=".6"/><path d="M-2-5L2-2-2 1M2-5V1" fill="none" stroke="#bff4ff" stroke-width="1"/>`) },
+  sun: { pal: ['#fff0b0', '#b0701a', '#e88a2a', '#7a2a0a'], gem: '#ffd040', fx: 'spark', anim: 'pulse', pat: 'radial-gradient(ellipse at 50% 120%,rgba(255,230,120,.45),transparent 60%)',
+    side: sv('-20 -20 40 40', `<g class="tf-spin">${Array.from({ length: 12 }, (_, i) => `<path d="M0-8L1.6-16 0-18-1.6-16z" transform="rotate(${i * 30})" fill="url(#tfGold)"/>`).join('')}</g><circle r="7.5" fill="url(#tfFire)" stroke="#8a4a08" stroke-width=".8"/><circle r="4.5" fill="#fff6c0" opacity=".7"/>`),
+    top: sv('-20 -14 40 22', `<g>${Array.from({ length: 9 }, (_, i) => `<path d="M0-2L1.4-11 0-13-1.4-11z" transform="translate(0 6) rotate(${-80 + i * 20})" fill="url(#tfGold)"/>`).join('')}</g><path d="M-8 6A8 8 0 0 1 8 6z" fill="url(#tfFire)" stroke="#8a4a08" stroke-width=".7"/>`) },
+  beast: { pal: ['#e8c48a', '#5a3410', '#7a5030', '#2a1406'], gem: '#ffb040', fx: 'leaf', anim: 'nudge', pat: 'repeating-linear-gradient(160deg,rgba(40,16,0,.18) 0 .15em,transparent .15em .4em)',
+    side: sv('-20 -20 40 40', `<path d="M10-10C-2-10-10-4-14 6-6 0 2-2 10-2z" fill="#6a4020"/><path d="M10-6C2-6-4-2-8 6-2 2 4 1 10 1z" fill="#a0703a"/><path d="M4 0C1 6-1 12-5 16 1 13 5 8 7 2z" fill="url(#tfBone)" stroke="#6a5a3a" stroke-width=".6"/><path d="M9 2C7 7 6 11 3 14 7 12 10 8 11 3z" fill="url(#tfBone)" stroke="#6a5a3a" stroke-width=".6"/><path d="M-12-12L-4-4M-14-6L-6 2M-10-16L-2-8" stroke="#ff8a5a" stroke-width="1.4" stroke-linecap="round" opacity=".85"/>`),
+    top: sv('-12 -12 24 20', `<ellipse cy="2" rx="5" ry="4.4" fill="url(#tfGold)" stroke="#5a3a08" stroke-width=".6"/>${[[-6, -4], [-2, -8], [2, -8], [6, -4]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="2" ry="2.6" fill="url(#tfGold)" stroke="#5a3a08" stroke-width=".5"/>`).join('')}`) },
+  bloom: { pal: ['#ffe6f4', '#a0306a', '#d860a0', '#5a1040'], gem: '#ffd6ee', fx: 'petal', anim: 'sway', pat: 'radial-gradient(circle,rgba(255,220,240,.22) .12em,transparent .14em) 0 0/.9em .9em',
+    side: sv('-22 -22 44 44', `<path d="M10 0C2-4-6-4-14-10M10 0C2 4-6 6-14 12" fill="none" stroke="#2a8a4a" stroke-width="1.2"/>${leafAt(-8, -7, -110, 1.1)}${leafAt(-8, 8, -60, 1.1)}${flower(-2, 0, 1.25, 'tfPink')}${flower(-14, -10, .7, 'tfPink')}${flower(-13, 12, .65, 'tfPink')}`),
+    top: sv('-22 -14 44 22', `${leafAt(-12, 3, -100, 1.2)}${leafAt(12, 3, 100, 1.2)}${flower(-8, 0, .8, 'tfPink')}${flower(8, 0, .8, 'tfPink')}${flower(0, -3, 1, 'tfPink')}`) },
+  laurel: { pal: ['#f6e6a0', '#6a5010', '#3a7a4a', '#123a20'], gem: '#ffd040', fx: 'spark', anim: 'sway', pat: 'radial-gradient(ellipse at 50% 0,rgba(255,240,170,.2),transparent 60%)',
+    side: sv('-22 -22 44 44', `<path d="M10 14C-6 10-12-2-8-16" fill="none" stroke="url(#tfGold)" stroke-width="1.4"/>${[[8, 13, -80], [2, 11, -60], [-3, 7, -40], [-7, 2, -20], [-8, -4, 0], [-8, -10, 15]].map(([x, y, a]) => `${leafAt(x, y, a - 40, 1.2)}${leafAt(x, y, a + 40, 1.2)}`).join('')}<circle cx="10" cy="14" r="2.4" fill="#d83a2a" stroke="#fff" stroke-width=".5"/>`),
+    top: sv('-14 -14 28 24', `<path d="M-4 0L-8 9-4 7-2 10zM4 0L8 9 4 7 2 10z" fill="#d83a2a"/><circle cy="-3" r="7" fill="url(#tfGold)" stroke="#6a4208" stroke-width=".8"/><circle cy="-3" r="4.6" fill="none" stroke="#8a5a10" stroke-width=".6"/>${star4(0, -3, 3.6, '#fff6c0')}`) },
+  /* ---------- epic ---------- */
+  flame: { pal: ['#ffd080', '#7a1a08', '#d8401a', '#4a0804'], gem: '#ffb020', fx: 'ember', anim: 'flick', pat: 'radial-gradient(ellipse at 50% 140%,rgba(255,180,60,.6),transparent 60%)',
+    side: sv('-22 -22 44 44', `<path class="tf-flame" d="M12 0C6-6 2-4-2-12-2-5-8-8-14-4-9-3-12 2-18 4-12 6-9 11-3 9 0 12 5 9 12 0z" fill="url(#tfFire)" stroke="#8a1a04" stroke-width=".6"/><path class="tf-flame" d="M10 0C6-3 3-2 1-7 0-2-4-3-8-1-4 0-6 3-9 4-5 5-2 8 2 6 5 7 7 4 10 0z" fill="#fff4b0" opacity=".85"/>`),
+    top: sv('-12 -18 24 26', `<path class="tf-flame" d="M0 6C-7 4-8-3-4-8-4-4-1-4 0-12 3-6 7-5 6 0 8-1 8 3 0 6z" fill="url(#tfFire)" stroke="#8a1a04" stroke-width=".5"/><path d="M0 4C-3 3-3 0-1-3 0-1 2-2 2 0 3 1 2 3 0 4z" fill="#fff6c8"/>`) },
+  dragon: { pal: ['#e8a070', '#4a0a0a', '#5a1010', '#1a0404'], gem: '#ffb020', fx: 'ember', anim: 'flick', pat: 'radial-gradient(circle at 50% 0,transparent .3em,rgba(0,0,0,.32) .32em .4em,transparent .42em) 0 0/.8em .48em',
+    side: sv('-22 -22 44 44', `<path d="M12-1C2-4-8-10-14-20-11-10-8-3 10 4z" fill="url(#tfBone)" stroke="#5a4a2a" stroke-width=".7"/><path d="M-6-11l-4-2M-1-7l-3-3M4-4l-2-3" stroke="#8a7650" stroke-width=".7"/><path d="M12 4C2 6-8 12-16 18-10 10-4 6 8 0z" fill="url(#tfRed)" stroke="#3a0404" stroke-width=".6"/><path d="M-16 18L-12 12M-11 14L-7 9M-6 11L-3 7" stroke="#3a0404" stroke-width=".6"/>`),
+    top: sv('-16 -12 32 20', `<path d="M-14 4C-8-8 8-8 14 4 8 8-8 8-14 4z" fill="url(#tfGold)" stroke="#5a2a04" stroke-width=".8"/><ellipse cy="0" rx="9" ry="4.6" fill="url(#tfFire)"/><ellipse cy="0" rx="1.4" ry="4.2" fill="#1a0404" class="tf-eye"/>`) },
+  crystal: { pal: ['#f2ecff', '#62529e', '#9a68e2', '#3e1e88'], gem: '#d0a8ff', fx: 'glint', anim: 'glint', pat: 'linear-gradient(120deg,transparent 30%,rgba(255,255,255,.12) 30% 40%,transparent 40% 62%,rgba(255,255,255,.08) 62% 68%,transparent 68%)',
+    side: sv('-24 -22 44 44', `${[[-34, 15], [0, 20], [34, 15]].map(([a, L]) => `<g transform="rotate(${a})"><path d="M4 0L-${L * 0.35}-6-${L} 0-${L * 0.35} 6z" fill="url(#tfCry)" stroke="#2a0e5a" stroke-width=".8"/><path d="M4 0L-${L * 0.35}-6-${L} 0z" fill="#f4ecff" opacity=".45"/></g>`).join('')}<path d="M10-12L2 0 10 12 16 12 9 0 16-12z" fill="url(#tfSil)" stroke="#3a3a5a" stroke-width=".8"/>`),
+    top: sv('-28 -18 56 30', `<path d="M-8 6L-26 2-20-4zM8 6L26 2 20-4z" fill="url(#tfCry)" stroke="#2a0e5a" stroke-width=".6"/><path d="M-11-2L-6-11H6L11-2 6 7H-6z" fill="url(#tfSil)" stroke="#3a3a5a" stroke-width=".9"/><path d="M-7-2L-4-8H4L7-2 4 4H-4z" fill="url(#tfCry)"/><path d="M-4-8H4L0-3z" fill="#fff" opacity=".6"/>`) },
+  forge: { pal: ['#f0c890', '#5a2a08', '#4a3a34', '#160e0a'], gem: '#ff8a1a', fx: 'ember', anim: 'hammer', pat: 'radial-gradient(ellipse at 50% 120%,rgba(255,120,30,.5),transparent 55%)',
+    side: sv('-22 -22 44 44', `<g class="tf-ham"><rect x="-1.4" y="-6" width="2.8" height="20" rx="1" fill="url(#tfWood)" stroke="#3a1e08" stroke-width=".5" transform="rotate(-30)"/><g transform="rotate(-30)"><rect x="-8" y="-12" width="16" height="7" rx="1.2" fill="url(#tfSteel)" stroke="#2a3040" stroke-width=".7"/><rect x="-8" y="-12" width="4" height="7" fill="#8a96a8"/></g></g>${star4(10, 6, 3, '#ffd080')}${star4(13, 0, 2, '#fff')}`),
+    top: sv('-16 -12 32 20', `<path d="M-14-4H10C12-4 14-2 14 0H6L4 4H8V7H-8V4H-4L-6 0H-12z" fill="url(#tfSteel)" stroke="#2a3040" stroke-width=".8"/><path d="M-12-4H10" stroke="#fff" stroke-width=".6" opacity=".7"/>`) },
+  coin: { pal: ['#fff2a8', '#8a5a0a', '#2a6a3a', '#0c2a14'], gem: '#ffe060', fx: 'coin', anim: 'pulse', pat: 'radial-gradient(circle,rgba(255,230,120,.18) .14em,transparent .16em) 0 0/1em .7em',
+    side: sv('-20 -20 40 40', `${coin(0, 10)}${coin(0, 6)}${coin(-1, 2)}${coin(1, -2)}<g transform="translate(-2 -10)"><circle r="7" fill="url(#tfGold)" stroke="#6a4208" stroke-width=".7"/><circle r="5" fill="none" stroke="#8a5a10" stroke-width=".6"/>${star4(0, 0, 3.4, '#fff8d0')}</g>`),
+    top: sv('-14 -14 28 24', `<circle cy="-2" r="9" fill="url(#tfGold)" stroke="#6a4208" stroke-width="1"/><circle cy="-2" r="6.6" fill="none" stroke="#8a5a10" stroke-width=".7"/><text y="1.6" text-anchor="middle" font-size="10" font-weight="900" fill="#6a4208" font-family="sans-serif">G</text>`) },
+  skull: { pal: ['#e8c0b0', '#4a1010', '#4a0e16', '#140406'], gem: '#ff2a4a', fx: 'mote2', anim: 'flick', pat: 'repeating-linear-gradient(90deg,rgba(0,0,0,.2) 0 .1em,transparent .1em .9em)',
+    side: sv('-20 -20 40 40', `${[-40, 40].map(a => `<g transform="rotate(${a})"><rect x="-1.6" y="-13" width="3.2" height="26" rx="1.4" fill="url(#tfBone)" stroke="#5a4a2a" stroke-width=".6"/><circle cx="-2" cy="-13" r="2.6" fill="url(#tfBone)"/><circle cx="2" cy="-13" r="2.6" fill="url(#tfBone)"/><circle cx="-2" cy="13" r="2.6" fill="url(#tfBone)"/><circle cx="2" cy="13" r="2.6" fill="url(#tfBone)"/></g>`).join('')}`),
+    top: sv('-12 -14 24 24', `<path d="M0-12C7-12 10-7 9-1 9 2 7 3 6 5V8H-6V5C-7 3-9 2-9-1-10-7-7-12 0-12z" fill="url(#tfBone)" stroke="#5a4a2a" stroke-width=".8"/><ellipse cx="-4" cy="-2" rx="2.6" ry="3" fill="#2a0408"/><ellipse cx="4" cy="-2" rx="2.6" ry="3" fill="#2a0408"/><circle cx="-4" cy="-2" r="1" fill="#ff3a5a" class="tf-eye"/><circle cx="4" cy="-2" r="1" fill="#ff3a5a" class="tf-eye"/><path d="M0 1L-1.6 4H1.6z" fill="#2a0408"/><path d="M-3 6V8M0 6V8M3 6V8" stroke="#5a4a2a" stroke-width=".6"/>`) },
+  diamond: { pal: ['#ffffff', '#3a6a9a', '#3a9ad8', '#0c2a5a'], gem: '#bff4ff', fx: 'glint', anim: 'glint', pat: 'linear-gradient(135deg,rgba(255,255,255,.14) 25%,transparent 25% 50%,rgba(255,255,255,.14) 50% 75%,transparent 75%) 0 0/.8em .8em',
+    side: sv('-20 -20 40 40', `<path d="M-8-6H8L12-1 0 14-12-1z" fill="url(#tfIce)" stroke="#1a4a8a" stroke-width=".8"/><path d="M-8-6L-4-1 0-6 4-1 8-6M-12-1H12M-4-1L0 14 4-1" fill="none" stroke="#fff" stroke-width=".55" opacity=".85"/><path d="M-12-1L-8-6-4-1z" fill="#fff" opacity=".5"/>${star4(-10, -10, 3)}`),
+    top: sv('-16 -14 32 24', `<path d="M-9-9H9L13-4 0 9-13-4z" fill="url(#tfIce)" stroke="#1a4a8a" stroke-width=".9"/><path d="M-9-9L-4-4 0-9 4-4 9-9M-13-4H13M-4-4L0 9 4-4" fill="none" stroke="#fff" stroke-width=".6"/>${star4(8, -11, 3)}`) },
+  /* ---------- legendary / mythic ---------- */
+  wing: { pal: ['#fff2a8', '#9a640c', '#4a3612', '#120a04'], gem: '#ffd040', fx: 'spark', anim: 'flap', wing: wingSvg('tfWing'), top: crownSvg('tfGold'), glow: 'rgba(255,196,70,.6)',
+    pat: 'linear-gradient(90deg,transparent 0 1.4em,rgba(255,220,120,.25) 1.4em 1.48em,transparent 1.48em calc(100% - 1.48em),rgba(255,220,120,.25) calc(100% - 1.48em) calc(100% - 1.4em),transparent 0)' },
+  thunder: { pal: ['#e8f4ff', '#2a4a8a', '#1e2e6a', '#06081e'], gem: '#fff27a', fx: 'bolt', anim: 'zap', glow: 'rgba(120,190,255,.6)', pat: 'radial-gradient(ellipse at 50% 50%,rgba(120,180,255,.3),transparent 65%)',
+    side: sv('-22 -22 44 44', `<path class="tf-bolt" d="M6-18L-6-2H2L-8 18 12-6H3L12-18z" fill="url(#tfBolt)" stroke="#1a3a8a" stroke-width=".8" ${ln}/><path d="M-12-10L-16-4M-14 6L-19 9" stroke="#bfe0ff" stroke-width="1" stroke-linecap="round"/>`),
+    top: sv('-14 -16 28 26', `<circle cy="-3" r="8" fill="url(#tfGlow)" opacity=".6"/><circle cy="-3" r="5.5" fill="url(#tfNight)" stroke="#bfe0ff" stroke-width=".7"/><path class="tf-bolt" d="M1-9L-3-3H0L-2 3 3-4H0z" fill="#fff27a"/>`) },
+  star: { pal: ['#e0e8ff', '#3a3a8a', '#2a2a6a', '#06061a'], gem: '#c8d8ff', fx: 'star', anim: 'orbit', glow: 'rgba(160,170,255,.6)', pat: 'radial-gradient(circle,#fff .05em,transparent .07em) 0 0/1.3em .9em,radial-gradient(circle,rgba(255,255,255,.6) .04em,transparent .06em) .6em .45em/1.1em .8em,radial-gradient(ellipse at 30% 50%,rgba(180,120,255,.3),transparent 50%)',
+    side: sv('-22 -22 44 44', `<path d="M4-14A14 14 0 1 0 4 14 10 10 0 1 1 4-14z" fill="url(#tfGold)" stroke="#6a4208" stroke-width=".7"/>${star4(-14, -14, 4)}${star4(-18, 4, 2.6, '#c8d8ff')}${star4(-6, 16, 2.2)}`),
+    top: sv('-18 -18 36 30', `<ellipse cy="-2" rx="15" ry="5" fill="none" stroke="#c8d8ff" stroke-width=".7" opacity=".8"/><g class="tf-orbit"><circle cx="15" cy="-2" r="1.6" fill="#fff"/></g>${star4(0, -3, 8, 'url(#tfGold)')}${star4(0, -3, 4, '#fff8d8')}`) },
+  myth: { pal: ['#ffe6f8', '#7a44b8', '#3e1c72', '#100624'], gem: '#ff9ad8', fx: 'spark', anim: 'flap', wing: wingSvg('tfMyth'), top: crownSvg('tfMyth'), glow: 'rgba(255,150,230,.65)', hue: 1,
+    pat: 'radial-gradient(circle,rgba(255,255,255,.4) .05em,transparent .07em) 0 0/1em .8em,linear-gradient(90deg,rgba(255,120,220,.2),rgba(120,160,255,.2),rgba(255,120,220,.2))' },
+};
+const TF_TXT = {
+  wood: ['#fff6e0', '#ffd890', '#c88a3a'], iron: ['#ffffff', '#e4e8ee', '#a8b0bc'], soul: ['#f0fffa', '#a8ffe8', '#3ad0b0'], leaf: ['#f4ffe0', '#b8f590', '#5ac24a'],
+  arrow: ['#fff4b0', '#ffc040', '#ff7a1a'], blade: ['#ffffff', '#ffd8de', '#ff6a82'], shield: ['#ffffff', '#cfe8ff', '#7ab8ff'], tower: ['#fffaf0', '#f0e2c0', '#c8a870'],
+  scroll: ['#fffaf0', '#ffe8b0', '#7ae0ff'], sun: ['#fffde8', '#ffe070', '#ffa020'], beast: ['#fff4e0', '#ffd090', '#e08a3a'], bloom: ['#ffffff', '#ffd8ee', '#ff8ac8'],
+  laurel: ['#fffbe0', '#ffe48a', '#c8d84a'], flame: ['#fffbe0', '#ffd04a', '#ff5a1a'], dragon: ['#fff0d8', '#ffb060', '#ff3a1a'], crystal: ['#ffffff', '#eadcff', '#c09cff'],
+  forge: ['#fff8e8', '#ffc890', '#ff8a2a'], coin: ['#fffbe0', '#ffe08a', '#e8a020'], skull: ['#fff0f0', '#ffb8c0', '#ff4a6a'], diamond: ['#ffffff', '#d8f8ff', '#7ad8ff'],
+  wing: ['#fffbe0', '#ffe08a', '#e8a020'], thunder: ['#ffffff', '#fff6a0', '#7ac8ff'], star: ['#ffffff', '#e0e6ff', '#b8a8ff'], myth: ['#ffffff', '#ffd0f2', '#b8a0ff'],
+};
+const TTL_FRAME = { hunt1: 'wood', hunt2: 'leaf', hunt3: 'arrow', elite: 'blade', boss1: 'flame', boss2: 'dragon', lv30: 'iron', lv60: 'shield', lv100: 'wing',
+  tower: 'tower', rune: 'crystal', enh: 'forge', runes: 'scroll', daily: 'sun', rich: 'coin', rider: 'beast', style: 'bloom', pvp: 'skull', fall: 'soul',
+  arn1: 'laurel', arn2: 'laurel', streak: 'thunder', dia: 'diamond', king: 'myth', coll: 'star' };
+/* the arena champion's laurel is gold with a red ribbon instead of green */
+const TTL_PAL = { arn2: ['#fff2a8', '#7a1a10', '#a0281e', '#3a0806'] };
+const TF_FX_N = { leaf: 5, petal: 6, spark: 6, glint: 5, mote: 6, mote2: 5, ember: 7, rune: 5, coin: 5, bolt: 4, star: 8 };
+function ttlBadge(id, size = '') {
+  const T = TITLES[id]; if (!T) return '';
+  const f = TTL_FRAME[id] || 'iron', F = TF[f], P = TTL_PAL[id] || F.pal, tx = TF_TXT[f], z = size ? ' tf-z' + size : '';
+  const ends = F.wing ? `<i class="tf-w tf-wl">${F.wing}</i><i class="tf-w tf-wr">${F.wing}</i>`
+    : `<i class="tf-s tf-sl${F.big ? ' tf-big' : ''}">${F.side}</i><i class="tf-s tf-sr${F.big ? ' tf-big' : ''}">${F.side2 || F.side}</i>`;
+  let fx = ''; const n = TF_FX_N[F.fx] || 0;
+  for (let i = 0; i < n; i++) { const h = (i * 37 + id.length * 13) % 100; fx += `<i class="tf-fx fx-${F.fx}" style="--x:${(h * 1.1 - 5).toFixed(0)}%;--d:${(-i * 0.47).toFixed(2)}s;--s:${(0.75 + (i % 3) * 0.2).toFixed(2)}"></i>`; }
+  const style = `--r1:${P[0]};--r2:${P[1]};--p1:${P[2]};--p2:${P[3]};--gem:${F.gem};--pat:${F.pat || 'none'};--tt:linear-gradient(180deg,${tx[0]},${tx[1]} 50%,${tx[2]})${F.glow ? ';--gl:' + F.glow : ''}`;
+  return `<span class="tf tf-${f} an-${F.anim}${F.glow ? ' tf-glow' : ''}${F.hue ? ' tf-hue' : ''}${z}" style="${style}" title="${esc(T.n)}">${ends}${F.top ? `<i class="tf-t">${F.top}</i>` : ''}${F.bottom ? `<i class="tf-bt">${F.bottom}</i>` : ''}<span class="tf-p"></span><i class="tf-g"></i><span class="tf-fxs">${fx}</span><b>${esc(T.n)}</b></span>`;
+}
+
+function ttlCheck(silent) {
+  if (!pl.sid) return;
+  const fresh = [];
+  for (const id in TITLES) if (!TTL.got[id] && ttlCur(id) >= TITLES[id].g) { TTL.got[id] = 1; fresh.push(id); }
+  if (fresh.length && !silent && state !== 'menu') {
+    fresh.forEach((id, i) => schedule(i * 2.4, () => ttlPop(id)));
+    saveGame();
+  }
+}
+function ttlPop(id) {
+  const T = TITLES[id]; if (!T) return;
+  let el = $('ttlPop'); if (!el) { el = document.createElement('div'); el.id = 'ttlPop'; document.body.appendChild(el); }
+  el.innerHTML = `<small>ได้รับฉายาใหม่!</small>${ttlBadge(id, 'big')}<em>${esc(T.d)}</em><span>เปิดแท็บ “ฉายา” เพื่อใส่</span>`;
+  el.className = 'show r-' + T.r; SFX.level();
+  clearTimeout(el._t); el._t = setTimeout(() => { el.className = ''; }, 3600);
+}
+function titleHTML() {
+  const ids = Object.keys(TITLES), got = ids.filter(k => TTL.got[k]).length;
+  const order = { m: 0, l: 1, e: 2, r: 3, c: 4 };
+  const sorted = ids.sort((a, b) => (!!TTL.got[b] - !!TTL.got[a]) || order[TITLES[a].r] - order[TITLES[b].r]);
+  const card = id => {
+    const T = TITLES[id], have = !!TTL.got[id], cur = Math.min(ttlCur(id), T.g), pct = Math.round(cur / T.g * 100), on = TTL.on === id;
+    return `<div class="tcard${have ? '' : ' lock'}${on ? ' on' : ''}" style="--tc:${TTL_RAR[T.r].c}">
+      <div class="tcb">${ttlBadge(id)}</div>
+      <small class="trar">${TTL_RAR[T.r].n}</small>
+      <p>${esc(T.d)}</p>
+      <div class="tbar"><i style="width:${pct}%"></i><span>${have ? 'ปลดล็อกแล้ว' : `${cur.toLocaleString()} / ${T.g.toLocaleString()}`}</span></div>
+      ${have ? `<button class="mini${on ? '' : ' gold'}" data-act="${on ? 'ttloff' : 'ttlon'}" data-id="${id}">${on ? 'ถอดฉายา' : 'ใช้ฉายานี้'}</button>` : '<button class="mini" disabled>🔒 ยังไม่ปลดล็อก</button>'}
+    </div>`;
+  };
+  return `<section class="sec"><h3>ฉายาบนหัว<span>ปลดล็อกแล้ว ${got} / ${ids.length}</span></h3>
+    <div class="tnow">${TTL.on ? `<div class="tnowb">${ttlBadge(TTL.on, 'big')}</div><p class="note">ฉายานี้ลอยอยู่เหนือหัวตัวละครของคุณ ผู้เล่นคนอื่นในห้องออนไลน์ก็เห็น</p>` : '<p class="note">ยังไม่ได้ใส่ฉายา ทำภารกิจด้านล่างให้สำเร็จเพื่อปลดล็อก แล้วกด “ใช้ฉายานี้”</p>'}</div>
+    <div class="trars">${Object.values(TTL_RAR).map(R => `<span style="--tc:${R.c}"><i></i>${R.n}</span>`).join('')}</div>
+    <div class="tgrid">${sorted.map(card).join('')}</div></section>`;
+}
+function ttlAct(a, b) {
+  const id = b.dataset.id;
+  if (a === 'ttlon' && TTL.got[id]) { TTL.on = id; toast('ใส่ฉายาแล้ว', TITLES[id].n); SFX.pickup(); }
+  else if (a === 'ttloff') TTL.on = null;
+  net.lastSent = ''; saveGame();
+}
+/* counting feats */
+function ttlEvent(kind, e) {
+  if (!pl.sid || state === 'menu' || MAP.duel) return;
+  if (kind === 'kill' && e) { TTL.c.k++; if (e.elite && !e.boss) TTL.c.el++; if (e.boss && !e.dg && !dg.on) TTL.c.b++; }
+  else if (kind === 'tower') TTL.c.tw++;
+  else if (kind === 'rune') TTL.c.rn++;
+}
+{ const f = dqEvent; dqEvent = function (kind, e) { try { ttlEvent(kind, e); } catch (_) { } return f(kind, e); }; }
+{ const f = dqAct; dqAct = function (a, i) { const before = DQ.list.filter(q => q.claimed).length; const r = f(a, i); TTL.c.dq += Math.max(0, DQ.list.filter(q => q.claimed).length - before); return r; }; }
+{ const f = runeAct; runeAct = function (a, b) { const r = f(a, b); if (a === 'rnIns' && RN.msg && !RN.msg.bad) TTL.c.ri++; return r; }; }
+{ const f = die; die = function () { if (!MAP.duel) TTL.c.dth++; return f.apply(this, arguments); }; }
+
+/* the badge over your own head, and over every other player who wears one */
+const selfTtl = document.createElement('div'); selfTtl.className = 'ttlhead'; selfTtl.hidden = true; floatLayer.appendChild(selfTtl);
+{ const f = updateRemotes; updateRemotes = function (dt, t) {
+  f(dt, t);
+  const show = !!TTL.on && state !== 'menu' && !document.body.classList.contains('cs');
+  if (show) {
+    const [sx, sy, vis] = toScreen(pl.x, 2.05 + Math.max(0, model.body.position.y), pl.z);
+    selfTtl.hidden = !vis;
+    const nm = net.myName || CLASSES[pl.cls].th, key = TTL.on + '|' + nm;
+    if (selfTtl._id !== key) { selfTtl.innerHTML = ttlBadge(TTL.on, 'h') + `<div class="tth-nm">${esc(nm)}</div>`; selfTtl._id = key; }
+    if (vis) selfTtl.style.transform = `translate(${sx}px,${sy}px) translate(-50%,-100%)`;
+  } else selfTtl.hidden = true;
+  for (const r of net.remotes.values()) {
+    const P = r.plate; if (!P || !r.g) continue;
+    const id = typeof r.g.tt === 'string' && TITLES[r.g.tt] ? r.g.tt : '';
+    if (P.ttId !== id) {
+      P.ttId = id;
+      if (!P.tt) { P.tt = document.createElement('div'); P.tt.className = 'ptt'; P.el.insertBefore(P.tt, P.nm); }
+      P.tt.innerHTML = id ? ttlBadge(id, 'h') : '';
+    }
+  }
+}; }
+
+/* ---------------- arena ---------------- */
+const ARN_TIERS = [
+  { n: 'ทองแดง', min: 0, c: '#d0895a', c2: '#6a3a1e', ic: '🛡️', gold: 1500 },
+  { n: 'เงิน', min: 1100, c: '#d6e0ea', c2: '#58687a', ic: '⚔️', gold: 3000 },
+  { n: 'ทอง', min: 1250, c: '#ffd46a', c2: '#8a5a10', ic: '🏅', gold: 5000 },
+  { n: 'แพลทินัม', min: 1400, c: '#74ead8', c2: '#126a62', ic: '💠', gold: 8000 },
+  { n: 'เพชร', min: 1550, c: '#94c0ff', c2: '#2a4aa0', ic: '💎', gold: 12000 },
+  { n: 'ปรมาจารย์', min: 1700, c: '#d08aff', c2: '#5a1a9a', ic: '🔮', gold: 18000 },
+  { n: 'ราชันย์', min: 1900, c: '#ff9ad8', c2: '#8a1a5a', ic: '👑', gold: 30000 },
+];
+const ARN_START = 1000, ARN_K = 40, ARN_LIVE_CAP = 3;
+const arnSeason = () => { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; };
+const arnSeasonName = s => `ฤดูกาล ${['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'][s % 100 - 1]} ${Math.floor(s / 100) + 543}`;
+var ARN = { ap: ARN_START, w: 0, l: 0, st: 0, bst: 0, best: ARN_START, peak: ARN_START, season: 0, opp: null, match: null, log: [], live: {}, last: null, keep: null };
+function arnTier(ap) { let i = 0; for (let k = 0; k < ARN_TIERS.length; k++) if (ap >= ARN_TIERS[k].min) i = k; return i; }
+function arnDiv(ap) {
+  const i = arnTier(ap), T = ARN_TIERS[i], N = ARN_TIERS[i + 1]; if (!N) return { i, d: '', lo: T.min, hi: null };
+  const span = (N.min - T.min) / 3, k = Math.min(2, Math.floor((ap - T.min) / span));
+  return { i, d: ['III', 'II', 'I'][k], lo: Math.round(T.min + span * k), hi: Math.round(T.min + span * (k + 1)) };
+}
+const arnName = ap => { const D = arnDiv(ap); return ARN_TIERS[D.i].n + (D.d ? ' ' + D.d : ''); };
+function arnEmblem(ap, size = '') {
+  const D = arnDiv(ap), T = ARN_TIERS[D.i];
+  return `<span class="aemb${size ? ' aemb-' + size : ''} at${D.i}" style="--ac:${T.c};--ac2:${T.c2}"><i>${T.ic}</i>${D.d ? `<b>${D.d}</b>` : ''}</span>`;
+}
+function arnSave() { const { opp, match, keep, ...rest } = ARN; return rest; }
+function arnLoad(d) {
+  Object.assign(ARN, { ap: ARN_START, w: 0, l: 0, st: 0, bst: 0, best: ARN_START, peak: ARN_START, season: arnSeason(), opp: null, match: null, log: [], live: {}, last: null });
+  if (d && typeof d === 'object') {
+    for (const k of ['ap', 'w', 'l', 'st', 'bst', 'best', 'peak', 'season']) if (d[k] != null) ARN[k] = clamp(Math.round(num(d[k])), 0, 1e7);
+    if (Array.isArray(d.log)) ARN.log = d.log.filter(x => x && typeof x === 'object').slice(0, 10).map(x => ({ w: !!x.w, n: String(x.n || '').slice(0, 20), d: Math.round(num(x.d)), k: x.k === 'live' ? 'live' : 'shadow' }));
+    if (d.live && typeof d.live === 'object') for (const k in d.live) ARN.live[String(k).slice(0, 60)] = clamp(Math.round(num(d.live[k])), 0, 99);
+    if (d.last && typeof d.last === 'object') ARN.last = { tier: clamp(Math.round(num(d.last.tier)), 0, 6), ap: Math.round(num(d.last.ap)), s: Math.round(num(d.last.s)), got: !!d.last.got };
+  }
+  arnSeasonRoll();
+}
+/* a new month: the season ends, rewards by the highest tier reached, points pulled halfway back to the start */
+function arnSeasonRoll() {
+  const s = arnSeason(); if (!ARN.season) ARN.season = s;
+  if (ARN.season === s) return;
+  const tier = arnTier(ARN.best), gold = ARN_TIERS[tier].gold;
+  ARN.last = { tier, ap: ARN.best, s: ARN.season, got: false };
+  ARN.ap = Math.round(ARN_START + (ARN.ap - ARN_START) * 0.5); ARN.best = ARN.ap; ARN.st = 0; ARN.season = s; ARN.live = {}; ARN.opp = null;
+  if (pl.sid && gold) { pl.gold += gold; ARN.last.got = true; schedule(2, () => toast(`จบ${arnSeasonName(ARN.last.s)}`, `ยศสูงสุด ${ARN_TIERS[tier].n} · รับ ${gold.toLocaleString()} ทอง · แต้มเริ่มฤดูใหม่ ${ARN.ap}`)); }
+}
+/* the shadow arena: three opponents built around your points, fought by the duel bot */
+const ARN_NAMES = ['Raiden', 'Kaito', 'Lyra', 'Zane', 'Mira', 'Rin', 'Akira', 'Nova', 'Sora', 'Vex', 'อัคนี', 'พิรุณ', 'วายุ', 'ธารา', 'เมฆา', 'ศศิ', 'ทิวา', 'อสุนี', 'ภูผา', 'จันทรา', 'Kael', 'Elara', 'Orin', 'Selene', 'Draven', 'Yuki', 'Ash', 'Luna'];
+function arnNamePool() {
+  const real = new Set();
+  try { for (const r of net.remotes.values()) { const n = remoteName(r); if (n && !/บอท/.test(n)) real.add(n); } } catch (_) { }
+  try { if (typeof fbLB !== 'undefined' && fbLB.rows) for (const r of fbLB.rows) if (r && r.name) real.add(String(r.name).slice(0, 16)); } catch (_) { }
+  return [...real, ...ARN_NAMES];
+}
+function arnGenOpps() {
+  const pool = arnNamePool(), keys = Object.keys(CLASSES), used = new Set();
+  ARN.opp = [-70, 10, 95].map(off => {
+    let nm; do { nm = pool[(Math.random() * Math.min(pool.length, 40)) | 0]; } while (used.has(nm) && used.size < pool.length - 1); used.add(nm);
+    const ap = Math.max(0, Math.round(ARN.ap + off + (Math.random() - 0.5) * 40));
+    return { nm, ap, cls: keys[(Math.random() * keys.length) | 0] };
+  });
+}
+const arnExp = (a, b) => 1 / (1 + Math.pow(10, (b - a) / 400));
+const arnGain = opp => Math.max(8, Math.round(ARN_K * (1 - arnExp(ARN.ap, opp))));
+const arnLoss = opp => Math.max(5, Math.round(ARN_K * arnExp(ARN.ap, opp)));
+/* how hard a shadow fights: from "ปกติ" at the bottom of the ladder to beyond "นรก" at the top */
+function arnBotDiff(ap) {
+  const t = clamp((ap - 800) / 1150, 0, 1.15), L = (a, b) => a + (b - a) * t;
+  return { name: 'อารีน่า', color: ARN_TIERS[arnTier(ap)].c, hp: L(0.95, 2.4), dmg: L(0.82, 1.45), rate: L(0.85, 1.2), spd: L(0.95, 1.12), dodge: L(0.2, 0.85), react: L(0.34, 0.1), lead: L(0.3, 1), sk: L(0.8, 1.3), pots: Math.round(L(2, 4)), desc: '' };
+}
+function arnFight(i) {
+  const o = ARN.opp && ARN.opp[i]; if (!o) return;
+  if (dg.on) { toast('ไปอารีน่าไม่ได้', 'ออกจากดันเจี้ยนก่อน'); return; }
+  if (DUEL.on) { toast('กำลังดวลอยู่', ''); return; }
+  BOT_DIFF.arena = arnBotDiff(o.ap);
+  ARN.keep = { d: BOT.diff, c: BOT.cls };
+  BOT.diff = 'arena'; BOT.cls = o.cls;
+  ARN.match = { k: 'shadow', o };
+  botDuelStart();
+  if (!botLive()) { arnRestore(); return; }
+  BOT.B.nm = o.nm; net.names[BOT_ID] = o.nm; DUEL.vsName = o.nm; botPush();
+  warpShow('อารีน่า · ' + arnName(o.ap), `${o.nm} · ${CLASSES[o.cls].th} · ${o.ap} แต้ม`, ARN_TIERS[arnTier(o.ap)].c);
+}
+function arnRestore() {
+  if (ARN.keep) { BOT.diff = BOT_DIFF[ARN.keep.d] && ARN.keep.d !== 'arena' ? ARN.keep.d : 'hard'; BOT.cls = ARN.keep.c; ARN.keep = null; }
+  ARN.match = null;
+}
+function arnApply(won, oppAp, nm, kind, capped) {
+  const before = arnTier(ARN.ap), d = capped ? 0 : won ? arnGain(oppAp) : -arnLoss(oppAp);
+  ARN.ap = Math.max(0, ARN.ap + d);
+  if (won) { ARN.w++; ARN.st++; ARN.bst = Math.max(ARN.bst, ARN.st); } else { ARN.l++; ARN.st = 0; }
+  ARN.best = Math.max(ARN.best, ARN.ap); ARN.peak = Math.max(ARN.peak, ARN.ap);
+  ARN.log.unshift({ w: won, n: nm, d, k: kind }); ARN.log = ARN.log.slice(0, 10);
+  const gold = won && !capped ? 120 + arnTier(ARN.ap) * 110 : 0; pl.gold += gold;
+  const after = arnTier(ARN.ap);
+  schedule(1.2, () => {
+    if (after > before) { toast(`เลื่อนยศ! ${ARN_TIERS[after].ic} ${ARN_TIERS[after].n}`, `อารีน่า ${ARN.ap} แต้ม`); SFX.level(); }
+    else if (after < before) toast(`ตกยศเป็น ${ARN_TIERS[after].n}`, `อารีน่า ${ARN.ap} แต้ม · ชนะกลับขึ้นไปได้`);
+    else toast(`อารีน่า ${won ? 'ชนะ' : 'แพ้'} ${d > 0 ? '+' : ''}${d} แต้ม`, `${arnName(ARN.ap)} · ${ARN.ap} แต้ม${gold ? ` · +${gold} ทอง` : ''}${capped ? ' · ดวลคนนี้ครบ 3 ครั้งวันนี้ ไม่นับแต้ม' : ''}`);
+  });
+  ARN.opp = null; ttlCheck(); saveGame();
+}
+{ const f = duelFinish; duelFinish = function (won, why) {
+  if (DUEL.on && !DUEL.over) {
+    try {
+      if (ARN.match && DUEL.vs === BOT_ID) arnApply(!!won, ARN.match.o.ap, ARN.match.o.nm, 'shadow', false);
+      else if (DUEL.vs && DUEL.vs !== BOT_ID) {   // a real player: every 1:1 duel is ranked, three per opponent per day
+        const r = net.remotes.get(DUEL.vs), oap = r && r.g && Number.isFinite(+r.g.ar) ? clamp(+r.g.ar, 0, 5000) : ARN.ap;
+        const key = new Date().toDateString() + '|' + DUEL.vs, n = (ARN.live[key] || 0) + 1; ARN.live[key] = n;
+        for (const k in ARN.live) if (!k.startsWith(new Date().toDateString())) delete ARN.live[k];
+        arnApply(!!won, oap, DUEL.vsName || 'ผู้เล่น', 'live', n > ARN_LIVE_CAP);
+      }
+    } catch (e) { console.warn('arena', e); }
+  }
+  return f.apply(this, arguments);
+}; }
+{ const f = duelLeave; duelLeave = function () { const r = f.apply(this, arguments); arnRestore(); return r; }; }
+/* the season ladder: rivals drawn from this season's seed (they move a little each day), players in your room, and you */
+function arnLadder() {
+  const s = ARN.season || arnSeason(), day = new Date().getDate(), rows = [];
+  let seed = s * 7919; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < 40; i++) {
+    const base = 880 + Math.pow(rnd(), 1.7) * 1250, drift = Math.round(Math.sin(i * 1.7 + day * 0.9) * 35 + day * (rnd() * 5));
+    rows.push({ nm: ARN_NAMES[i % ARN_NAMES.length] + (i >= ARN_NAMES.length ? ' ' + 'IIV'[i % 3] : ''), ap: Math.round(base + drift), cls: Object.keys(CLASSES)[i % 5], who: 'rival' });
+  }
+  try { for (const r of net.remotes.values()) if (r.peer !== BOT_ID && r.g && Number.isFinite(+r.g.ar)) rows.push({ nm: remoteName(r), ap: clamp(+r.g.ar, 0, 5000), cls: r.cls, who: 'live', tt: r.g.tt }); } catch (_) { }
+  rows.push({ nm: (net.myName || 'คุณ') + ' (คุณ)', ap: ARN.ap, cls: pl.cls, who: 'me', tt: TTL.on });
+  return rows.sort((a, b) => b.ap - a.ap);
+}
+function arenaHTML() {
+  arnSeasonRoll();
+  const D = arnDiv(ARN.ap), T = ARN_TIERS[D.i], N = ARN_TIERS[D.i + 1];
+  const pct = D.hi ? clamp((ARN.ap - D.lo) / (D.hi - D.lo), 0, 1) : 1;
+  const games = ARN.w + ARN.l, wr = games ? Math.round(ARN.w / games * 100) : 0;
+  const now = new Date(), end = new Date(now.getFullYear(), now.getMonth() + 1, 1), days = Math.max(1, Math.ceil((end - now) / 864e5));
+  const why = dg.on ? 'ออกจากดันเจี้ยนก่อน' : DUEL.on ? 'กำลังดวลอยู่' : '';
+  if (!ARN.opp) arnGenOpps();
+  const opp = ARN.opp.map((o, i) => {
+    const g = arnGain(o.ap), l = arnLoss(o.ap), dd = o.ap - ARN.ap, lab = dd < -40 ? ['ได้เปรียบ', '#7dffb8'] : dd > 50 ? ['ยาก', '#ff8a9a'] : ['สูสี', '#ffd46a'];
+    return `<div class="aopp" style="--ac:${ARN_TIERS[arnTier(o.ap)].c}">${arnEmblem(o.ap)}
+      <div><b>${esc(o.nm)}</b><small>${CLASSES[o.cls].th} · ${arnName(o.ap)} · ${o.ap} แต้ม</small><small><span style="color:${lab[1]}">${lab[0]}</span> · ชนะ <em class="up">+${g}</em> · แพ้ <em class="down">−${l}</em></small></div>
+      <button class="btn primary" data-act="arnfight" data-i="${i}"${why ? ' disabled' : ''}>ท้าสู้</button></div>`;
+  }).join('');
+  const liveRows = [...net.remotes.values()].filter(r => r.peer !== BOT_ID && r.g && CLASSES[r.cls]);
+  const canAsk = typeof duelAsk === 'function' && typeof mp !== 'undefined' && mp.mode !== 'solo';
+  const live = !canAsk ? `<p class="note">ดวลกับผู้เล่นจริงได้ในเวอร์ชันออนไลน์ เข้าห้องออนไลน์แล้วกลับมาที่หน้านี้ ทุกการดวล 1:1 จะนับแต้มอารีน่า</p>`
+    : liveRows.length ? `<div class="alive">${liveRows.map(r => { const ap = Number.isFinite(+r.g.ar) ? clamp(+r.g.ar, 0, 5000) : null; const key = new Date().toDateString() + '|' + r.peer, n = ARN.live[key] || 0;
+        return `<div class="aopp" style="--ac:${ap != null ? ARN_TIERS[arnTier(ap)].c : '#9dbcae'}">${ap != null ? arnEmblem(ap) : '<span class="aemb"><i>❔</i></span>'}<div><b>${esc(remoteName(r))}</b><small>Lv ${Math.round(num(r.g.l, 1))} ${CLASSES[r.cls].th}${ap != null ? ` · ${arnName(ap)} · ${ap} แต้ม` : ''}</small><small>ดวลจัดอันดับวันนี้ ${Math.min(n, ARN_LIVE_CAP)}/${ARN_LIVE_CAP}</small></div>
+        <button class="btn" data-act="arnask" data-id="${esc(r.peer)}"${why ? ' disabled' : ''}>ท้าดวล</button></div>`; }).join('')}</div>`
+    : '<p class="note">ยังไม่มีผู้เล่นคนอื่นอยู่ในแมพเดียวกัน ชวนเพื่อนเข้าห้อง หรือเล่นอารีน่าเงาไปก่อนได้</p>';
+  const lad = arnLadder(), me = lad.findIndex(r => r.who === 'me');
+  const show = lad.slice(0, 12); if (me >= 12) show.push(null, lad[me]);
+  const ladder = show.map(r => !r ? '<div class="arow gap">…</div>' : `<div class="arow${r.who === 'me' ? ' me' : ''}"><span class="arn">${lad.indexOf(r) + 1}</span>${arnEmblem(r.ap, 's')}<b>${esc(r.nm)}${r.who === 'live' ? ' <i class="alv">ออนไลน์</i>' : ''}</b><span class="arow-t">${r.tt && TITLES[r.tt] ? ttlBadge(r.tt, 's') : ''}</span><em>${r.ap.toLocaleString()}</em></div>`).join('');
+  const log = ARN.log.length ? ARN.log.map(x => `<li class="${x.w ? 'w' : 'l'}"><b>${x.w ? 'ชนะ' : 'แพ้'}</b> ${esc(x.n)} <small>${x.k === 'live' ? 'ผู้เล่นจริง' : 'อารีน่าเงา'}</small><em>${x.d > 0 ? '+' : ''}${x.d}</em></li>`).join('') : '<li class="note">ยังไม่มีประวัติการแข่ง</li>';
+  return `<section class="sec"><h3>อารีน่า<span>${arnSeasonName(ARN.season || arnSeason())} · เหลือ ${days} วัน</span></h3>
+    <div class="arank" style="--ac:${T.c};--ac2:${T.c2}">
+      ${arnEmblem(ARN.ap, 'big')}
+      <div class="arinfo"><small>ยศปัจจุบัน</small><b>${T.n}${D.d ? ' ' + D.d : ''}</b><span>${ARN.ap.toLocaleString()} แต้ม</span>
+        <div class="abar"><i style="width:${Math.round(pct * 100)}%"></i></div>
+        <small>${D.hi ? `อีก ${Math.max(0, D.hi - ARN.ap)} แต้มถึง ${D.d === 'I' && N ? N.n + ' III' : T.n + ' ' + (D.d === 'III' ? 'II' : 'I')}` : 'ยศสูงสุดแล้ว ไต่แต้มแข่งอันดับต่อได้'}</small></div>
+    </div>
+    <div class="kv"><div><small>ชนะ / แพ้</small><b>${ARN.w} / ${ARN.l}</b></div><div><small>อัตราชนะ</small><b>${wr}%</b></div><div><small>ชนะติดกัน</small><b>${ARN.st}${ARN.bst ? ` <small>(สูงสุด ${ARN.bst})</small>` : ''}</b></div></div>
+    ${ARN.last && ARN.last.got ? `<p class="note ok">จบ${arnSeasonName(ARN.last.s)} ด้วยยศ ${ARN_TIERS[ARN.last.tier].n} · ได้รับ ${ARN_TIERS[ARN.last.tier].gold.toLocaleString()} ทองแล้ว</p>` : ''}</section>
+  <section class="sec"><h3>⚔ อารีน่าเงา<span>เล่นได้ตลอด ไม่ต้องออนไลน์</span></h3>
+    <p class="note">สู้กับเงาของนักสู้ในลำดับใกล้ๆ คุณ ยิ่งแต้มสูง เงายิ่งเก่ง ชนะได้แต้มและทอง แพ้เสียแต้ม (ไม่เสียของ)</p>
+    <div class="aopps">${opp}</div>
+    <div class="row2"><button class="mini" data-act="arnre">สุ่มคู่ต่อสู้ใหม่</button>${why ? `<span class="note bad">${why}</span>` : ''}</div></section>
+  <section class="sec"><h3>🌐 อารีน่าออนไลน์<span>ดวลกับผู้เล่นจริง</span></h3>${live}
+    <p class="note">ดวล 1:1 กับผู้เล่นจริงทุกครั้งนับแต้มอารีน่า (นับได้สูงสุด ${ARN_LIVE_CAP} ครั้งต่อคนต่อวัน) แต้มคิดจากยศของทั้งสองฝ่าย ชนะคนที่ยศสูงกว่าได้แต้มมากกว่า</p></section>
+  <section class="sec"><h3>🏆 อันดับฤดูกาล<span>คุณอยู่อันดับ ${me + 1}</span></h3>
+    <div class="aladder">${ladder}</div>
+    <p class="note">รวมคู่แข่งประจำฤดูกาล (ขยับแต้มทุกวัน) กับผู้เล่นออนไลน์ที่อยู่ในห้องเดียวกัน</p></section>
+  <section class="sec"><h3>ยศและรางวัลจบฤดูกาล<span>ให้ตามยศสูงสุดที่ทำได้</span></h3>
+    <div class="atiers">${ARN_TIERS.map((t, i) => `<div class="${arnTier(ARN.best) === i ? 'on' : ''}" style="--ac:${t.c};--ac2:${t.c2}">${arnEmblem(t.min + 1, 's')}<b>${t.n}</b><small>${t.min.toLocaleString()}+ แต้ม</small><em>${t.gold.toLocaleString()} ทอง</em></div>`).join('')}</div>
+    <p class="note">ขึ้นยศเพชรได้ฉายา “เพชรแห่งสังเวียน” · ขึ้นยศราชันย์ได้ฉายาเทพนิยาย “ราชันย์อารีน่า” · ฤดูใหม่เริ่มทุกต้นเดือน แต้มจะถูกดึงกลับมาครึ่งทางสู่ ${ARN_START}</p></section>
+  <section class="sec"><h3>ผลการแข่งล่าสุด</h3><ul class="alog">${log}</ul></section>`;
+}
+function arnAct(a, b) {
+  if (a === 'arnfight') { arnFight(+b.dataset.i); return; }
+  if (a === 'arnre') { ARN.opp = null; renderPanel(); return; }
+  if (a === 'arnask') { if (typeof duelAsk === 'function') duelAsk(b.dataset.id); return; }
+}
+/* keep the practice-bot list free of the arena's private difficulty */
+{ const f = botDuelHTML; botDuelHTML = function () { const a = BOT_DIFF.arena; if (a && !ARN.match) delete BOT_DIFF.arena; const r = f(); if (a && ARN.match) BOT_DIFF.arena = a; return r; }; }
+setInterval(() => { try { if (state === 'play' || state === 'panel') ttlCheck(); } catch (_) { } }, 2500);
+
+{ const st = document.createElement('style'); st.textContent = `
+/* ---- title frames ---- */
+.tf{position:relative;display:inline-flex;align-items:center;justify-content:center;height:2.3em;padding:0 1.9em;margin:1.6em 2.4em .8em;
+  font:800 12px/1 var(--f-ui);white-space:nowrap;vertical-align:middle;isolation:isolate}
+.tf-wing,.tf-myth{margin-left:3.9em;margin-right:3.9em}
+.tf-zs{font-size:8.5px}.tf-zh{font-size:10px}.tf-zbig{font-size:16px}
+.tf>b{position:relative;z-index:3;font-size:1.2em;line-height:1.35;padding:.05em 0;background:var(--tt);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 .07em 0 rgba(20,8,0,.95)) drop-shadow(0 -.05em 0 rgba(20,8,0,.9)) drop-shadow(.06em 0 0 rgba(20,8,0,.9)) drop-shadow(-.06em 0 0 rgba(20,8,0,.9)) drop-shadow(0 .12em .1em rgba(0,0,0,.6))}
+.tf-p{position:absolute;inset:0;z-index:0;clip-path:polygon(1em 0,calc(100% - 1em) 0,100% 50%,calc(100% - 1em) 100%,1em 100%,0 50%);
+  background:linear-gradient(180deg,var(--r1),color-mix(in srgb,var(--r1) 45%,var(--r2)) 45%,var(--r2))}
+.tf-p::before,.tf-p::after{content:"";position:absolute;inset:.2em;clip-path:polygon(.85em 0,calc(100% - .85em) 0,100% 50%,calc(100% - .85em) 100%,.85em 100%,0 50%)}
+.tf-p::before{background:linear-gradient(180deg,rgba(255,255,255,.3) 0 .09em,transparent .09em calc(100% - .12em),rgba(0,0,0,.4) 0),var(--pat),
+  radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--p1) 55%,#fff) 0,transparent 70%),linear-gradient(180deg,var(--p1),var(--p2))}
+/* an engraved inner line and the moving light */
+.tf-p::after{inset:.36em;clip-path:none;border-top:1px solid color-mix(in srgb,var(--r1) 55%,transparent);border-bottom:1px solid color-mix(in srgb,var(--r1) 35%,transparent);
+  background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.4) 50%,transparent 58%);background-size:320% 100%;animation:tfshine 4s ease-in-out infinite}
+.tf-g{position:absolute;left:50%;bottom:-.34em;width:.7em;height:.7em;z-index:2;transform:translateX(-50%) rotate(45deg);
+  background:radial-gradient(circle at 35% 35%,#fff 0 15%,var(--gem) 45%,color-mix(in srgb,var(--gem) 50%,#000));border:.08em solid var(--r1);box-shadow:0 0 .4em var(--gem)}
+.tf i{position:absolute;font-style:normal;pointer-events:none}
+.tf i svg{display:block;width:100%;height:100%;overflow:visible}
+.tf-s{top:50%;width:3em;height:3em;z-index:1}
+.tf-sl{left:0;transform:translate(-58%,-50%)}.tf-sr{right:0;transform:translate(58%,-50%) scaleX(-1)}
+.tf-s.tf-big{width:3.7em;height:3.7em}.tf-sl.tf-big{transform:translate(-50%,-50%)}.tf-sr.tf-big{transform:translate(50%,-50%) scaleX(-1)}
+.tf-t{left:50%;top:0;width:3.2em;height:2em;z-index:2;transform:translate(-50%,-84%)}
+.tf-bt{left:50%;bottom:0;width:1.6em;height:1.3em;z-index:1;transform:translate(-50%,95%)}
+.tf-w{top:50%;width:4.6em;height:3.2em;z-index:-1}
+.tf-wl{left:0;transform:translate(-80%,-66%)}.tf-wr{right:0;transform:translate(80%,-66%) scaleX(-1)}
+.tf-glow{filter:drop-shadow(0 0 .45em var(--gl));animation:tfglow 2.4s ease-in-out infinite}
+.tf-hue .tf-p,.tf-hue .tf-w,.tf-hue .tf-t{animation:tfhue 6s linear infinite}
+/* motion of the ornaments */
+.tf-t svg{animation:tfbob 2.4s ease-in-out infinite}
+.an-flap .tf-w svg{transform-origin:96% 62%;animation:tfflap 1.9s ease-in-out infinite}.tf-myth .tf-w svg{animation-duration:1.5s}
+.an-sway .tf-s svg{animation:tfsway 3.2s ease-in-out infinite}.an-sway .tf-sr svg{animation-delay:-1.6s}
+.an-glint .tf-s svg,.an-glint .tf-t svg{animation:tfglint 2.6s ease-in-out infinite}.an-glint .tf-sr svg{animation-delay:-1.3s}
+.an-nudge .tf-s svg{animation:tfnudge 1.7s ease-in-out infinite}
+.an-pulse .tf-s svg,.an-pulse .tf-t svg{animation:tfpulse 2.8s ease-in-out infinite}
+.an-flick .tf-s svg{animation:tfpulse 1.4s ease-in-out infinite}
+.an-zap .tf-s svg,.an-zap .tf-t svg{animation:tfzap 2.2s steps(1) infinite}.an-zap .tf-sr svg{animation-delay:-.9s}
+.an-orbit .tf-s svg{animation:tfsway 5s ease-in-out infinite}
+.an-wave .tf-s svg{animation:tfbob 3s ease-in-out infinite}
+.tf .tf-flame{transform-box:fill-box;transform-origin:50% 100%;animation:tfflame .5s ease-in-out infinite alternate}
+.tf .tf-flag{transform-box:fill-box;transform-origin:100% 50%;animation:tfflag 1.1s ease-in-out infinite alternate}
+.tf .tf-spin{transform-box:fill-box;transform-origin:50% 50%;animation:tfspin 9s linear infinite}
+.tf .tf-orbit{transform-box:view-box;transform-origin:0 -2px;animation:tforbit 3s linear infinite}
+.tf .tf-eye{transform-box:fill-box;transform-origin:50% 50%;animation:tfblink 3.6s infinite}
+.tf .tf-bolt{animation:tfzap 1.8s steps(1) infinite}
+.tf .tf-ham{transform-box:fill-box;transform-origin:50% 90%;animation:tfham 1.2s cubic-bezier(.5,0,.8,.4) infinite}
+/* particles */
+.tf-fxs{position:absolute;inset:-1.2em -1em;z-index:2;pointer-events:none;overflow:visible}
+.tf-fx{left:var(--x);width:calc(.5em * var(--s));height:calc(.5em * var(--s));opacity:0;animation-delay:var(--d)!important}
+.fx-ember,.fx-mote,.fx-mote2,.fx-spark{bottom:20%;border-radius:50%;animation:tfrise 2.6s ease-out infinite}
+.fx-ember{background:radial-gradient(circle,#fff6b0 0 25%,#ff8a1a 45%,transparent 72%)}
+.fx-mote{background:radial-gradient(circle,#e0fff8 0 25%,#4ae0c8 45%,transparent 72%);animation-duration:3.4s}
+.fx-mote2{background:radial-gradient(circle,#ffd0d8 0 25%,#ff2a4a 45%,transparent 72%);animation-duration:3.2s}
+.fx-spark{background:radial-gradient(circle,#fff 0 22%,#ffe28a 40%,transparent 72%);animation-duration:2.2s}
+.fx-leaf,.fx-petal{top:0;animation:tffall 3.4s linear infinite}
+.fx-leaf{border-radius:0 80% 0 80%;background:linear-gradient(135deg,#c8ffa0,#2aa850)}
+.fx-petal{border-radius:80% 0 80% 0;background:linear-gradient(135deg,#fff0f8,#ff8ac8)}
+.fx-glint,.fx-star,.fx-coin,.fx-rune,.fx-bolt{top:calc(10% + (var(--s) - .75) * 140%);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:tftw 2.2s ease-in-out infinite}
+.fx-glint{background:radial-gradient(circle,#fff 0 30%,#9ae8ff 60%)}
+.fx-star{background:#fff;animation-duration:2.8s}
+.fx-coin{clip-path:none;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff8d0,#e8a020 60%,#8a5a10);animation:tfcoin 2.6s ease-in-out infinite}
+.fx-rune{background:#7ae0ff;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.fx-bolt{background:#fff27a}
+@keyframes tfshine{0%,25%{background-position:130% 0}75%,100%{background-position:-130% 0}}
+@keyframes tfflap{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(11deg)}}
+@keyframes tfbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8%)}}
+@keyframes tfsway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+@keyframes tfglint{0%,100%{filter:brightness(1)}50%{filter:brightness(1.45) drop-shadow(0 0 .25em rgba(255,255,255,.8))}}
+@keyframes tfnudge{0%,100%{transform:translateX(0)}50%{transform:translateX(-7%)}}
+@keyframes tfpulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.3) drop-shadow(0 0 .2em rgba(255,240,200,.8))}}
+@keyframes tfglow{0%,100%{filter:drop-shadow(0 0 .35em var(--gl))}50%{filter:drop-shadow(0 0 .9em var(--gl))}}
+@keyframes tfhue{to{filter:hue-rotate(360deg)}}
+@keyframes tfzap{0%,100%{filter:brightness(1)}8%{filter:brightness(2.2) drop-shadow(0 0 .4em #bfe0ff)}12%{filter:brightness(1)}16%{filter:brightness(1.8) drop-shadow(0 0 .3em #fff)}20%{filter:brightness(1)}}
+@keyframes tfflame{from{transform:scale(1,1)}to{transform:scale(.92,1.12)}}
+@keyframes tfflag{from{transform:skewY(-6deg) scaleX(1)}to{transform:skewY(6deg) scaleX(.9)}}
+@keyframes tfspin{to{transform:rotate(360deg)}}
+@keyframes tforbit{to{transform:rotate(360deg)}}
+@keyframes tfblink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes tfham{0%,55%{transform:rotate(-30deg)}70%{transform:rotate(18deg)}100%{transform:rotate(-30deg)}}
+@keyframes tfrise{0%{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-2.6em) translateX(.4em) scale(.2)}}
+@keyframes tffall{0%{opacity:0;transform:translateY(0) rotate(0)}15%{opacity:1}100%{opacity:0;transform:translateY(3.6em) translateX(-.8em) rotate(260deg)}}
+@keyframes tftw{0%,100%{opacity:0;transform:scale(.3) rotate(0)}45%{opacity:1;transform:scale(1.2) rotate(45deg)}60%{opacity:.9}}
+@keyframes tfcoin{0%,100%{opacity:0;transform:scaleX(1)}30%{opacity:1;transform:scaleX(.2)}60%{opacity:1;transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.tf *,.tf,.tf-p::after{animation:none!important}.tf-fxs{display:none}}
+/* your own name under your title */
+.ttlhead{display:grid;justify-items:center}
+.ttlhead .tth-nm{margin-top:-.2em;font-size:11px;font-weight:600;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap}
+.ttlhead{position:absolute;left:0;top:0;pointer-events:none;will-change:transform;z-index:1}
+.ttlhead .tf,.ptt .tf{margin-bottom:.1em}
+.ptt{display:flex;justify-content:center;margin-bottom:2px}.ptt:empty{display:none}
+#ttlPop{position:fixed;z-index:45;left:50%;top:calc(18% + env(safe-area-inset-top,0px));transform:translate(-50%,-20px) scale(.8);opacity:0;pointer-events:none;display:grid;justify-items:center;gap:6px;padding:14px 22px;
+  background:radial-gradient(ellipse at 50% 30%,rgba(40,24,60,.92),rgba(10,8,18,.9));border:1px solid rgba(255,255,255,.2);border-radius:16px;transition:transform .45s cubic-bezier(.2,1.6,.4,1),opacity .3s;text-align:center;max-width:calc(100% - 32px)}
+#ttlPop.show{transform:translate(-50%,0) scale(1);opacity:1}
+#ttlPop small{font:700 12px var(--f-ui);color:var(--gold);letter-spacing:.1em}#ttlPop em{font-style:normal;font-size:12.5px;color:#e4dcef}#ttlPop span{font-size:11px;color:var(--muted)}
+#ttlPop.r-l,#ttlPop.r-m{box-shadow:0 0 40px -6px #ffcf5a}
+.tnow{display:grid;justify-items:center;gap:6px;padding:14px 10px;background:radial-gradient(ellipse at 50% 0%,rgba(242,195,91,.12),transparent 70%);border:1px solid rgba(255,255,255,.08)}
+.trars{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--muted)}.trars span{display:inline-flex;align-items:center;gap:5px}.trars i{width:10px;height:10px;transform:rotate(45deg);background:var(--tc)}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}.tcard .tf{font-size:10.5px}.ptab{white-space:nowrap}
+.tcard{display:grid;gap:5px;align-content:start;padding:10px;background:linear-gradient(160deg,color-mix(in srgb,var(--tc) 12%,transparent),rgba(255,255,255,.02));border:1px solid color-mix(in srgb,var(--tc) 35%,transparent);min-width:0}
+.tcard.on{border-color:var(--tc);box-shadow:inset 0 0 0 1px var(--tc),0 0 14px -6px var(--tc)}
+.tcard.lock{filter:saturate(.3);opacity:.78}.tcard.lock .tf *{animation-play-state:paused}
+.tcard .tcb{display:flex;justify-content:center;min-height:4.4em;align-items:center;overflow:visible}
+.tcard p{margin:0;font-size:12px;line-height:1.45}.trar{font-size:10.5px;font-weight:700;color:var(--tc);letter-spacing:.06em}
+.tbar{position:relative;height:16px;background:rgba(0,0,0,.4);overflow:hidden}.tbar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 50%,#000),var(--tc))}
+.tbar span{position:relative;display:block;font-size:10.5px;line-height:16px;padding-left:6px;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000}
+.tcard .mini{justify-self:start}
+/* ---- arena emblems and panels ---- */
+.aemb{--ac:#d0895a;--ac2:#6a3a1e;position:relative;flex:none;width:40px;height:44px;display:grid;place-items:center;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--ac) 90%,#fff),var(--ac) 40%,var(--ac2));clip-path:polygon(50% 0,100% 22%,100% 70%,50% 100%,0 70%,0 22%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+.aemb::before{content:"";position:absolute;inset:3px;clip-path:inherit;background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.35),rgba(0,0,0,.35) 75%)}
+.aemb i{position:relative;font-style:normal;font-size:18px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.aemb b{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);font:800 9px/1 var(--f-display);color:#fff;text-shadow:0 1px 2px #000;letter-spacing:.06em}
+.aemb-s{width:26px;height:29px}.aemb-s i{font-size:12px}.aemb-s b{display:none}
+.aemb-big{width:86px;height:96px}.aemb-big i{font-size:38px}.aemb-big b{font-size:14px;bottom:8px}
+.aemb.at5,.aemb.at6{box-shadow:inset 0 0 0 2px rgba(255,255,255,.5),0 0 18px var(--ac)}
+.arank{display:flex;gap:16px;align-items:center;padding:14px;background:linear-gradient(120deg,color-mix(in srgb,var(--ac) 22%,transparent),rgba(0,0,0,.2));border:1px solid color-mix(in srgb,var(--ac) 50%,transparent)}
+.arank .aemb-big{filter:drop-shadow(0 0 14px color-mix(in srgb,var(--ac) 60%,transparent))}
+.arinfo{flex:1;min-width:0;display:grid;gap:3px}.arinfo small{font-size:11px;color:var(--muted)}.arinfo b{font-family:var(--f-display);font-size:24px;color:var(--ac);line-height:1.1}.arinfo span{font-size:14px;font-variant-numeric:tabular-nums}
+.abar{height:8px;background:rgba(0,0,0,.45);overflow:hidden}.abar i{display:block;height:100%;background:linear-gradient(90deg,var(--ac2),var(--ac))}
+.aopps,.alive{display:grid;gap:6px}
+.aopp{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;background:rgba(255,255,255,.04);border-left:3px solid var(--ac)}
+.aopp>div{display:grid;gap:1px;min-width:0}.aopp b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.aopp small{font-size:11px;color:var(--muted)}
+.aopp em{font-style:normal;font-weight:700}.aopp .btn{padding:9px 14px;font-size:13px}
+.aladder{display:grid;gap:3px}
+.arow{display:grid;grid-template-columns:26px auto minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:4px 8px;background:rgba(255,255,255,.035);font-size:12.5px}
+.arow .arn{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}.arow:nth-child(-n+3) .arn{color:var(--gold);font-weight:700}
+.arow b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.arow em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--ink)}
+.arow.me{background:rgba(125,255,184,.12);outline:1px solid #7dffb8}.arow.gap{display:block;text-align:center;color:var(--muted);background:none}
+.alv{font-style:normal;font-size:9.5px;font-weight:700;padding:0 5px;border-radius:6px;background:rgba(77,255,160,.18);color:#7dffb8;margin-left:4px}
+@media (max-width:460px){.arow-t{display:none}.arow{grid-template-columns:24px auto minmax(0,1fr) auto}}
+.atiers{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}
+.atiers>div{display:grid;grid-template-columns:auto 1fr;column-gap:7px;align-items:center;padding:6px 8px;background:rgba(255,255,255,.035);border:1px solid transparent}
+.atiers>div .aemb{grid-row:span 3}.atiers b{font-size:12.5px;color:var(--ac)}.atiers small{font-size:10.5px;color:var(--muted)}.atiers em{font-style:normal;font-size:11px;color:var(--gold)}
+.atiers>div.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,transparent)}
+.alog{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:12.5px}
+.alog li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:4px 8px;background:rgba(255,255,255,.035)}
+.alog li.w b{color:#7dffb8}.alog li.l b{color:#ff8a9a}.alog small{color:var(--muted);font-size:10.5px}.alog em{font-style:normal;font-variant-numeric:tabular-nums}.alog li.note{display:block}`;
+  document.head.appendChild(st); }
 </script>
 </body>
 </html>
