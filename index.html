@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="th">
 <head>
-<meta name="game-ver" content="91">
+<meta name="game-ver" content="92">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
@@ -7697,6 +7697,15 @@ function spawnDrop(kind, x, z, amount = 0, item = null) {
   const a = Math.random() * TAU, s = rnd(1.5, 3);
   drops.push({ g, kind, x, z, vx: Math.cos(a) * s, vz: Math.sin(a) * s, t: 0, amount, item });
 }
+/* loot goes straight into the bag: no more chasing drops (the pet still runs around as before) */
+let dropGold = 0, dropGoldAt = null;
+{ const sd0 = spawnDrop; spawnDrop = function (kind, x, z, amount = 0, item = null) {
+  if (kind === 'coin') {   // all the coins of one kill become one sum
+    if (!dropGold) queueMicrotask(() => { const gv = Math.max(1, Math.round(dropGold * (S.goldMul || 1))); pl.gold += gv; floatText(dropGoldAt.x, 1.6, dropGoldAt.z, `+${gv.toLocaleString()} ทอง`, 'gold'); SFX.pickup(); dropGold = 0; });
+    dropGold += amount; dropGoldAt = { x, z }; return;
+  }
+  sd0(kind, x, z, amount, item); collectDrop(drops.length - 1);
+}; }
 /* every drop in this world came from this player's own kills (each player rolls their own loot),
    so the player and their pet can only ever pick up their own things */
 function collectDrop(i) {
@@ -15875,7 +15884,7 @@ setInterval(() => {
   } catch (e) { console.warn('boss claim', e); }
 }, 1000);
 /* ---------- auto update: every player reloads into the newest version on their own ---------- */
-const GAME_VER = 91;
+const GAME_VER = 92;
 const VER = { going: false, t: 0 };
 function verOnline() { return /^https?:$/.test(location.protocol) && !/claude\.ai|claudeusercontent|localhost|127\.0\.0\.1/.test(location.host); }
 function verUpdate(v) {
