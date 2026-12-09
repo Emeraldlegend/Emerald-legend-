@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="th">
 <head>
-<meta name="game-ver" content="90">
+<meta name="game-ver" content="91">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
@@ -7170,7 +7170,7 @@ const Q = { stage: 0, prog: 0 };
 const SAVE_KEY = 'emerald-legends-v1';
 const saveData = () => ({
   v: 2, arena: arnSave(), ttl: ttlSave(), cls: pl.cls, level: pl.level, exp: pl.exp, gold: pl.gold, potions: pl.potions, mpots: pl.mpots, stage: Q.stage, prog: Q.prog, bossDefeated,
-  attr: pl.attr, reb: pl.reb || 0, stp: pl.stp, sp: pl.sp, skl: pl.skl, path: pl.path, bag: pl.bag, eq: pl.eq, autoSell: pl.autoSell, bounty: pl.bounty, kills: pl.kills, itemId, pvpKills: pl.pvpKills || 0,
+  attr: pl.attr, reb: pl.reb || 0, rbv: 2, stp: pl.stp, sp: pl.sp, skl: pl.skl, path: pl.path, bag: pl.bag, eq: pl.eq, autoSell: pl.autoSell, bounty: pl.bounty, kills: pl.kills, itemId, pvpKills: pl.pvpKills || 0,
   tickets: pl.tickets, rev: pl.rev || 0, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, cosCol: pl.cosCol, runes: pl.runes, runeDust: pl.runeDust, cslots: pl.cardSlots, rslots: pl.runeSlots, lbPose: pl.lbPose || '', cards: pl.cards, stones: pl.stones || 0, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgRec: { f: pl.dgRec.f, d: Math.round(pl.dgRec.d) }, dgClaim: pl.dgClaim, duelW: pl.duelW || 0, duelL: pl.duelL || 0, dgBE: pl.dgBE || 0, dgBH: pl.dgBH || 0, dgBV: pl.dgBV || 0, dgClV: pl.dgClV || [], dgClE: pl.dgClE || [], dgClH: pl.dgClH || [], cosTix: pl.cosTix, wpnTix: pl.wpnTix, daily: DQ, prot: pl.prot || 0, protOn: !!pl.protOn, sid: pl.sid, mats: pl.mats, guild: pl.guild,
 });
 
@@ -9315,7 +9315,15 @@ function startGame(save) {
   dqLoad(save?.daily); arnLoad(save?.arena); ttlLoad(save?.ttl);
   pl.attr = Object.assign({ str: 0, vit: 0, agi: 0, int: 0, dex: 0, luk: 0 }, save?.attr || {});
   for (const k in pl.attr) if (!ATTR_TH[k]) delete pl.attr[k]; else pl.attr[k] = Math.max(0, Math.round(num(pl.attr[k])));
-  pl.stp = save?.stp ?? (pl.level - 1) * 3; pl.sp = save?.sp ?? (pl.level - 1); pl.reb = clamp(Math.round(num(save?.reb)), 0, 999);
+  pl.stp = save?.stp ?? (pl.level - 1) * 3; pl.sp = save?.sp ?? (pl.level - 1); pl.reb = clamp(Math.round(num(save?.reb)), 0, 999); pl.rbv = save?.rbv || 0;
+  if (pl.reb > 0 && pl.rbv < 2) {   // rebirths made under the first rules (reset to Lv 1 with stats wiped): put the character back to before it, money refunded
+    let paid = 0; for (let i = 1; i <= pl.reb; i++) paid += i * 1000000;
+    const spentAttr = Object.values(pl.attr).reduce((a, v) => a + (v || 0), 0), spentSk = (Array.isArray(save?.skl) ? save.skl : []).reduce((a, v) => a + Math.max(0, (Math.round(+v) || 1) - 1), 0);
+    pl.level = MAXLV; pl.exp = 0; pl.gold += paid; pl.reb = 0;
+    pl.stp = Math.max(0, (MAXLV - 1) * 3 - spentAttr); pl.sp = Math.max(0, (MAXLV - 1) - spentSk);
+    setTimeout(() => toast('คืนสถานะก่อนจุติให้แล้ว', `กลับเป็นเลเวล ${MAXLV} · คืนทอง ${paid.toLocaleString()} · แต้มสเตตัสที่ยังไม่ได้อัพรอให้กดอัพใหม่ · ระบบจุติเปลี่ยนเป็นแบบใหม่แล้ว`), 1800);
+  }
+  pl.rbv = 2;
   pl.skl = [0, 1, 2, 3].map(i => clamp(Math.round(num(Array.isArray(save?.skl) ? save.skl[i] : 1, 1)), 1, SK_MAX[i]));
   pl.bag = (Array.isArray(save?.bag) ? save.bag.filter(x => x && typeof x === 'object').map(x => ({ ...x })) : []).map(migrateItem);
   pl.mats = {}; for (const k in MATS) { const v = Math.round(num(save?.mats?.[k])); if (v > 0) pl.mats[k] = v; }
@@ -14398,11 +14406,9 @@ function ccBonusBase() {   // a full set of mythic gear at Lv 100, +10, 20% abov
 const ccIsCraft = id => !!(id && COSTUMES[cosBase(id)] && COSTUMES[cosBase(id)].craft);
 function ccBonus() { const id = pl.cos; return ccIsCraft(id) && pl.cosOwned.includes(cosBase(id)) && cosFits(cosBase(id)) ? ccBonusBase() : null; }
 function ccAdd(g) { const b = ccBonus(); return b ? { ...g, atk: g.atk + b.atk, hp: g.hp + b.hp } : g; }
-const REB_STEP = 0.05;
+const REB_STP = 100;   // stat points every rebirth adds
 function ccPost(S) {
   const b = ccBonus(); if (b) { S.def *= 1 - b.def; S.mdef *= 1 - b.def; }
-  const m = 1 + REB_STEP * (pl.reb || 0);
-  if (m > 1) { S.maxHp = Math.round(S.maxHp * m); S.maxMp = Math.round(S.maxMp * m); S.patk *= m; S.matk *= m; S.def /= m; S.mdef /= m; }
 }
 function ccOwnedMythic(slot) { return pl.bag.filter(it => it && it.slot === slot && it.r === 4).sort((a, b) => itemScore(a) - itemScore(b)); }
 function ccNeeds() {
@@ -14445,18 +14451,17 @@ const rebCost = () => ((pl.reb || 0) + 1) * 1000000;
 function rebHTML() {
   const n = pl.reb || 0, c = rebCost(), ok = pl.level >= MAXLV, armed = rebArm && performance.now() - rebArm < 5000;
   return `<section class="sec rebsec"><h3>จุติ<span>${n ? `★ จุติแล้ว ${n} รอบ` : 'ยังไม่เคยจุติ'}</span></h3>
-    <p class="note">ถึงเลเวล ${MAXLV} แล้วจุติกลับไปเลเวล 1 ได้ ของ ทอง ชุด และรูนอยู่ครบ แต้มสเตตัสและแต้มสกิลรีเซ็ตแล้วได้คืนตามเลเวลเหมือนปกติ · ทุกรอบที่จุติได้ HP MP ATK MATK และการลดดาเมจเพิ่มถาวร ${Math.round(REB_STEP * 100)}% (ความเร็วและคริคงเดิม)</p>
-    <p class="note">โบนัสตอนนี้ +${Math.round(n * REB_STEP * 100)}% · รอบถัดไป (รอบที่ ${n + 1}) ใช้ทอง ${c.toLocaleString()}</p>
+    <p class="note">ถึงเลเวล ${MAXLV} แล้วจุติได้ ทุกอย่างอยู่เหมือนเดิม ทั้งสเตตัสที่อัพไว้ สกิล ของ ทอง ชุด และรูน · กลับไปเก็บเลเวลใหม่ตั้งแต่เลเวล 1 (อัพเลเวลได้แต้มสเตตัสและสกิลตามปกติ) และได้แต้มสเตตัสเพิ่มทันที +${REB_STP}</p>
+    <p class="note">จุติแล้วได้แต้มสเตตัสรวม +${(n * REB_STP).toLocaleString()} · รอบถัดไป (รอบที่ ${n + 1}) ใช้ทอง ${c.toLocaleString()}</p>
     <button class="btn${ok && pl.gold >= c ? ' primary' : ''}" data-act="ccreb" ${ok && pl.gold >= c ? '' : 'disabled'}>${!ok ? `ต้องถึงเลเวล ${MAXLV}` : pl.gold < c ? `ทองไม่พอ (${c.toLocaleString()})` : armed ? 'แตะอีกครั้งเพื่อยืนยันการจุติ' : `จุติรอบที่ ${n + 1}`}</button></section>`;
 }
 function doRebirth() {
   const c = rebCost(); if (pl.level < MAXLV || pl.gold < c) return;
-  pl.gold -= c; pl.reb = (pl.reb || 0) + 1; pl.level = 1; pl.exp = 0;
-  for (const k in pl.attr) pl.attr[k] = 0;
-  pl.stp = 0; pl.sp = 0; pl.skl = [1, 1, 1, 1]; pl.cd = [0, 0, 0, 0];
+  pl.gold -= c; pl.reb = (pl.reb || 0) + 1; pl.level = 1; pl.exp = 0; pl.rbv = 2;
+  pl.stp += REB_STP;   // everything else stays as it is
   recalc(); pl.hp = S.maxHp; pl.mp = S.maxMp;
   try { newBounty(); } catch (_) { /* ignore */ }
-  SFX.quest(); toast(`★ จุติรอบที่ ${pl.reb} สำเร็จ!`, `กลับสู่เลเวล 1 · โบนัสถาวร +${Math.round(pl.reb * REB_STEP * 100)}%`);
+  SFX.quest(); toast(`★ จุติรอบที่ ${pl.reb} สำเร็จ!`, `กลับสู่เลเวล 1 · ได้แต้มสเตตัส +${REB_STP} · ทุกอย่างอยู่ครบ`);
   burst(pl.x, 1.2, pl.z, hdr(2.8, 2.4, 1.0), 40, 2.5, 1.4, 3);
   net.sendT = 0; saveGame(); renderPanel();
 }
@@ -15870,7 +15875,7 @@ setInterval(() => {
   } catch (e) { console.warn('boss claim', e); }
 }, 1000);
 /* ---------- auto update: every player reloads into the newest version on their own ---------- */
-const GAME_VER = 90;
+const GAME_VER = 91;
 const VER = { going: false, t: 0 };
 function verOnline() { return /^https?:$/.test(location.protocol) && !/claude\.ai|claudeusercontent|localhost|127\.0\.0\.1/.test(location.host); }
 function verUpdate(v) {
