@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="th">
 <head>
+<meta name="game-ver" content="89">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14896,7 +14897,7 @@ function hostWire(peer) {
       if (probe) { try { conn.send({ t: 'info', n: Math.max(mpRoomCount(), mp.conns.size + 1), h: net.myName || '', max: CH_MAX }); } catch (_) { /* ignore */ } setTimeout(() => { try { conn.close(); } catch (_) { /* ignore */ } }, 500); return; }
       if (mp.mode !== 'host') { conn.close(); return; }
       if (mp.conns.size >= CH_MAX - 1) { try { conn.send({ t: 'full' }); } catch (_) { /* ignore */ } setTimeout(() => conn.close(), 400); return; }
-      conn.lastSeen = Date.now(); mp.conns.set(conn.peer, conn); updateNetChip();
+      conn.lastSeen = Date.now(); mp.conns.set(conn.peer, conn); updateNetChip(); try { conn.send({ t: 'ver', v: GAME_VER }); } catch (_) { /* ignore */ }
     });
     if (probe) return;
     conn.on('data', m => { if (mp.conns.get(conn.peer) === conn) hostOnData(conn, m); });
@@ -15867,6 +15868,39 @@ setInterval(() => {
       if (bn.textContent !== want) bn.textContent = want; }
   } catch (e) { console.warn('boss claim', e); }
 }, 1000);
+/* ---------- auto update: every player reloads into the newest version on their own ---------- */
+const GAME_VER = 89;
+const VER = { going: false, t: 0 };
+function verOnline() { return /^https?:$/.test(location.protocol) && !/claude\.ai|claudeusercontent|localhost|127\.0\.0\.1/.test(location.host); }
+function verUpdate(v) {
+  if (VER.going || !(v > GAME_VER)) return; VER.going = true;
+  toast(`มีอัพเดทใหม่ (v${v})`, 'เกมจะเซฟตัวละครแล้วรีโหลดเองใน 10 วินาที');
+  try { if (state !== 'menu') saveGame(); } catch (_) { /* ignore */ }
+  try { if (typeof accPush === 'function') accPush(true); } catch (_) { /* ignore */ }
+  setTimeout(() => {
+    try { if (state !== 'menu') saveGame(); } catch (_) { /* ignore */ }
+    let n = 0; try { const w = JSON.parse(sessionStorage.getItem('elVerWant') || 'null'); n = w && w.v === v ? w.n + 1 : 1; sessionStorage.setItem('elVerWant', JSON.stringify({ v, n })); } catch (_) { /* ignore */ }
+    location.replace(location.pathname + '?v=' + v + (n > 1 ? '.' + n : '') + location.hash);
+  }, 10000);
+}
+async function verCheck() {
+  if (!verOnline() || VER.going) return;
+  try {
+    const r = await fetch(location.pathname + '?vchk=' + Date.now(), { cache: 'no-store', headers: { Range: 'bytes=0-4095' } });
+    if (!r.ok && r.status !== 206) return;
+    const m = (await r.text()).slice(0, 8192).match(/name="game-ver" content="(\d+)"/);
+    if (m) verUpdate(+m[1]);
+  } catch (_) { /* offline or blocked: try again later */ }
+}
+{ /* a reload that still came back old (a stale cache): try again a couple of times, then give up quietly */
+  try { const w = JSON.parse(sessionStorage.getItem('elVerWant') || 'null');
+    if (w && w.v > GAME_VER && w.n < 3) setTimeout(() => verUpdate(w.v), 1500); else sessionStorage.removeItem('elVerWant'); } catch (_) { /* ignore */ } }
+setInterval(verCheck, 90000); setTimeout(verCheck, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - VER.t > 30000) { VER.t = Date.now(); verCheck(); } });
+/* the room handshake: whoever is older (the head included) reloads */
+{ const f0 = hostOnData; hostOnData = function (conn, m) { if (m && m.t === 'ver') { verUpdate(+m.v); return; } return f0(conn, m); }; }
+{ const f0 = clientOnData; clientOnData = function (m) { if (m && m.t === 'ver') { verUpdate(+m.v); return; } return f0(m); }; }
+{ const f0 = becomeClient; becomeClient = function (peer, conn, code, migrate) { f0(peer, conn, code, migrate); try { conn.send({ t: 'ver', v: GAME_VER }); } catch (_) { /* ignore */ } }; }
 /* boot */
 calcStats();
 loadMap(0);
