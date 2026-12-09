@@ -14531,8 +14531,10 @@ function showBuild(G) {
   G.obs.push({ x: 0, z: -56.2, r: 0.6 }, { x: 1.6, z: -56.6, r: 0.6 });
   const plate = makePlate(); plate.nm.textContent = 'ช่างตัดชุดเทพ'; plate.sub.textContent = 'คราฟชุดเทพ'; plate.trk.hidden = true; plate.el.classList.add('npcplate');
   const mk = document.createElement('div'); mk.className = 'npcmark'; mk.textContent = '!'; plate.el.prepend(mk);
-  SHOW.npc = { d: { id: 'coscraft', name: 'ช่างตัดชุดเทพ', role: 'คราฟชุดเทพ', tab: 'cosc', say: 'ชุดเทพแต่ละชุดต้องหลอมจากอุปกรณ์มหาตำนาน 24 ชิ้น มาดูกันว่าเจ้าพร้อมหรือยัง' }, ch: sm, st: sst, plate, bubT: 0 };
-  const no = G.npcOff; G.npcOff = () => { if (no) no(); SHOW.npc.plate.el.hidden = true; };
+  /* joins the town's NPC list, so the town shows, hides, turns and talks for it like any other NPC */
+  SHOW.npc = { d: { id: 'coscraft', name: 'ช่างตัดชุดเทพ', role: 'คราฟชุดเทพ', tab: 'cosc', say: 'ชุดเทพแต่ละชุดต้องหลอมจากอุปกรณ์มหาตำนาน 24 ชิ้น มาดูกันว่าเจ้าพร้อมหรือยัง',
+    lines: ['ชุดเทพทั้ง 9 ชุดอยู่บนแท่นนั่นแหละ', 'ใส่ชุดเทพแล้วแข็งแกร่งกว่ามหาตำนานครบชุดเสียอีก', 'หัวใจตำนานกับลูกแก้วสวรรค์ หาได้จากฟาโรห์อมตะ'] }, ch: sm, st: sst, plate, wp: 0, wait: 0, bubT: 0, sayT: 6 };
+  TOWN.npcs.push(SHOW.npc);
 }
 function showTick(dt, t) {
   if (!SHOW.npc) return;
@@ -14540,12 +14542,6 @@ function showTick(dt, t) {
   if (SHOW.star) SHOW.star.rotation.z = t * 0.15;
   if (SHOW.gem) { SHOW.gem.rotation.y = t; SHOW.gem.position.y = 6.0 + Math.sin(t * 1.4) * 0.1; }
   if (SHOW.ag) { SHOW.ag.rotation.y = t * 1.6; SHOW.ag.position.y = 1.35 + Math.sin(t * 2) * 0.06; }
-  const N = SHOW.npc, P = N.plate, pd = Math.hypot(pl.x - N.st.x, pl.z - N.st.z);
-  N.st.facing = lerpAngle(N.st.facing, pd < 6 ? Math.atan2(pl.x - N.st.x, pl.z - N.st.z) : 0, Math.min(1, dt * 3));
-  N.ch.root.rotation.y = N.st.facing; animateChar(dt, t, N.ch, N.st);
-  if (N.bubT > 0) { N.bubT -= dt; if (N.bubT <= 0) P.bub.hidden = true; }
-  const [sx, sy, vis] = toScreen(N.st.x, 1.95, N.st.z);
-  if (!vis || pd > 26 || state === 'menu') P.el.hidden = true; else { P.el.hidden = false; P.el.style.transform = `translate(${sx - 60}px,${sy}px) translateY(-100%)`; }
   if (!near) return;
   for (const S2 of SHOW.stands) {
     S2.st.facing = S2.face + Math.sin(t * 0.5 + S2.ph) * 0.55;
@@ -14555,12 +14551,6 @@ function showTick(dt, t) {
   }
 }
 { const f0 = townExtra; townExtra = function (G) { f0(G); try { showBuild(G); } catch (err) { console.warn(err); } const t0 = G.txTick; G.txTick = (dt, t) => { if (t0) t0(dt, t); guard(() => showTick(dt, t), 0); }; }; }
-{ const f0 = townNpcs; townNpcs = function (dt, t) {
-  f0(dt, t);
-  const N = SHOW.npc; if (!N || !MAP.town) return;
-  const d = Math.hypot(pl.x - N.st.x, pl.z - N.st.z), cur = TOWN.near, cd = cur && cur.st ? Math.hypot(pl.x - cur.st.x, pl.z - cur.st.z) : 99;
-  if (d < 3.4 && d < cd) { TOWN.near = N; refreshTalkBtn(); }
-}; }
 { const f0 = npcTalk; npcTalk = function () {
   if (MAP.town && state === 'play' && SHOW.npc && TOWN.near === SHOW.npc) { SFX.pickup && SFX.pickup(); npcBubble(SHOW.npc, SHOW.npc.d.say); TOWN.greet = null; openPanel('cosc'); return; }
   return f0();
