@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="th">
 <head>
-<meta name="game-ver" content="89">
+<meta name="game-ver" content="90">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
@@ -7830,6 +7830,7 @@ function rewardKill(e) {
   const chance = e.boss ? 0.6 : e.elite ? 0.4 : 0.035;
   if (e.loot !== false) for (let i = 0; i < (e.boss ? 2 : 1); i++) if (Math.random() < chance * (e.dm || 1)) spawnDrop('item', e.x, e.z, 0, fieldItem(e));
   if (e.loot !== false) cardDrop(e);
+  if (e.loot !== false && !dg.on && !MAP.dungeon && !MAP.town && !MAP.duel) dropMats(e);   // forge materials
   pl.kills++;
   const q = QUESTS[Q.stage];
   if (!dg.on && !MAP.dungeon) {   // no dungeon gives EXP from monsters (tower, rune and stone dungeons alike)
@@ -15869,7 +15870,7 @@ setInterval(() => {
   } catch (e) { console.warn('boss claim', e); }
 }, 1000);
 /* ---------- auto update: every player reloads into the newest version on their own ---------- */
-const GAME_VER = 89;
+const GAME_VER = 90;
 const VER = { going: false, t: 0 };
 function verOnline() { return /^https?:$/.test(location.protocol) && !/claude\.ai|claudeusercontent|localhost|127\.0\.0\.1/.test(location.host); }
 function verUpdate(v) {
