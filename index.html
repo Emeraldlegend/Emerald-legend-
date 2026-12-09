@@ -1380,6 +1380,60 @@ const COSTUMES = new Proxy({
       weapon: ['#f0ece0', '#ffe08a', '#f0ece0'], weaponLine: '#a07418', gemHex: 0x40d8ff, gemEm: 0x60e0ff, iris: 0x1a5a8a, irisEm: 0x90eaff, metal: 0.6, rough: 0.3 },
     acc: ['wings'], featherCol: 0xffffff, featherEm: 0xa0e8ff, wingGold: true, accCol: [2.8, 2.4, 1.0],
     aura: { ring: [0.8, 2.4, 2.8], spark: [2.4, 2.6, 2.8], mode: 'fall', rate: 0.8, orbs: 0, halo: [2.8, 2.4, 1.0] } },
+  demon: { name: 'ชุดจอมมารปีกโลหิต', r: 3, desc: 'เขาดำบิดเป็นปล้อง มงกุฎทองฝังทับทิม ปีกค้างคาวพังผืดแดงกรงเล็บกระดูก ผิวเทาอมฟ้า ผ้าพันคอแดงขาดปลาย',
+    pal: { base: ['#5a0a12', '#a8182a', '#2a0408'], trim: ['#1a1216', '#ffc848', '#1a1216'], trimLine: '#0a0608', line: '#ffb838', glowLine: '#ffd070', glowShadow: '#ff9a20',
+      gemC: ['#ffd8d0', '#ff1a30', '#3a0208'], gemE: ['#ffece8', '#ff5060', '#8a0614'], gemGlow: '#ff2a3a', setting: ['#ffd068', '#b07a1c'], cape: ['#8a0e18', '#2a0206'],
+      weapon: ['#d8d0d6', '#ff3048', '#d8d0d6'], weaponLine: '#5a0610', gemHex: 0xff1a30, gemEm: 0xff2a3a, iris: 0x8a1404, irisEm: 0xff6020, metal: 0.8, rough: 0.3 },
+    acc: ['wings'], accCol: [2.8, 0.3, 0.35], accCol2: [2.8, 1.6, 0.4], darkCol: 0x141014,
+    aura: { ring: [2.6, 0.2, 0.3], spark: [2.8, 0.7, 0.25], mode: 'rise', rate: 1.1, orbs: 0 } },
+  emknight: { name: 'ชุดอัศวินมังกรมรกต', r: 3, cls: 'knight', desc: 'หมวกเหล็กปิดหน้าปีกทอง อกสิงห์ทอง ปีกมังกรมรกตเรืองแสง ดาบผลึกมรกต โล่ลายมรกต',
+    pal: { base: ['#c8ccd4', '#f2f4f8', '#8a909c'], trim: ['#8a6414', '#ffd870', '#8a6414'], trimLine: '#5a3e08', line: '#20c060', glowLine: '#7affb0', glowShadow: '#20ff80',
+      gemC: ['#d8ffe8', '#18d070', '#033a1a'], gemE: ['#f0fff6', '#50ffa0', '#0a7a3a'], gemGlow: '#30ff90', setting: ['#ffd870', '#b0801c'], cape: ['#127a3e', '#04301a'],
+      weapon: ['#a8ffd0', '#20e080', '#0a6a34'], weaponLine: '#064a24', gemHex: 0x18d070, gemEm: 0x30ff90, iris: 0x0a5a2a, irisEm: 0x40ff90, metal: 0.95, rough: 0.2 },
+    acc: ['wings'], accCol: [0.3, 2.8, 1.0], accCol2: [2.8, 2.2, 0.8],
+    aura: { ring: [0.3, 2.6, 0.9], spark: [1.2, 2.8, 1.0], mode: 'rise', rate: 1.0, orbs: 0 } },
+  emmage: { name: 'ชุดจอมเวทภูตมรกต', r: 3, cls: 'mage', desc: 'มงกุฎทองผลึกมรกตลอยเหนือหัว ปีกภูตใสสีเขียวลายทอง เสื้อคลุมขาวสโตลเขียว ผลึกลอยรอบตัว',
+    pal: { base: ['#eef2ee', '#ffffff', '#c8d0c8'], trim: ['#8a6414', '#ffd870', '#8a6414'], trimLine: '#5a3e08', line: '#20c060', glowLine: '#7affb0', glowShadow: '#20ff80',
+      gemC: ['#d8ffe8', '#18d070', '#033a1a'], gemE: ['#f0fff6', '#50ffa0', '#0a7a3a'], gemGlow: '#30ff90', setting: ['#ffd870', '#b0801c'], cape: ['#16804a', '#063a1e'],
+      weapon: ['#f4f4ee', '#ffd870', '#18a058'], weaponLine: '#8a6414', gemHex: 0x18d070, gemEm: 0x30ff90, iris: 0x0a5a2a, irisEm: 0x40ff90, metal: 0.5, rough: 0.35 },
+    acc: ['wings'], accCol: [0.4, 2.8, 1.2], accCol2: [2.8, 2.3, 0.9],
+    aura: { ring: [0.4, 2.6, 1.1], spark: [1.4, 2.8, 1.2], mode: 'orbit', rate: 0.9, orbs: 4 } },
+  emassassin: { name: 'ชุดนักฆ่าขนนกมรกต', r: 3, cls: 'assassin', desc: 'ฮู้ดขาวขลิบทอง ผ้าปิดปากเขียว ปีกขนนกมรกต สายหนังไขว้อก มีดคู่ใบมรกตเรืองแสง',
+    pal: { base: ['#0e4a2a', '#1a7040', '#062a16'], trim: ['#d8dce0', '#ffffff', '#a0a8b0'], trimLine: '#8a6414', line: '#ffd060', glowLine: '#7affb0', glowShadow: '#20ff80',
+      gemC: ['#d8ffe8', '#18d070', '#033a1a'], gemE: ['#f0fff6', '#50ffa0', '#0a7a3a'], gemGlow: '#30ff90', setting: ['#ffd870', '#b0801c'], cape: ['#0e5a30', '#03200e'],
+      weapon: ['#a8ffd0', '#20e080', '#0a6a34'], weaponLine: '#064a24', gemHex: 0x18d070, gemEm: 0x30ff90, iris: 0x0a5a2a, irisEm: 0x40ff90, metal: 0.7, rough: 0.35 },
+    acc: ['wings'], accCol: [0.3, 2.8, 1.0], accCol2: [2.8, 2.2, 0.8],
+    aura: { ring: [0.3, 2.6, 0.9], spark: [0.8, 2.8, 1.0], mode: 'rise', rate: 0.9, orbs: 0 } },
+  emcleric: { name: 'ชุดนักบวชเทวามรกต', r: 3, cls: 'cleric', desc: 'รัศมีทองเหนือหัว มงกุฎผลึกมรกต ปีกนางฟ้าเขียวทอง เสื้อคลุมขาวสโตลเขียว คัมภีร์มรกตในมือ',
+    pal: { base: ['#f4f2ea', '#ffffff', '#d4ccb8'], trim: ['#8a6414', '#ffd870', '#8a6414'], trimLine: '#5a3e08', line: '#20c060', glowLine: '#ffe8a0', glowShadow: '#ffc040',
+      gemC: ['#d8ffe8', '#18d070', '#033a1a'], gemE: ['#f0fff6', '#50ffa0', '#0a7a3a'], gemGlow: '#30ff90', setting: ['#ffd870', '#b0801c'], cape: ['#16804a', '#063a1e'],
+      weapon: ['#f4ecd0', '#ffd870', '#18a058'], weaponLine: '#8a6414', gemHex: 0x18d070, gemEm: 0x30ff90, iris: 0x0a5a2a, irisEm: 0x40ff90, metal: 0.6, rough: 0.3 },
+    acc: ['wings'], accCol: [2.8, 2.4, 0.9], accCol2: [0.5, 2.8, 1.2], featherEm: 0x60ffa0,
+    aura: { ring: [2.6, 2.3, 0.8], spark: [1.0, 2.8, 1.2], mode: 'fall', rate: 0.8, orbs: 0, halo: [2.8, 2.4, 0.9] } },
+  thunder: { name: 'ชุดเทพสายฟ้า', r: 3, desc: 'หมวกเหล็กเขาเรืองฟ้า ปกขนสัตว์ขาว เกราะเงินน้ำเงินขลิบทอง ปีกขนนกสายฟ้า สายฟ้าแลบรอบตัวและบนปีก',
+    pal: { base: ['#3a4a6a', '#7a94c0', '#1e2840'], trim: ['#7a5a14', '#ffd870', '#7a5a14'], trimLine: '#4a3408', line: '#5ae4ff', glowLine: '#a8f2ff', glowShadow: '#30d8ff',
+      gemC: ['#e8fcff', '#30d0ff', '#022a40'], gemE: ['#f6feff', '#80e8ff', '#0a5a8a'], gemGlow: '#40e0ff', setting: ['#ffd870', '#b0801c'], cape: ['#1e3a78', '#0a1430'],
+      weapon: ['#c8d4e8', '#5ae4ff', '#4a5a7a'], weaponLine: '#1e2840', gemHex: 0x30d0ff, gemEm: 0x40e0ff, iris: 0x0a4a7a, irisEm: 0x60e8ff, metal: 0.92, rough: 0.22 },
+    acc: ['wings'], accCol: [0.4, 2.2, 2.8], accCol2: [2.8, 2.2, 0.8],
+    aura: { ring: [0.3, 1.8, 2.8], spark: [1.4, 2.4, 2.8], mode: 'orbit', rate: 1.3, orbs: 4 } },
+  phoenix: { name: 'ชุดเทพฟีนิกซ์อัคคี', r: 3, desc: 'หมวกยอดเปลวไฟ หงอนฟีนิกซ์ทอง เกราะแดงเพลิงขลิบทอง ตราฟีนิกซ์กลางอก ปีกขนนกไฟลุกโชน ผ้าห้อยลายเปลว',
+    pal: { base: ['#7a1408', '#d84414', '#3a0602'], trim: ['#8a5a0a', '#ffd050', '#8a5a0a'], trimLine: '#4a2a04', line: '#ff8a20', glowLine: '#ffc860', glowShadow: '#ff6a00',
+      gemC: ['#fff4c0', '#ffa010', '#5a1a00'], gemE: ['#fffae0', '#ffd040', '#a04a04'], gemGlow: '#ffb020', setting: ['#ffd870', '#b0801c'], cape: ['#a01806', '#3a0602'],
+      weapon: ['#ffe0a0', '#ff7a10', '#a02006'], weaponLine: '#5a1004', gemHex: 0xffa010, gemEm: 0xffb020, iris: 0x8a3004, irisEm: 0xffa030, metal: 0.85, rough: 0.28 },
+    acc: ['wings'], accCol: [2.8, 1.1, 0.15], accCol2: [2.8, 2.2, 0.5],
+    aura: { ring: [2.8, 0.9, 0.1], spark: [2.8, 1.4, 0.2], mode: 'rise', rate: 1.6, orbs: 0 } },
+  celestial: { name: 'ชุดเทพแสงสวรรค์', r: 3, desc: 'หมวกขาวทองหงอนปีก รัศมีทอง ตราดาวสุริยะกลางอก ปีกนางฟ้าสองชั้น วงอักขระศักดิ์สิทธิ์หมุนอยู่หลังตัว',
+    pal: { base: ['#e8e8ee', '#ffffff', '#b8bccc'], trim: ['#9a7418', '#ffe08a', '#9a7418'], trimLine: '#6a4a08', line: '#4a8aff', glowLine: '#ffe8a0', glowShadow: '#ffc840',
+      gemC: ['#eaf6ff', '#50a8ff', '#04244a'], gemE: ['#ffffff', '#9ad0ff', '#1a5a9a'], gemGlow: '#70c0ff', setting: ['#ffe08a', '#c09a3a'], cape: ['#fffaf0', '#d8c8a0'],
+      weapon: ['#fff8e0', '#ffe08a', '#c8a040'], weaponLine: '#9a7418', gemHex: 0x50a8ff, gemEm: 0x70c0ff, iris: 0x1a4a8a, irisEm: 0x9ad0ff, metal: 0.85, rough: 0.2 },
+    acc: ['wings'], featherCol: 0xffffff, featherEm: 0xffe0a0, wingGold: true, accCol: [2.8, 2.4, 1.0], accCol2: [0.8, 1.8, 2.8],
+    aura: { ring: [2.8, 2.3, 0.9], spark: [2.8, 2.6, 1.6], mode: 'fall', rate: 1.0, orbs: 0, halo: [2.8, 2.4, 1.0] } },
+  void: { name: 'ชุดเทพเงามรณะ', r: 3, desc: 'ฮู้ดมืดไร้หน้าตาม่วงเรืองแสง เขาม่วง มงกุฎหนามลอย ปีกค้างคาวลายจักรวาล หมอกม่วงวนรอบตัว',
+    pal: { base: ['#1a1024', '#3a2254', '#08040e'], trim: ['#1e1828', '#9a5aff', '#1e1828'], trimLine: '#0a0610', line: '#b060ff', glowLine: '#d8a8ff', glowShadow: '#a040ff',
+      gemC: ['#f4e8ff', '#a040ff', '#1a0430'], gemE: ['#fbf4ff', '#c880ff', '#4a0a8a'], gemGlow: '#b060ff', setting: ['#5a4a6a', '#2a1e36'], cape: ['#1e0e30', '#06020c'],
+      weapon: ['#2a1a3a', '#c070ff', '#140a20'], weaponLine: '#06020c', gemHex: 0xa040ff, gemEm: 0xb060ff, iris: 0x4a0a8a, irisEm: 0xc880ff, metal: 0.8, rough: 0.3 },
+    acc: ['wings'], accCol: [1.8, 0.5, 2.8], accCol2: [2.4, 1.2, 2.8], darkCol: 0x140c1c,
+    aura: { ring: [1.6, 0.3, 2.8], spark: [2.0, 0.8, 2.8], mode: 'rise', rate: 1.2, orbs: 3 } },
 }, { get: (t, k) => (cosDerive(t, k), t[k]), has: (t, k) => (cosDerive(t, k), k in t) });
 for (const k in COSTUMES) COSTUMES[k].id = k;
 /* ---- costume recolour: a look key 'cyber~3-' = costume + main colour + second colour (AUC index base36, '-' = original).
@@ -1720,7 +1774,340 @@ function costumeAcc(ch, H, head, C, faceN, M) {
     [-1, 1].forEach(s => cosLine(H, [[s * 0.18, 1.2, 0.26], [s * 0.15, 0.7, 0.4], [s * 0.2, 0.05, 0.8]], 0.05, gold));
     const se = extrude(sun, gold, 0.03, 0.01, 2); se.scale.setScalar(0.6); se.position.set(0, 0.95, 0.32); H.add(se);
   }
-  if (ch.spin || ch.sway) ch.anim = t => {
+  if (id === 'demon') {
+    /* ash-blue demon skin on the face and hands */
+    const skin = new THREE.MeshStandardMaterial({ color: 0xc4cad8, roughness: 0.6 });
+    ch.root.traverse(o => { if (o.isMesh && o.material === matSkin) o.material = skin; });
+    const blackHair = cosStd(0x1c2228, { keep: 1, rough: 0.45, metal: 0.1 });
+    cosHair(head, blackHair);
+    /* side locks framing the face */
+    [-1, 1].forEach(s => { const l = taperTube([[s * 0.55, 0.25, 0.25], [s * 0.62, -0.05, 0.3], [s * 0.56, -0.38, 0.32]], 0.1, 0.03, blackHair, 12); head.add(l); });
+    /* long pointed ears (hunter and mage already have them) */
+    if (ch.key !== 'hunter' && ch.key !== 'mage') [-1, 1].forEach(s => {
+      const ear = lathe([[0, 0], [0.09, 0.03], [0.08, 0.16], [0.035, 0.34], [0, 0.42]], skin, { segs: 20, n: 14 });
+      ear.scale.set(1, 1, 0.4); ear.position.set(s * 0.6, -0.04, -0.02); ear.rotation.set(0, s * 0.35, -s * 1.2); head.add(ear);
+    });
+    /* tall ridged black horns */
+    const horn = cosStd(0x15121a, { metal: 0.35, rough: 0.35 }), ridge = cosStd(0x2a2430, { metal: 0.4, rough: 0.4 });
+    [-1, 1].forEach(s => {
+      const pts = [[0.3, 0.5, -0.02], [0.46, 0.95, -0.08], [0.52, 1.45, -0.14], [0.46, 1.9, -0.12], [0.36, 2.2, -0.06]].map(([x, y, z]) => new V3(s * x, y, z));
+      const r0 = 0.17;
+      head.add(taperTube(pts.map(p => [p.x, p.y, p.z]), r0, 0.012, horn, 28));
+      const cv = new THREE.CatmullRomCurve3(pts), tg = new V3(), p = new V3(), Z = new V3(0, 0, 1);
+      for (let t = 0.08; t < 0.82; t += 0.085) {
+        cv.getPointAt(t, p); cv.getTangentAt(t, tg);
+        const rg = torus(Math.max(0.03, r0 + (0.012 - r0) * t) * 1.02, 0.018, ridge); rg.position.copy(p); rg.quaternion.setFromUnitVectors(Z, tg); rg.castShadow = false; head.add(rg);
+      }
+    });
+    /* gold crown with ruby spikes across the forehead */
+    const band = torus(0.7, 0.05, gold); band.rotation.x = Math.PI / 2 - 0.18; band.position.set(0, 0.27, 0.02); band.scale.set(1.02, 1, 1); head.add(band);
+    const ruby = cosGlow([2.8, 0.25, 0.3]);
+    const spike = (h, w) => { const sh = new THREE.Shape(); sh.moveTo(-w, 0); sh.lineTo(0, h); sh.lineTo(w, 0); sh.lineTo(0, -h * 0.25); sh.lineTo(-w, 0); return sh; };
+    [[-0.95, 0.16], [-0.62, 0.22], [-0.32, 0.18], [0, 0.34], [0.32, 0.18], [0.62, 0.22], [0.95, 0.16]].forEach(([a, h]) => {
+      const sp = extrude(spike(h, 0.09), gold, 0.03, 0.012, 2);
+      sp.position.set(Math.sin(a) * 0.72, 0.36 - Math.abs(a) * 0.08, Math.cos(a) * 0.72 * 0.96); sp.rotation.set(-0.18, a, 0); head.add(sp);
+      if (Math.abs(a) < 0.05 || Math.abs(Math.abs(a) - 0.62) < 0.05) { const g = mesh(new THREE.OctahedronGeometry(a ? 0.045 : 0.07, 0), ruby, false); g.scale.y = 1.4; g.position.set(Math.sin(a) * 0.77, 0.39 - Math.abs(a) * 0.08, Math.cos(a) * 0.77 * 0.96); head.add(g); }
+    });
+    /* bat wings: red membrane, black finger bones, bone claws */
+    const memb = cosStd(0xa0141c, { em: 0x3a0204, ei: 1, side: THREE.DoubleSide, rough: 0.6, metal: 0.05 });
+    const bone = cosStd(0x18141a, { metal: 0.3, rough: 0.45 }), claw = cosStd(0xe8d8b8, { keep: 1, rough: 0.4, metal: 0.1 });
+    const W = [0.95, 1.15], F = [[2.15, 0.95], [2.3, 0.2], [1.9, -0.5], [1.15, -0.78]];
+    const ws = new THREE.Shape(); ws.moveTo(0, -0.05); ws.lineTo(0.1, 0.12); ws.quadraticCurveTo(0.5, 0.75, W[0], W[1]); ws.lineTo(F[0][0], F[0][1]);
+    for (let i = 1; i < F.length; i++) { const a = F[i - 1], b = F[i]; ws.quadraticCurveTo((a[0] + b[0]) / 2 * 0.78 + W[0] * 0.22, (a[1] + b[1]) / 2 * 0.78 + W[1] * 0.22, b[0], b[1]); }
+    ws.quadraticCurveTo(0.55, -0.25, 0, -0.05);
+    [-1, 1].forEach(s => {
+      const pv = new THREE.Group(); pv.position.set(s * 0.22, 1.08, -0.4); pv.rotation.y = s * -0.25; H.add(pv);
+      const w = extrude(ws, memb, 0.015, 0.006, 1); w.scale.x = s; pv.add(w);
+      const wx = s * W[0], wy = W[1];
+      pv.add(taperTube([[0, 0, 0.02], [s * 0.45, 0.65, 0.03], [wx, wy, 0.02]], 0.07, 0.05, bone, 14));
+      F.forEach(([x, y], i) => {
+        pv.add(taperTube([[wx, wy, 0.02], [(wx + s * x) / 2, (wy + y) / 2 + 0.06, 0.03], [s * x, y, 0.02]], 0.045, 0.018, bone, 12));
+        const c = mesh(new THREE.ConeGeometry(0.035, 0.14, 8), claw); c.position.set(s * x, y, 0.02); c.rotation.z = Math.atan2(-(s * x - wx), y - wy); pv.add(c);
+      });
+      const tc = mesh(new THREE.ConeGeometry(0.06, 0.26, 8), claw); tc.position.set(wx - s * 0.05, wy + 0.16, 0.02); tc.rotation.z = s * 0.35; pv.add(tc);
+      ch.wings.push({ pv, s });
+    });
+    /* red scarf with a torn tail, short tattered cape */
+    const red = cosStd(0x9a1420, { rough: 0.75, metal: 0.05, side: THREE.DoubleSide });
+    const sc = torus(0.3, 0.08, red); sc.rotation.x = Math.PI / 2; sc.position.y = 1.3; sc.scale.set(1.05, 0.85, 1); H.add(sc);
+    const tailPv = new THREE.Group(); tailPv.position.set(0.12, 1.28, -0.22); H.add(tailPv);
+    tailPv.add(taperTube([[0, 0, 0], [0.12, -0.25, -0.15], [0.22, -0.5, -0.2], [0.35, -0.72, -0.18]], 0.08, 0.05, red, 14));
+    ch.scarves.push({ pv: tailPv, base: 0.25, i: 1 });
+    cosCape(ch, H, red, 0.95, 0.55);
+    /* leather belt with a gold buckle and a pouch */
+    const leather = cosStd(0x4a2a16, { rough: 0.6, metal: 0.1 });
+    const belt = torus(0.43, 0.045, leather); belt.rotation.x = Math.PI / 2; belt.position.y = 0.64; belt.scale.set(1.02, 0.84, 1); H.add(belt);
+    const bk = mesh(new THREE.BoxGeometry(0.16, 0.12, 0.04), gold); bk.position.set(0, 0.64, 0.37); H.add(bk);
+    const pouch = mesh(new THREE.BoxGeometry(0.14, 0.16, 0.1), leather); pouch.position.set(-0.36, 0.56, 0.18); pouch.rotation.y = -0.6; H.add(pouch);
+    /* gold frog closures down the chest */
+    for (let i = 0; i < 3; i++) { const f = mesh(new THREE.CapsuleGeometry(0.022, 0.14, 4, 8), gold); f.rotation.z = Math.PI / 2; f.position.set(0, 1.08 - i * 0.12, 0.31); H.add(f); }
+  }
+
+  if (id === 'emknight' || id === 'emmage' || id === 'emassassin' || id === 'emcleric') {
+    const emer = cosGlow([0.25, 2.8, 1.0]), emerSoft = cosAdd([0.3, 2.4, 1.0], 0.45);
+    const silver = cosStd(0xe4e8ee, { metal: 0.95, rough: 0.2 }), white = cosStd(0xf8f6f0, { rough: 0.6, metal: 0.05, side: THREE.DoubleSide });
+    const green = cosStd(0x147a40, { rough: 0.7, metal: 0.05, side: THREE.DoubleSide });
+    const gemAt = (parent, x, y, z, r = 0.06, sy = 1.5) => { const g = mesh(new THREE.OctahedronGeometry(r, 0), emer, false); g.scale.y = sy; g.position.set(x, y, z); parent.add(g); return g; };
+    const tiara = (parent, y, r, big = 0.12) => {   // gold crown band with emerald points
+      const b = torus(r, 0.035, gold); b.rotation.x = Math.PI / 2; b.position.y = y; parent.add(b);
+      [-0.9, -0.45, 0, 0.45, 0.9].forEach(a => { const h = a ? 0.14 : 0.24; const sh = new THREE.Shape(); sh.moveTo(-0.07, 0); sh.lineTo(0, h); sh.lineTo(0.07, 0); sh.lineTo(-0.07, 0);
+        const p = extrude(sh, gold, 0.025, 0.01, 2); p.position.set(Math.sin(a) * r, y, Math.cos(a) * r); p.rotation.y = a; parent.add(p);
+        gemAt(parent, Math.sin(a) * (r + 0.03), y + (a ? 0.08 : big), Math.cos(a) * (r + 0.03), a ? 0.035 : 0.06); });
+    };
+    if (id === 'emknight') {
+      /* closed silver helm, dark visor, gold crest wings, emerald brow gem */
+      head.add(lathe([[0, 0.8], [0.44, 0.72], [0.74, 0.44], [0.82, 0.02], [0.8, -0.42], [0.66, -0.7]], silver, { segs: 40, n: 22 }));
+      const vis = cosStd(0x0a0c10, { rough: 0.3, metal: 0.6 });
+      const vs = mesh(new THREE.BoxGeometry(0.62, 0.12, 0.1), vis, false); vs.position.set(0, 0.0, 0.79); head.add(vs);
+      const vs2 = mesh(new THREE.BoxGeometry(0.1, 0.42, 0.1), vis, false); vs2.position.set(0, -0.2, 0.8); head.add(vs2);
+      cosLine(head, [[0, 0.82, 0.1], [0, 0.55, 0.7], [0, 0.12, 0.84]], 0.04, gold);
+      gemAt(head, 0, 0.38, 0.8, 0.07);
+      [-1, 1].forEach(s => { for (let i = 0; i < 3; i++) { const f = extrude(leafShape(0.6 - i * 0.12, 0.12), gold, 0.02, 0.008, 2); f.position.set(s * 0.76, 0.3, -0.05); f.rotation.set(0, s * -0.3, -s * (0.25 + i * 0.3)); head.add(f); } });
+      /* gold lion-sun crest on the chest */
+      const crest = mesh(new THREE.SphereGeometry(0.16, 18, 12), gold); crest.scale.set(1, 1, 0.45); crest.position.set(0, 0.98, 0.33); H.add(crest);
+      const mane = new THREE.Shape(); for (let i = 0; i <= 20; i++) { const a = i / 20 * TAU, r = i % 2 ? 0.17 : 0.25; i ? mane.lineTo(Math.cos(a) * r, Math.sin(a) * r) : mane.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+      const mn = extrude(mane, gold, 0.03, 0.01, 2); mn.position.set(0, 0.98, 0.3); H.add(mn);
+      gemAt(H, 0, 0.74, 0.37, 0.05);
+      /* emerald dragon wings with gold bones */
+      const memb = cosAdd([0.25, 2.2, 0.8], 0.55);
+      const ws = new THREE.Shape(); ws.moveTo(0, 0); ws.lineTo(0.4, 1.6); ws.quadraticCurveTo(0.85, 1.1, 1.3, 1.4); ws.quadraticCurveTo(1.4, 0.85, 1.95, 0.95); ws.quadraticCurveTo(1.8, 0.45, 2.25, 0.25); ws.quadraticCurveTo(1.1, -0.05, 0, 0);
+      [-1, 1].forEach(s => {
+        const pv = new THREE.Group(); pv.position.set(s * 0.24, 1.1, -0.4); H.add(pv);
+        const w = extrude(ws, memb, 0.015, 0.006, 1); w.scale.x = s; pv.add(w);
+        [[0.4, 1.6], [1.3, 1.4], [1.95, 0.95], [2.25, 0.25]].forEach(([x, y]) => { cosLine(pv, [[0, 0, 0.02], [s * x * 0.5, y * 0.55, 0.03], [s * x, y, 0.02]], 0.035, gold); const c = mesh(new THREE.ConeGeometry(0.045, 0.16, 8), gold); c.position.set(s * x, y + 0.06, 0.02); pv.add(c); });
+        ch.wings.push({ pv, s });
+      });
+      cosCape(ch, H, green, 1.2, 0.6);
+    }
+    if (id === 'emmage') {
+      cosHair(head, cosStd(0xf0e2b8, { keep: 1, rough: 0.5, metal: 0.05 }), true);
+      /* floating gold-and-emerald crown */
+      const cr = new THREE.Group(); cr.position.y = 0.95; head.add(cr); tiara(cr, 0, 0.42, 0.16);
+      (ch.sway || (ch.sway = [])).push({ g: cr, ax: 'y', amp: 0.25, f: 0.9 });
+      /* translucent fairy wings: two big upper lobes, two small lower ones, gold veins */
+      [-1, 1].forEach(s => {
+        const pv = new THREE.Group(); pv.position.set(s * 0.2, 1.1, -0.38); H.add(pv);
+        [[1.6, 0.55, 0.55], [1.05, 0.42, 1.75]].forEach(([len, wid, rz]) => {
+          const l = extrude(leafShape(len, wid), emerSoft, 0.01, 0.004, 1); l.rotation.z = -s * rz; pv.add(l);
+          const v = extrude(leafShape(len * 0.9, 0.025), gold, 0.012, 0.004, 1); v.rotation.z = -s * rz; v.position.z = 0.015; pv.add(v);
+        });
+        ch.wings.push({ pv, s });
+      });
+      /* white robe with green stole and gold hem */
+      cosRobe(H, white, gold, 0.72, 0.45, 0.9);
+      [-1, 1].forEach(s => { cosLine(H, [[s * 0.2, 1.22, 0.24], [s * 0.17, 0.7, 0.4], [s * 0.24, 0.08, 0.82]], 0.07, green); gemAt(H, s * 0.19, 0.55, 0.5, 0.04); });
+      /* emerald shards drifting around */
+      const og = new THREE.Group(); og.position.y = 1.1; H.add(og);
+      for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; gemAt(og, Math.cos(a) * 1.25, Math.sin(i * 2.1) * 0.3, Math.sin(a) * 1.25, 0.07, 1.8); }
+      cosOrbit(ch, og, 0.7);
+    }
+    if (id === 'emassassin') {
+      /* white hood with gold rim and a green face scarf */
+      head.add(lathe([[0, 0.9], [0.45, 0.8], [0.78, 0.48], [0.9, 0.05], [0.88, -0.35], [0.8, -0.65]], white, { segs: 40, phiStart: 0.95, phiLength: TAU - 1.9, n: 20 }));
+      head.add(lathe([[0.79, -0.62], [0.83, -0.68], [0.8, -0.7]], gold, { segs: 40, phiStart: 0.95, phiLength: TAU - 1.9, n: 4 }));
+      cosLine(head, [[-0.42, 0.62, 0.62], [0, 0.82, 0.48], [0.42, 0.62, 0.62]], 0.025, gold);
+      [-1, 1].forEach(s => { const f = extrude(leafShape(0.32, 0.09), gold, 0.02, 0.008, 2); f.position.set(s * 0.5, 0.6, 0.35); f.rotation.set(-0.5, 0, -s * 0.9); head.add(f); });
+      const scarf = lathe([[0.62, -0.22], [0.66, -0.4], [0.6, -0.6], [0.5, -0.72]], green, { segs: 40, phiStart: -1.3, phiLength: 2.6, n: 8 }); head.add(scarf);
+      const tail = new THREE.Group(); tail.position.set(-0.1, 1.28, -0.22); H.add(tail);
+      tail.add(taperTube([[0, 0, 0], [-0.15, -0.2, -0.2], [-0.3, -0.45, -0.3], [-0.4, -0.75, -0.3]], 0.08, 0.05, green, 14)); ch.scarves.push({ pv: tail, base: 0.25, i: 1 });
+      /* green feather wings with white coverts */
+      const fm = cosStd(0x1aa050, { em: 0x0a6a2a, ei: 0.5, rough: 0.55, metal: 0.05, side: THREE.DoubleSide });
+      cosFeatherWings(ch, H, { len: 1.55, n: 8, feather: fm, tip: emer, from: 0.35, to: 1.85 });
+      /* crossed leather straps, belt and pouch */
+      const leather = cosStd(0x5a3418, { rough: 0.65, metal: 0.1 });
+      cosLine(H, [[-0.32, 1.18, 0.22], [0, 0.92, 0.34], [0.33, 0.62, 0.32]], 0.04, leather);
+      const belt = torus(0.43, 0.045, leather); belt.rotation.x = Math.PI / 2; belt.position.y = 0.64; belt.scale.set(1.02, 0.84, 1); H.add(belt);
+      const bk = mesh(new THREE.BoxGeometry(0.14, 0.12, 0.04), gold); bk.position.set(0, 0.64, 0.37); H.add(bk); gemAt(H, 0, 0.64, 0.4, 0.035);
+      const pouch = mesh(new THREE.BoxGeometry(0.14, 0.16, 0.1), leather); pouch.position.set(0.36, 0.56, 0.18); pouch.rotation.y = 0.6; H.add(pouch);
+      cosCape(ch, H, green, 1.15, 0.55);
+    }
+    if (id === 'emcleric') {
+      cosHair(head, cosStd(0xfff0c8, { keep: 1, rough: 0.5, metal: 0.05 }), true);
+      tiara(head, 0.3, 0.7, 0.14);
+      /* gold halo with a thorn-star crown above it */
+      const halo = torus(0.42, 0.03, cosGlow([2.8, 2.3, 0.8])); halo.rotation.x = Math.PI / 2; halo.position.y = 1.0; halo.castShadow = false; head.add(halo);
+      const star = new THREE.Shape(); for (let i = 0; i <= 8; i++) { const a = i / 8 * TAU + Math.PI / 2, r = i % 2 ? 0.05 : 0.17; i ? star.lineTo(Math.cos(a) * r, Math.sin(a) * r) : star.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+      const st = extrude(star, cosGlow([2.4, 2.8, 1.8]), 0.02, 0.005, 1); st.position.set(0, 1.22, 0); head.add(st);
+      /* pale green angel wings with gold edges */
+      const fm = cosStd(0xe8fff0, { em: 0x40e080, ei: 0.4, rough: 0.55, metal: 0.05, side: THREE.DoubleSide });
+      cosFeatherWings(ch, H, { len: 1.6, n: 8, feather: fm, tip: gold });
+      /* white robe, green stole with gold trim, emerald scripture in the off hand */
+      cosRobe(H, white, gold, 0.72, 0.45, 0.9);
+      [-1, 1].forEach(s => { cosLine(H, [[s * 0.18, 1.22, 0.25], [s * 0.15, 0.7, 0.41], [s * 0.2, 0.06, 0.82]], 0.075, green); cosLine(H, [[s * 0.27, 1.2, 0.22], [s * 0.24, 0.7, 0.4], [s * 0.3, 0.06, 0.8]], 0.02, gold); });
+      gemAt(H, 0, 0.98, 0.36, 0.06);
+      const book = new THREE.Group(); book.position.set(-0.05, -0.42, 0.18); book.rotation.set(0.3, -0.9, 0); ch.arms.R.g.add(book);
+      const cover = mesh(new THREE.BoxGeometry(0.34, 0.44, 0.1), cosStd(0x0e5a30, { rough: 0.5, metal: 0.2 })); book.add(cover);
+      const pages = mesh(new THREE.BoxGeometry(0.3, 0.4, 0.11), cosStd(0xf4ecd0, { rough: 0.8, metal: 0 })); pages.position.x = 0.01; book.add(pages);
+      const bg = mesh(new THREE.OctahedronGeometry(0.06, 0), emer, false); bg.position.z = 0.06; book.add(bg);
+      const bt = torus(0.1, 0.012, gold); bt.position.z = 0.056; book.add(bt);
+    }
+  }
+
+  if (id === 'thunder' || id === 'phoenix' || id === 'celestial' || id === 'void') {
+    const fx = ch.fx || (ch.fx = []);
+    const glowAt = (parent, geo, mat, x, y, z) => { const m = mesh(geo, mat, false); m.position.set(x, y, z); parent.add(m); return m; };
+    const zig = (a, b, n, amp, seed) => { const p = []; let r = seed; const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280 - 0.5;
+      for (let i = 0; i <= n; i++) { const t = i / n, k = i && i < n ? amp : 0; p.push([a[0] + (b[0] - a[0]) * t + rnd() * k, a[1] + (b[1] - a[1]) * t + rnd() * k, a[2] + (b[2] - a[2]) * t + rnd() * k * 0.4]); } return p; };
+    const bolt = (parent, a, b, mat, seed, r = 0.018, n = 7, amp = 0.22) => { const g = new THREE.Group(); const p = zig(a, b, n, amp, seed);
+      for (let i = 0; i < p.length - 1; i++) cosLine(g, [p[i], p[i + 1]], r, mat); parent.add(g); return g; };
+    const helm = (shell, visCol = 0x08090c) => {   // closed great helm with a T visor
+      head.add(lathe([[0, 0.82], [0.45, 0.74], [0.75, 0.45], [0.83, 0.02], [0.81, -0.42], [0.67, -0.72]], shell, { segs: 44, n: 22 }));
+      const vis = cosStd(visCol, { rough: 0.3, metal: 0.5 });
+      glowAt(head, new THREE.BoxGeometry(0.66, 0.13, 0.1), vis, 0, 0.0, 0.8); glowAt(head, new THREE.BoxGeometry(0.12, 0.44, 0.1), vis, 0, -0.22, 0.81);
+      const brow = torus(0.8, 0.035, gold, Math.PI * 0.9); brow.rotation.set(Math.PI / 2 - 0.05, 0, Math.PI * 0.05); brow.position.y = 0.16; head.add(brow);
+      cosLine(head, [[0, 0.84, 0.05], [0, 0.6, 0.66], [0, 0.18, 0.84]], 0.035, gold);
+    };
+    const chestStar = (col, y = 0.98, n = 8, big = 0.26) => {   // gold star crest with a glowing gem
+      const sh = new THREE.Shape(); for (let i = 0; i <= n * 2; i++) { const a = i / (n * 2) * TAU + Math.PI / 2, r = i % 2 ? big * 0.42 : (i % 4 ? big * 0.7 : big); i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+      const e = extrude(sh, gold, 0.03, 0.01, 2); e.position.set(0, y, 0.3); H.add(e);
+      const g = mesh(new THREE.OctahedronGeometry(0.085, 0), cosGlow(col), false); g.scale.set(1, 1.35, 0.7); g.position.set(0, y, 0.37); H.add(g);
+      return g;
+    };
+    const tabard = (mat, hemMat, flame = false) => {   // front cloth panel from belt to knees
+      const sh = new THREE.Shape(); sh.moveTo(-0.17, 0); sh.lineTo(0.17, 0);
+      if (flame) { sh.lineTo(0.2, -0.45); sh.quadraticCurveTo(0.24, -0.62, 0.12, -0.72); sh.quadraticCurveTo(0.1, -0.55, 0.05, -0.6); sh.quadraticCurveTo(0.04, -0.82, -0.04, -0.88); sh.quadraticCurveTo(-0.06, -0.62, -0.1, -0.64); sh.quadraticCurveTo(-0.24, -0.6, -0.2, -0.45); }
+      else { sh.lineTo(0.19, -0.6); sh.lineTo(0, -0.74); sh.lineTo(-0.19, -0.6); }
+      sh.lineTo(-0.17, 0);
+      const t = extrude(sh, mat, 0.02, 0.006, 1); t.position.set(0, 0.62, 0.36); t.rotation.x = 0.08; H.add(t);
+      if (hemMat) { const pts = flame ? [[-0.2, -0.45], [-0.1, -0.64], [-0.04, -0.88], [0.05, -0.6], [0.12, -0.72], [0.2, -0.45]] : [[-0.19, -0.6], [0, -0.74], [0.19, -0.6]];
+        cosLine(t, pts.map(([x, y]) => [x, y, 0.025]), 0.016, hemMat); }
+      return t;
+    };
+
+    if (id === 'thunder') {
+      const steel = cosStd(0xb8c4d8, { metal: 0.95, rough: 0.2 }), bolt1 = cosGlow([0.6, 2.4, 2.8]), boltW = cosGlow([2.2, 2.7, 2.8]);
+      helm(steel);
+      [-1, 1].forEach(s => {
+        cosHorn(head, s, [[0.55, 0.5, 0], [0.8, 0.82, -0.05], [0.86, 1.18, -0.15], [0.72, 1.42, -0.22]], 0.1, bolt1);
+        for (let i = 0; i < 2; i++) { const f = extrude(leafShape(0.5 - i * 0.12, 0.11), gold, 0.02, 0.008, 2); f.position.set(s * 0.78, 0.22, -0.12); f.rotation.set(0, s * -0.3, -s * (0.35 + i * 0.35)); head.add(f); }
+      });
+      glowAt(head, new THREE.OctahedronGeometry(0.07, 0), bolt1, 0, 0.4, 0.8).scale.y = 1.5;
+      /* white fur collar */
+      const fur = cosStd(0xf2f4f8, { rough: 0.95, metal: 0, keep: 1 });
+      for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, b = mesh(new THREE.SphereGeometry(0.11, 10, 8), fur); b.position.set(Math.sin(a) * 0.36, 1.3 + Math.sin(i * 1.7) * 0.02, Math.cos(a) * 0.3); H.add(b); }
+      chestStar([0.4, 2.4, 2.8], 0.96, 4, 0.24);
+      cosLine(H, [[-0.25, 1.1, 0.28], [-0.12, 0.98, 0.33], [-0.18, 0.82, 0.34], [-0.06, 0.66, 0.36]], 0.018, bolt1);
+      cosLine(H, [[0.25, 1.1, 0.28], [0.12, 0.98, 0.33], [0.18, 0.82, 0.34], [0.06, 0.66, 0.36]], 0.018, bolt1);
+      tabard(cosStd(0x24447e, { rough: 0.7, metal: 0.1, side: THREE.DoubleSide }), gold);
+      /* storm feather wings: steel-blue feathers lit from inside, with lightning running along them */
+      const fm = cosStd(0x9ac0ff, { em: 0x2a8aff, ei: 0.7, rough: 0.5, metal: 0.2, side: THREE.DoubleSide });
+      cosFeatherWings(ch, H, { len: 1.7, n: 8, feather: fm, tip: bolt1, from: 0.3, to: 1.85 });
+      const arcs = [];
+      ch.wings.forEach(({ pv, s }, wi) => { for (let k = 0; k < 3; k++) { const a = 0.45 + k * 0.55, L = 1.5 - k * 0.2; arcs.push(bolt(pv, [0, 0, 0.06], [s * Math.sin(a) * L, Math.cos(a) * L, 0.06], k % 2 ? boltW : bolt1, 7 + wi * 13 + k * 5, 0.02, 8, 0.18)); } });
+      /* arcs crackling around the body */
+      const ring = new THREE.Group(); ring.position.y = 0.9; H.add(ring);
+      for (let k = 0; k < 5; k++) { const a = k / 5 * TAU; const g = bolt(ring, [Math.cos(a) * 0.75, 0.6, Math.sin(a) * 0.75], [Math.cos(a + 0.6) * 0.85, -0.5, Math.sin(a + 0.6) * 0.85], k % 2 ? boltW : bolt1, 31 + k * 7, 0.016, 7, 0.25); arcs.push(g); }
+      cosOrbit(ch, ring, 1.6);
+      let last = -1; fx.push(t => { const q = Math.floor(t * 12); if (q === last) return; last = q; arcs.forEach((g, i) => { g.visible = ((q * 7 + i * 13) % 5) < 2; }); });
+      cosCape(ch, H, cosStd(0x1e3a78, { rough: 0.75, metal: 0.05, side: THREE.DoubleSide }), 1.2, 0.6);
+    }
+
+    if (id === 'phoenix') {
+      const red = cosStd(0xc0300c, { metal: 0.85, rough: 0.28 }), fire = cosGlow([2.8, 1.0, 0.1]), flameY = cosGlow([2.8, 2.0, 0.4]);
+      helm(red, 0x140402);
+      /* gold phoenix crest and a living flame on top of the helm */
+      for (let i = -2; i <= 2; i++) { const f = extrude(leafShape(0.55 - Math.abs(i) * 0.08, 0.12), gold, 0.02, 0.008, 2); f.position.set(i * 0.06, 0.72, -0.1); f.rotation.set(-0.25, 0, -i * 0.32); head.add(f); }
+      [-1, 1].forEach(s => { for (let i = 0; i < 3; i++) { const f = extrude(leafShape(0.48 - i * 0.1, 0.11), i ? red : gold, 0.02, 0.008, 2); f.position.set(s * 0.78, 0.25, -0.1); f.rotation.set(0, s * -0.3, -s * (0.3 + i * 0.32)); head.add(f); } });
+      const fl = new THREE.Group(); fl.position.set(0, 1.25, -0.05); head.add(fl);
+      const fo = mesh(new THREE.ConeGeometry(0.16, 0.55, 12), cosAdd([2.8, 0.9, 0.1], 0.75), false); fo.position.y = 0.2; fl.add(fo);
+      const fi = mesh(new THREE.ConeGeometry(0.08, 0.35, 10), cosAdd([2.8, 2.2, 0.6], 0.9), false); fi.position.y = 0.12; fl.add(fi);
+      fx.push(t => { fl.scale.set(1 + Math.sin(t * 13) * 0.08, 1 + Math.sin(t * 9.3) * 0.18, 1); fl.rotation.z = Math.sin(t * 5.1) * 0.12; });
+      glowAt(head, new THREE.OctahedronGeometry(0.07, 0), flameY, 0, 0.4, 0.8).scale.y = 1.5;
+      /* phoenix emblem on the chest: gold spread wings around a fire gem */
+      [-1, 1].forEach(s => { for (let i = 0; i < 4; i++) { const f = extrude(leafShape(0.3 - i * 0.04, 0.07), gold, 0.02, 0.006, 2); f.position.set(s * 0.06, 1.0, 0.32); f.rotation.set(0, 0, -s * (0.45 + i * 0.28)); H.add(f); } });
+      chestStar([2.8, 1.3, 0.2], 1.0, 5, 0.14);
+      cosLine(H, [[-0.22, 0.92, 0.33], [-0.1, 0.78, 0.35], [0, 0.66, 0.37]], 0.018, fire); cosLine(H, [[0.22, 0.92, 0.33], [0.1, 0.78, 0.35], [0, 0.66, 0.37]], 0.018, fire);
+      tabard(cosStd(0x9a1606, { rough: 0.7, metal: 0.1, side: THREE.DoubleSide }), fire, true);
+      /* blazing phoenix wings: two layers of feathers plus a pulsing flame sheen */
+      const fA = cosStd(0xff6a10, { em: 0xff3a00, ei: 1.1, rough: 0.5, metal: 0.1, side: THREE.DoubleSide }), fB = cosStd(0xffc040, { em: 0xff9a00, ei: 1.2, rough: 0.5, metal: 0.1, side: THREE.DoubleSide });
+      cosFeatherWings(ch, H, { len: 1.8, n: 9, feather: fA, tip: fB, from: 0.2, to: 1.95 });
+      const sheen = cosAdd([2.8, 0.8, 0.1], 0.35);
+      ch.wings.forEach(({ pv, s }) => { for (let i = 0; i < 6; i++) { const f = extrude(leafShape(1.9 - i * 0.12, 0.3), sheen, 0.01, 0.004, 1); f.rotation.z = -s * (0.2 + i * 0.32); f.position.z = -0.05; pv.add(f); } });
+      fx.push(t => { sheen.opacity = 0.25 + 0.18 * (Math.sin(t * 7) * 0.5 + Math.sin(t * 11.3) * 0.5); });
+      /* flame tongues licking up from the shoulders */
+      [-1, 1].forEach(s => { const g = new THREE.Group(); g.position.set(s * 0.5, 1.4, 0); H.add(g); const c = mesh(new THREE.ConeGeometry(0.09, 0.4, 10), cosAdd([2.8, 1.2, 0.15], 0.7), false); c.position.y = 0.15; g.add(c);
+        fx.push(t => { g.scale.y = 1 + Math.sin(t * 10 + s) * 0.25; g.rotation.z = -s * 0.3 + Math.sin(t * 6 + s) * 0.1; }); });
+      cosCape(ch, H, cosStd(0xa01806, { rough: 0.7, metal: 0.05, side: THREE.DoubleSide, em: 0x400400, ei: 1 }), 1.25, 0.62);
+    }
+
+    if (id === 'celestial') {
+      const white = cosStd(0xf4f4f8, { metal: 0.75, rough: 0.2 }), blue = cosGlow([0.6, 1.6, 2.8]), sun = cosGlow([2.8, 2.4, 1.0]);
+      helm(white, 0x0c0e18);
+      [-1, 1].forEach(s => { for (let i = 0; i < 4; i++) { const f = extrude(leafShape(0.7 - i * 0.12, 0.13), i % 2 ? white : gold, 0.02, 0.008, 2); f.position.set(s * 0.78, 0.25, -0.1); f.rotation.set(0, s * -0.3, -s * (0.2 + i * 0.28)); head.add(f); } });
+      const fan = extrude(leafShape(0.5, 0.14), gold, 0.02, 0.008, 2); fan.position.set(0, 0.75, -0.05); fan.rotation.set(-0.3, 0, Math.PI / 2 - Math.PI / 2); head.add(fan);
+      glowAt(head, new THREE.OctahedronGeometry(0.07, 0), blue, 0, 0.4, 0.8).scale.y = 1.5;
+      const halo = torus(0.5, 0.035, sun); halo.rotation.x = Math.PI / 2 - 0.2; halo.position.set(0, 1.15, -0.1); halo.castShadow = false; head.add(halo);
+      chestStar([0.6, 1.8, 2.8], 0.98, 4, 0.3);
+      tabard(cosStd(0xfffaf0, { rough: 0.7, metal: 0.05, side: THREE.DoubleSide }), gold);
+      cosLine(H, [[0, 0.6, 0.39], [0, -0.05, 0.44]], 0.03, cosStd(0x2a5ab0, { rough: 0.6, metal: 0.1 }));
+      /* great angel wings, two layers */
+      const fm = cosStd(0xffffff, { em: 0xffe8b0, ei: 0.45, rough: 0.55, metal: 0.05, side: THREE.DoubleSide });
+      cosFeatherWings(ch, H, { y: 1.2, len: 1.85, n: 9, feather: fm, tip: gold, from: 0.25, to: 1.7 });
+      cosFeatherWings(ch, H, { y: 0.95, len: 1.2, n: 6, feather: fm, tip: gold, from: 1.1, to: 2.2, cover: false });
+      /* holy rune circle turning behind the back */
+      const S = 512, cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d');
+      c.translate(S / 2, S / 2); c.strokeStyle = '#fff2c0'; c.fillStyle = '#fff2c0'; c.shadowColor = '#ffd060'; c.shadowBlur = 10;
+      [[236, 5], [214, 2], [150, 3], [128, 2]].forEach(([r, w]) => { c.lineWidth = w; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); });
+      c.font = 'bold 26px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const G = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ';
+      for (let i = 0; i < 24; i++) { c.save(); c.rotate(i / 24 * TAU); c.fillText(G[i], 0, -182); c.restore(); }
+      c.lineWidth = 2; c.beginPath(); for (let i = 0; i <= 6; i++) { const a = i / 6 * TAU * 2 - Math.PI / 2; const x = Math.cos(a) * 128, y = Math.sin(a) * 128; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
+      for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; c.beginPath(); c.arc(Math.cos(a) * 236, Math.sin(a) * 236, 9, 0, TAU); c.fill(); }
+      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+      const rc = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), new THREE.MeshBasicMaterial({ map: tex, color: hdr(...cosTc([2.4, 2.0, 1.0])), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+      rc.position.set(0, 1.25, -0.75); H.add(rc); cosOrbit(ch, rc, 0.35, 'z');
+      cosCape(ch, H, cosStd(0xfffaf0, { rough: 0.75, metal: 0.05, side: THREE.DoubleSide }), 1.25, 0.62);
+    }
+
+    if (id === 'void') {
+      const shadow = cosStd(0x1a1022, { rough: 0.8, metal: 0.05, side: THREE.DoubleSide }), vio = cosGlow([1.8, 0.4, 2.8]), vio2 = cosGlow([2.4, 1.2, 2.8]);
+      /* deep hood with an empty dark face and two violet eyes */
+      head.add(lathe([[0, 0.95], [0.48, 0.84], [0.82, 0.5], [0.94, 0.05], [0.92, -0.38], [0.84, -0.7]], shadow, { segs: 44, phiStart: 0.85, phiLength: TAU - 1.7, n: 22 }));
+      head.add(lathe([[0.83, -0.66], [0.88, -0.72], [0.84, -0.75]], vio, { segs: 44, phiStart: 0.85, phiLength: TAU - 1.7, n: 4 }));
+      const voidFace = mesh(new THREE.SphereGeometry(0.66, 28, 18), new THREE.MeshBasicMaterial({ color: 0x040208 }), false); voidFace.scale.set(1.05, 0.98, 1.02); head.add(voidFace);
+      [-1, 1].forEach(s => { const e = mesh(new THREE.SphereGeometry(0.06, 12, 8), vio2, false); e.scale.set(1.5, 0.55, 0.5); e.position.set(s * 0.22, -0.02, 0.66); e.rotation.z = s * 0.25; head.add(e); });
+      fx.push(t => { const k = 0.85 + 0.15 * Math.sin(t * 2.2); head.children.forEach(o => { if (o.material === vio2) o.scale.x = 1.5 * k; }); });
+      [-1, 1].forEach(s => cosHorn(head, s, [[0.48, 0.62, -0.05], [0.78, 0.95, -0.15], [0.8, 1.3, -0.3], [0.6, 1.5, -0.4]], 0.12, cosStd(0x2a1640, { metal: 0.5, rough: 0.3 }), vio));
+      /* floating thorn crown */
+      const crown = new THREE.Group(); crown.position.y = 1.35; head.add(crown);
+      const cb = torus(0.36, 0.025, vio); cb.rotation.x = Math.PI / 2; crown.add(cb);
+      for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, sp = mesh(new THREE.ConeGeometry(0.045, i % 3 ? 0.2 : 0.32, 6), cosStd(0x2a1640, { metal: 0.6, rough: 0.3, em: 0x5a10a0, ei: 0.8 })); sp.position.set(Math.sin(a) * 0.36, 0.1, Math.cos(a) * 0.36); crown.add(sp); }
+      cosOrbit(ch, crown, 0.6); fx.push(t => { crown.position.y = 1.35 + Math.sin(t * 1.7) * 0.06; });
+      /* violet seams on the armour */
+      cosLine(H, [[-0.24, 1.12, 0.28], [-0.1, 0.96, 0.33], [-0.18, 0.8, 0.34], [-0.05, 0.64, 0.36]], 0.018, vio);
+      cosLine(H, [[0.24, 1.12, 0.28], [0.1, 0.96, 0.33], [0.18, 0.8, 0.34], [0.05, 0.64, 0.36]], 0.018, vio);
+      chestStar([1.8, 0.4, 2.8], 0.98, 3, 0.16);
+      tabard(cosStd(0x2a1240, { rough: 0.7, metal: 0.1, side: THREE.DoubleSide }), vio);
+      /* bat wings with a starfield membrane */
+      const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d');
+      const gr = c.createRadialGradient(S * 0.3, S * 0.3, 10, S / 2, S / 2, S * 0.7); gr.addColorStop(0, '#6a2ab0'); gr.addColorStop(0.5, '#2a0e50'); gr.addColorStop(1, '#0a0418'); c.fillStyle = gr; c.fillRect(0, 0, S, S);
+      for (let i = 0; i < 160; i++) { c.fillStyle = `rgba(${200 + (i % 55)},${180 + (i % 70)},255,${0.4 + (i % 6) / 10})`; const r = i % 17 ? 0.8 : 2; c.beginPath(); c.arc((i * 97) % S, (i * 57 + i * i) % S, r, 0, TAU); c.fill(); }
+      const st = new THREE.CanvasTexture(cv); st.colorSpace = THREE.SRGBColorSpace;
+      const memb = new THREE.MeshStandardMaterial({ map: st, emissive: 0xffffff, emissiveMap: st, emissiveIntensity: 0.8, roughness: 0.6, side: THREE.DoubleSide, transparent: true, opacity: 0.95 });
+      const bone = cosStd(0x140a1c, { metal: 0.4, rough: 0.4 });
+      const W = [0.9, 1.2], F = [[2.1, 1.05], [2.3, 0.3], [1.95, -0.45], [1.2, -0.75]];
+      const ws = new THREE.Shape(); ws.moveTo(0, -0.05); ws.lineTo(0.1, 0.12); ws.quadraticCurveTo(0.45, 0.8, W[0], W[1]); ws.lineTo(F[0][0], F[0][1]);
+      for (let i = 1; i < F.length; i++) { const a = F[i - 1], b = F[i]; ws.quadraticCurveTo((a[0] + b[0]) / 2 * 0.78 + W[0] * 0.22, (a[1] + b[1]) / 2 * 0.78 + W[1] * 0.22, b[0], b[1]); }
+      ws.quadraticCurveTo(0.55, -0.25, 0, -0.05);
+      const sg = new THREE.ShapeGeometry(ws, 24), uv = sg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 2.4, (uv.getY(i) + 0.8) / 2.1);
+      [-1, 1].forEach(s => {
+        const pv = new THREE.Group(); pv.position.set(s * 0.22, 1.1, -0.42); pv.rotation.y = s * -0.25; H.add(pv);
+        const w = mesh(sg, memb, false); w.scale.x = s; pv.add(w);
+        const wx = s * W[0], wy = W[1];
+        pv.add(taperTube([[0, 0, 0.02], [s * 0.42, 0.68, 0.03], [wx, wy, 0.02]], 0.065, 0.045, bone, 14));
+        F.forEach(([x, y]) => { pv.add(taperTube([[wx, wy, 0.02], [(wx + s * x) / 2, (wy + y) / 2 + 0.06, 0.03], [s * x, y, 0.02]], 0.04, 0.015, bone, 12)); const tip = mesh(new THREE.SphereGeometry(0.035, 8, 6), vio, false); tip.position.set(s * x, y, 0.02); pv.add(tip); });
+        const tc = mesh(new THREE.ConeGeometry(0.055, 0.24, 8), bone); tc.position.set(wx - s * 0.05, wy + 0.15, 0.02); tc.rotation.z = s * 0.35; pv.add(tc);
+        ch.wings.push({ pv, s });
+      });
+      /* violet mist wisps circling the body */
+      const mist = new THREE.Group(); mist.position.y = 0.5; H.add(mist); const mm = cosAdd([1.0, 0.2, 1.8], 0.28);
+      const wisps = []; for (let i = 0; i < 7; i++) { const m = mesh(new THREE.SphereGeometry(0.22 + (i % 3) * 0.06, 12, 8), mm, false); const a = i / 7 * TAU; m.position.set(Math.cos(a) * 0.75, (i % 3) * 0.25, Math.sin(a) * 0.75); m.scale.set(1.6, 0.7, 1); mist.add(m); wisps.push(m); }
+      cosOrbit(ch, mist, -0.9); fx.push(t => { wisps.forEach((m, i) => { m.position.y = ((t * 0.25 + i * 0.37) % 1) * 1.2 - 0.2; }); mm.opacity = 0.22 + 0.08 * Math.sin(t * 1.5); });
+      cosCape(ch, H, cosStd(0x1e0e30, { rough: 0.8, metal: 0.05, side: THREE.DoubleSide }), 1.3, 0.62);
+    }
+  }
+
+  if (ch.spin || ch.sway || ch.fx) ch.anim = t => {
+    (ch.fx || []).forEach(f => f(t));
     (ch.spin || []).forEach(o => { o.g.rotation[o.ax] = t * o.sp; });
     (ch.sway || []).forEach(o => { o.g.rotation[o.ax] = Math.sin(t * o.f) * o.amp; });
   };
@@ -6746,7 +7133,7 @@ function eqStats() {
 }
 function calcStats() {
   const sb = bfv('stat'), a0 = pl.attr, a = sb ? { ...a0, str: Math.round(a0.str * (1 + sb)), agi: Math.round(a0.agi * (1 + sb)), vit: Math.round(a0.vit * (1 + sb)) } : a0;   // berserker frenzy
-  const C = CLASSES[pl.cls], c = C.st, L = pl.level - 1, g = eqStats(), w = C.pw, pb = petBonus(), rb = runeBonus();
+  const C = CLASSES[pl.cls], c = C.st, L = pl.level - 1, g = ccAdd(eqStats()), w = C.pw, pb = petBonus(), rb = runeBonus();
   const base = 12 + 4.5 * L + g.atk, gdef = Math.min(0.6, g.def);
   S = {
     maxHp: Math.round((100 + 22 * L + a.vit * 14 + a.str * 2 + g.hp) * c.hp * (1 + pb.hp) * (1 + rb.hp)),
@@ -6766,6 +7153,7 @@ function calcStats() {
     bossDmg: rb.bossDmg || 0, bossDef: Math.min(0.6, rb.bossDef || 0),
     dashCd: c.dashCd || 2.2, next: expNext(pl.level), goldMul: 1 + pb.gold + a.luk * 0.002, expMul: 1 + pb.exp,
   };
+  ccPost(S);
   const P = PATHS[pl.cls][pl.path] || PATHS[pl.cls][0];
   S.atk = C.attack === 'orb' || P.basicMag ? S.matk : S.patk;
   refreshWeaponLook();
@@ -6781,7 +7169,7 @@ const Q = { stage: 0, prog: 0 };
 const SAVE_KEY = 'emerald-legends-v1';
 const saveData = () => ({
   v: 2, arena: arnSave(), ttl: ttlSave(), cls: pl.cls, level: pl.level, exp: pl.exp, gold: pl.gold, potions: pl.potions, mpots: pl.mpots, stage: Q.stage, prog: Q.prog, bossDefeated,
-  attr: pl.attr, stp: pl.stp, sp: pl.sp, skl: pl.skl, path: pl.path, bag: pl.bag, eq: pl.eq, autoSell: pl.autoSell, bounty: pl.bounty, kills: pl.kills, itemId, pvpKills: pl.pvpKills || 0,
+  attr: pl.attr, reb: pl.reb || 0, stp: pl.stp, sp: pl.sp, skl: pl.skl, path: pl.path, bag: pl.bag, eq: pl.eq, autoSell: pl.autoSell, bounty: pl.bounty, kills: pl.kills, itemId, pvpKills: pl.pvpKills || 0,
   tickets: pl.tickets, rev: pl.rev || 0, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, cosCol: pl.cosCol, runes: pl.runes, runeDust: pl.runeDust, cslots: pl.cardSlots, rslots: pl.runeSlots, lbPose: pl.lbPose || '', cards: pl.cards, stones: pl.stones || 0, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgRec: { f: pl.dgRec.f, d: Math.round(pl.dgRec.d) }, dgClaim: pl.dgClaim, duelW: pl.duelW || 0, duelL: pl.duelL || 0, dgBE: pl.dgBE || 0, dgBH: pl.dgBH || 0, dgBV: pl.dgBV || 0, dgClV: pl.dgClV || [], dgClE: pl.dgClE || [], dgClH: pl.dgClH || [], cosTix: pl.cosTix, wpnTix: pl.wpnTix, daily: DQ, prot: pl.prot || 0, protOn: !!pl.protOn, sid: pl.sid, mats: pl.mats, guild: pl.guild,
 });
 
@@ -8436,7 +8824,7 @@ function collide(o, r) {
   }
   const d = Math.hypot(o.x, o.z);
   const R = dg.on ? DG_R : MAP.town ? TOWN_R : MAP.duel ? ARENA_R : WORLD_R;
-  if (d > R) { o.x *= R / d; o.z *= R / d; }
+  if (d > R && !(MAP.town && !dg.on && showroomOk(o))) { o.x *= R / d; o.z *= R / d; }
 }
 
 /* =====================================================================
@@ -8925,7 +9313,7 @@ function startGame(save) {
   dqLoad(save?.daily); arnLoad(save?.arena); ttlLoad(save?.ttl);
   pl.attr = Object.assign({ str: 0, vit: 0, agi: 0, int: 0, dex: 0, luk: 0 }, save?.attr || {});
   for (const k in pl.attr) if (!ATTR_TH[k]) delete pl.attr[k]; else pl.attr[k] = Math.max(0, Math.round(num(pl.attr[k])));
-  pl.stp = save?.stp ?? (pl.level - 1) * 3; pl.sp = save?.sp ?? (pl.level - 1);
+  pl.stp = save?.stp ?? (pl.level - 1) * 3; pl.sp = save?.sp ?? (pl.level - 1); pl.reb = clamp(Math.round(num(save?.reb)), 0, 999);
   pl.skl = [0, 1, 2, 3].map(i => clamp(Math.round(num(Array.isArray(save?.skl) ? save.skl[i] : 1, 1)), 1, SK_MAX[i]));
   pl.bag = (Array.isArray(save?.bag) ? save.bag.filter(x => x && typeof x === 'object').map(x => ({ ...x })) : []).map(migrateItem);
   pl.mats = {}; for (const k in MATS) { const v = Math.round(num(save?.mats?.[k])); if (v > 0) pl.mats[k] = v; }
@@ -9122,7 +9510,7 @@ function renderPanelRaw(soft = false) {
   const shopOK = nearShrine();
   const tabs = [['char', 'ตัวละคร'], ['bag', 'กระเป๋า'], ['map', 'แผนที่'], ['card', 'การ์ด'], ['rune', 'รูน'], ['cls', 'คลาส'], ['gacha', 'สุ่ม'], ['shop', 'ร้านค้า'], ['daily', 'เควสประจำ'], ['arena', 'อารีน่า'], ['title', 'ฉายา'], ['online', 'ออนไลน์']];
   const html = `<div class="ptabs" role="tablist">${tabs.map(([k, l]) => `<button class="ptab${ptab === k ? ' on' : ''}" role="tab" aria-selected="${ptab === k}" data-act="tab" data-tab="${k}" ${k === 'shop' && !shopOK ? 'disabled title="ใช้ได้ที่ศาลเจ้ากลางป่า"' : ''}>${l}${k === 'char' && (pl.stp || pl.sp) ? ' •' : ''}</button>`).join('')}<button class="pclose" data-act="close" aria-label="ปิด">×</button></div>
-  <div class="pbody">${ptab === 'arena' ? arenaHTML() : ptab === 'title' ? titleHTML() : ptab === 'daily' ? dailyHTML() : ptab === 'char' ? charHTML() + towerStatHTML() : ptab === 'bag' ? bagHTML() : ptab === 'online' ? onlineHTML() : ptab === 'rune' ? runeHTML() : ptab === 'card' ? cardHTML() : ptab === 'cls' ? clsHTML() : ptab === 'rank' ? rankHTML() : greetFor(ptab) + (ptab === 'gacha' ? gachaHTML() : ptab === 'map' ? (TOWN.greet && TOWN.greet.id === 'gate' && MAP.town ? runeDgHTML() + stoneDgHTML() + dungeonHTML() + mapHTML() : mapHTML()) : shopHTML())}</div>`;
+  <div class="pbody">${ptab === 'cosc' ? coscHTML() : ptab === 'arena' ? arenaHTML() : ptab === 'title' ? titleHTML() : ptab === 'daily' ? dailyHTML() : ptab === 'char' ? charHTML() + rebHTML() + towerStatHTML() : ptab === 'bag' ? bagHTML() : ptab === 'online' ? onlineHTML() : ptab === 'rune' ? runeHTML() : ptab === 'card' ? cardHTML() : ptab === 'cls' ? clsHTML() : ptab === 'rank' ? rankHTML() : greetFor(ptab) + (ptab === 'gacha' ? gachaHTML() : ptab === 'map' ? (TOWN.greet && TOWN.greet.id === 'gate' && MAP.town ? runeDgHTML() + stoneDgHTML() + dungeonHTML() + mapHTML() : mapHTML()) : shopHTML())}</div>`;
   // live refresh: leave the DOM alone when nothing changed, so a tap that is in progress still lands on its button
   if (soft && html === pcard._html) return;
   const body = soft && pcard.querySelector('.pbody'), st = body ? body.scrollTop : 0;
@@ -9999,7 +10387,7 @@ function runeDgHTML() {
   const card = (t) => { const T = RDG[t], ok = pl.level >= T.minLv; return `<div class="rdgc"><b>โหมด Lv ${t}</b><small>มอนสเตอร์ Lv ${T.lv}–${T.lv + 9} · บอส ${T.bosses.map(k => DEF[k].name).join(' › ')}</small><small>รูน T${t} · พลังรูน ×${runeTierMul(t)}</small><button class="btn${ok ? ' primary' : ''}" data-act="rdgo" data-t="${t}" ${ok && !lock && !dg.on ? '' : 'disabled'}>${ok ? 'เข้าดันเจี้ยน' : `ต้องการ Lv ${t}`}</button></div>`; };
   return `<section class="sec dgsec"><h3>ดันเจี้ยนรูน<span>3 ด่าน</span></h3>
     <p class="note">เดินลุยดันเจี้ยนจริง: ด่าน 1 วิหารรูน · ด่าน 2 คลังผนึกรูน (มีกับดักหนาม) แต่ละด่านมีห้องปิดตาย จุดซุ่มโจมตี หีบสมบัติ และหัวหน้าด่าน · ด่าน 3 ด่านบอส บัลลังก์ผู้พิทักษ์ บอสปรากฏตัวพร้อมคัตซีน ด่าน 1–2 ได้รูนด่านละ 1 ชิ้น ด่านบอสได้รูน 2 ชิ้นและมีโอกาสได้รูนระดับสูง ตายกลางทางรูนที่ได้แล้วยังอยู่</p>
-    ${inRune ? `<div class="dgbtns"><span class="dgnow">กำลังลุยดันเจี้ยนรูน T${dg.tier} ด่าน ${dg.floor}/3</span><button class="btn" data-act="dgexit">ออกจากดันเจี้ยน</button></div>` : `<div class="rdg">${card(50)}${card(80)}</div>`}
+    ${inRune ? `<div class="dgbtns"><span class="dgnow">กำลังลุยดันเจี้ยนรูน T${dg.tier} ด่าน ${dg.floor}/3</span><button class="btn" data-act="dgexit">ออกจากดันเจี้ยน</button></div>` : `<div class="rdg">${card(50)}${card(80)}${card(100)}</div>`}
     ${lock ? `<p class="note">${lock}</p>` : ''}</section>`;
 }
 
@@ -11162,8 +11550,8 @@ function rollFor(bk, min) {
 }
 function drawCos(r) {
   let pool = [];
-  for (let k = r; k >= 0 && !pool.length; k--) pool = Object.keys(COSTUMES).filter(c => COSTUMES[c].r === k && cosFits(c));
-  if (!pool.length) pool = Object.keys(COSTUMES).filter(c => cosFits(c));
+  for (let k = r; k >= 0 && !pool.length; k--) pool = Object.keys(COSTUMES).filter(c => COSTUMES[c].r === k && cosFits(c) && !COSTUMES[c].craft);
+  if (!pool.length) pool = Object.keys(COSTUMES).filter(c => cosFits(c) && !COSTUMES[c].craft);
   const id = pool[Math.floor(Math.random() * pool.length)];
   let note = 'ใหม่!';
   if (pl.cosOwned.includes(id)) { const g = 800 + COSTUMES[id].r * 700; pl.gold += g; note = `ซ้ำ +${g} ทอง`; }
@@ -11244,7 +11632,7 @@ function gachaHTML() {
       const own = pl.mounts.find(p => p.type === t), P = MOUNTS[t], on = pl.mountOn === t && pl.riding;
       return `<div class="petrow r${P.r}"><span class="pi">${svgIcon(MOUNT_ICON)}</span><div><b>${P.name} ${own ? '★'.repeat(own.star) : ''}${pl.mountOn === t ? ' <em class="mtag">ใช้งาน</em>' : ''}</b><small>${RAR.name[P.r]} · ${mountBonusText(t, own ? own.star : 1)}</small><small>${P.desc}</small></div>${own ? `<button class="mini${on ? '' : ' gold'}" data-act="mount" data-type="${t}">${on ? 'ลงจากหลัง' : 'ขี่'}</button>` : '<span class="note">ยังไม่มี</span>'}</div>`;
     }).join('')}</div><p class="note">ค่าสถานะของสัตว์ขี่ที่เลือกใช้งานได้ตลอด แม้ลงจากหลังแล้ว ความเร็วเพิ่มเฉพาะตอนขี่ กดปุ่มสัตว์ขี่ข้างปุ่มสกิล (คีย์ N) เพื่อขึ้นหรือลง</p></section>` : ''}
-  ${gtab === 'cos' ? `<section class="sec"><h3>คอสตูมพิเศษ<span>${Object.keys(COSTUMES).filter(c => cosFits(c) && pl.cosOwned.includes(c)).length} / ${Object.keys(COSTUMES).filter(c => cosFits(c)).length}</span></h3>${cosListHTML()}</section>` : ''}`;
+  ${gtab === 'cos' ? `<section class="sec"><h3>คอสตูมพิเศษ<span>${Object.keys(COSTUMES).filter(c => !COSTUMES[c].craft && cosFits(c) && pl.cosOwned.includes(c)).length} / ${Object.keys(COSTUMES).filter(c => !COSTUMES[c].craft && cosFits(c)).length}</span></h3>${cosListHTML()}</section>` : ''}`;
 }
 function cosSwatches(id, si) {
   const cur = cosColsOf(id)[si];
@@ -13989,6 +14377,209 @@ function togglePvp() {
   floatText(pl.x, 2, pl.z, net.pvp ? 'PvP: เปิด' : 'PvP: ปิด', 'info');
   if (net.pvp) toast('เปิด PvP แล้ว', 'กดปุ่มเป้า (Y) หรือแตะชื่อผู้เล่นเพื่อล็อกเป้า แล้วโจมตี/ออโต้จะตีคนนั้นแทนมอน · ศาลเจ้าและเมืองเป็นเขตปลอดภัย');
 }
+/* =====================================================================
+   patch107 — craftable god costumes (stats!), their showroom north of town,
+   rune dungeon Lv 100 and rebirth
+   ===================================================================== */
+/* ---------- craftable costumes: looks + a stat bonus, made from mythic gear ---------- */
+const CC_LIST = [['thunder', 'knight'], ['phoenix', 'hunter'], ['celestial', 'cleric'], ['void', 'assassin'], ['demon', 'assassin'],
+  ['emknight', 'knight'], ['emmage', 'mage'], ['emassassin', 'assassin'], ['emcleric', 'cleric']];
+const CC_ITEMS = 3, CC_MATS = [['star', 10], ['orb', 10], ['heart', 10]], CC_GOLD = 1000000, CC_DEF = 0.15;
+for (const [id] of CC_LIST) { const C = COSTUMES[id]; if (C) { C.craft = true; C.r = 4; } }
+let _ccB = null;
+function ccBonusBase() {   // a full set of mythic gear at Lv 100, +10, 20% above an average roll
+  if (_ccB) return _ccB;
+  const t = { atk: 0, hp: 0 };
+  for (const slot of SLOTS) { const s = itemStats({ slot, r: 4, lvl: 100, plus: 10, v: 1.2 }); t.atk += s.atk; t.hp += s.hp; }
+  return _ccB = { atk: Math.round(t.atk), hp: Math.round(t.hp), def: CC_DEF };
+}
+const ccIsCraft = id => !!(id && COSTUMES[cosBase(id)] && COSTUMES[cosBase(id)].craft);
+function ccBonus() { const id = pl.cos; return ccIsCraft(id) && pl.cosOwned.includes(cosBase(id)) && cosFits(cosBase(id)) ? ccBonusBase() : null; }
+function ccAdd(g) { const b = ccBonus(); return b ? { ...g, atk: g.atk + b.atk, hp: g.hp + b.hp } : g; }
+const REB_STEP = 0.05;
+function ccPost(S) {
+  const b = ccBonus(); if (b) { S.def *= 1 - b.def; S.mdef *= 1 - b.def; }
+  const m = 1 + REB_STEP * (pl.reb || 0);
+  if (m > 1) { S.maxHp = Math.round(S.maxHp * m); S.maxMp = Math.round(S.maxMp * m); S.patk *= m; S.matk *= m; S.def /= m; S.mdef /= m; }
+}
+function ccOwnedMythic(slot) { return pl.bag.filter(it => it && it.slot === slot && it.r === 4).sort((a, b) => itemScore(a) - itemScore(b)); }
+function ccNeeds() {
+  const out = [];
+  for (const s of SLOTS) { const h = ccOwnedMythic(s).length; out.push({ k: s, t: s === 'weapon' ? 'อาวุธ' : SLOT_NAME[s], have: h, need: CC_ITEMS, ok: h >= CC_ITEMS }); }
+  for (const [k, n] of CC_MATS) { const h = pl.mats[k] || 0; out.push({ k, t: MATS[k].th, have: h, need: n, ok: h >= n, mat: 1 }); }
+  out.push({ k: 'gold', t: 'ทอง', have: pl.gold, need: CC_GOLD, ok: pl.gold >= CC_GOLD, gold: 1 });
+  return out;
+}
+function ccCraft(id) {
+  const C = COSTUMES[id]; if (!C || !C.craft || pl.cosOwned.includes(id)) return;
+  const N = ccNeeds(); if (N.some(x => !x.ok)) { SFX.deny(); toast('วัตถุดิบยังไม่ครบ', N.filter(x => !x.ok).map(x => `${x.t} ${x.gold ? x.have.toLocaleString() + '/' + x.need.toLocaleString() : x.have + '/' + x.need}`).join(' · ')); return; }
+  const used = new Set();
+  for (const s of SLOTS) ccOwnedMythic(s).slice(0, CC_ITEMS).forEach(it => used.add(it));
+  pl.bag = pl.bag.filter(it => !used.has(it));
+  for (const [k, n] of CC_MATS) { pl.mats[k] -= n; if (pl.mats[k] <= 0) delete pl.mats[k]; }
+  pl.gold -= CC_GOLD; pl.cosOwned.push(id);
+  SFX.quest(); toast(`คราฟสำเร็จ! ${C.name}`, cosFits(id) ? 'กด "สวมใส่" เพื่อรับโบนัสสเตตัส' : `ชุดนี้ใส่ได้เฉพาะ${CLASSES[C.cls].th}`);
+  saveGame(); renderPanel();
+}
+let ccPick = 'thunder';
+function coscHTML() {
+  const B = ccBonusBase(), C = COSTUMES[ccPick], own = pl.cosOwned.includes(ccPick), fits = cosFits(ccPick), worn = pl.cos && cosBase(pl.cos) === ccPick, N = ccNeeds(), ready = N.every(x => x.ok);
+  const chip = (id) => { const c = COSTUMES[id], o = pl.cosOwned.includes(id); return `<button class="ccchip${ccPick === id ? ' on' : ''}${o ? ' own' : ''}" data-act="ccpick" data-id="${id}">${o ? '✔ ' : ''}${esc(c.name.replace(/^ชุด/, ''))}<small>${c.cls ? 'เฉพาะ' + CLASSES[c.cls].th : 'ทุกอาชีพ'}</small></button>`; };
+  return `<section class="sec ccsec"><h3>หอแสดงชุดเทพ<span>ทอง ${pl.gold.toLocaleString()}</span></h3>
+    <p class="note">ชุดเทพทั้ง 9 ชุดคราฟได้ที่นี่เท่านั้น ไม่มีในตู้สุ่ม · สวมแล้วได้โบนัสสเตตัสมากกว่าใส่อุปกรณ์มหาตำนาน +10 ครบชุด (ชุดจากตู้สุ่มยังเป็นชุดแต่งตัวอย่างเดียว)</p>
+    <div class="ccgrid">${CC_LIST.map(([id]) => chip(id)).join('')}</div>
+    <div class="ccbox"><b>${esc(C.name)}</b><small>${esc(C.desc)}</small>
+      <div class="ccbon"><span>ATK +${B.atk.toLocaleString()}</span><span>HP +${B.hp.toLocaleString()}</span><span>ลดดาเมจกาย/เวท ${Math.round(B.def * 100)}%</span></div>
+      ${own ? `<p class="note">${worn ? 'สวมอยู่ · ได้รับโบนัสแล้ว' : fits ? 'มีชุดนี้แล้ว' : `มีแล้ว · ใส่ได้เฉพาะ${CLASSES[C.cls].th}`}</p>
+        ${fits ? `<button class="btn${worn ? '' : ' primary'}" data-act="ccwear" data-id="${ccPick}">${worn ? 'ถอดชุด' : 'สวมใส่'}</button>` : ''}`
+      : `<div class="ccneed">${N.map(x => `<span class="${x.ok ? 'ok' : ''}">${x.mat || x.gold ? '' : 'มหาตำนาน '}${x.t} ${x.gold ? `${Math.min(x.have, x.need).toLocaleString()}/${x.need.toLocaleString()}` : `${Math.min(x.have, x.need)}/${x.need}`}</span>`).join('')}</div>
+        <button class="btn${ready ? ' primary' : ''}" data-act="cccraft" data-id="${ccPick}" ${ready ? '' : 'disabled'}>คราฟชุดนี้</button>
+        <p class="note">ใช้อุปกรณ์มหาตำนานในกระเป๋า (ไม่รวมที่สวมอยู่) ช่องละ 3 ชิ้น รวม 24 ชิ้น เกมจะเลือกชิ้นที่ค่าพลังต่ำสุดให้ก่อน · เศษดาว ลูกแก้วสวรรค์ หัวใจตำนาน อย่างละ 10 · ทอง 1,000,000</p>`}
+    </div></section>`;
+}
+/* ---------- rebirth ---------- */
+let rebArm = 0;
+const rebCost = () => ((pl.reb || 0) + 1) * 1000000;
+function rebHTML() {
+  const n = pl.reb || 0, c = rebCost(), ok = pl.level >= MAXLV, armed = rebArm && performance.now() - rebArm < 5000;
+  return `<section class="sec rebsec"><h3>จุติ<span>${n ? `★ จุติแล้ว ${n} รอบ` : 'ยังไม่เคยจุติ'}</span></h3>
+    <p class="note">ถึงเลเวล ${MAXLV} แล้วจุติกลับไปเลเวล 1 ได้ ของ ทอง ชุด และรูนอยู่ครบ แต้มสเตตัสและแต้มสกิลรีเซ็ตแล้วได้คืนตามเลเวลเหมือนปกติ · ทุกรอบที่จุติได้ HP MP ATK MATK และการลดดาเมจเพิ่มถาวร ${Math.round(REB_STEP * 100)}% (ความเร็วและคริคงเดิม)</p>
+    <p class="note">โบนัสตอนนี้ +${Math.round(n * REB_STEP * 100)}% · รอบถัดไป (รอบที่ ${n + 1}) ใช้ทอง ${c.toLocaleString()}</p>
+    <button class="btn${ok && pl.gold >= c ? ' primary' : ''}" data-act="ccreb" ${ok && pl.gold >= c ? '' : 'disabled'}>${!ok ? `ต้องถึงเลเวล ${MAXLV}` : pl.gold < c ? `ทองไม่พอ (${c.toLocaleString()})` : armed ? 'แตะอีกครั้งเพื่อยืนยันการจุติ' : `จุติรอบที่ ${n + 1}`}</button></section>`;
+}
+function doRebirth() {
+  const c = rebCost(); if (pl.level < MAXLV || pl.gold < c) return;
+  pl.gold -= c; pl.reb = (pl.reb || 0) + 1; pl.level = 1; pl.exp = 0;
+  for (const k in pl.attr) pl.attr[k] = 0;
+  pl.stp = 0; pl.sp = 0; pl.skl = [1, 1, 1, 1]; pl.cd = [0, 0, 0, 0];
+  recalc(); pl.hp = S.maxHp; pl.mp = S.maxMp;
+  try { newBounty(); } catch (_) { /* ignore */ }
+  SFX.quest(); toast(`★ จุติรอบที่ ${pl.reb} สำเร็จ!`, `กลับสู่เลเวล 1 · โบนัสถาวร +${Math.round(pl.reb * REB_STEP * 100)}%`);
+  burst(pl.x, 1.2, pl.z, hdr(2.8, 2.4, 1.0), 40, 2.5, 1.4, 3);
+  net.sendT = 0; saveGame(); renderPanel();
+}
+pcard.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || !/^cc/.test(b.dataset.act)) return;
+  e.stopPropagation(); e.preventDefault(); audio();
+  const a = b.dataset.act, id = b.dataset.id;
+  if (a === 'ccpick' && COSTUMES[id]) { ccPick = id; renderPanel(); }
+  else if (a === 'cccraft') ccCraft(id);
+  else if (a === 'ccwear') { const worn = pl.cos && cosBase(pl.cos) === id; wearCostume(worn ? null : cosLook(id)); recalc(); renderPanel(); toast(worn ? 'ถอดชุดแล้ว' : 'สวมชุดเทพแล้ว', worn ? '' : `ATK +${ccBonusBase().atk.toLocaleString()} · HP +${ccBonusBase().hp.toLocaleString()}`); }
+  else if (a === 'ccreb') { if (rebArm && performance.now() - rebArm < 5000) { rebArm = 0; doRebirth(); } else { rebArm = performance.now(); renderPanel(); } }
+}, true);
+{ const css = document.createElement('style'); css.textContent = `
+.ccgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin:8px 0}
+.ccchip{font:600 13px Kanit,system-ui,sans-serif;padding:7px 8px;border-radius:10px;border:1px solid #4a3a5a;background:#1a1424;color:#f4eaff;text-align:left;cursor:pointer}
+.ccchip small{display:block;font-size:11px;opacity:.7;font-weight:400}.ccchip.on{border-color:#ffd060;background:#3a2c10}.ccchip.own{color:#a8ffc8}
+.ccbox{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;border:1px solid #ff8ad8;background:linear-gradient(180deg,rgba(255,138,216,.12),rgba(0,0,0,.15))}
+.ccbox>b{font-size:16px;color:#ffd0f0}.ccbox>small{opacity:.8;line-height:1.45}
+.ccbon,.ccneed{display:flex;flex-wrap:wrap;gap:5px}.ccbon span{padding:3px 8px;border-radius:8px;background:rgba(255,208,96,.16);color:#ffe08a;font-weight:600;font-size:12.5px}
+.ccneed span{padding:3px 7px;border-radius:8px;background:rgba(255,90,90,.14);color:#ffb0b0;font-size:12px}.ccneed span.ok{background:rgba(80,255,140,.14);color:#9affc0}
+.rebsec .btn{margin-top:4px}`; document.head.appendChild(css); }
+
+/* ---------- the showroom: a plaza outside the north gate ---------- */
+const SHOW = { C: { x: 0, z: -60 }, R: 10, stands: [], npc: null, near: false };
+function showroomOk(o) {   // town movement may leave the wall only through the north gate into the plaza
+  if (Math.abs(o.x) < 2.6 && o.z < -40 && o.z > -52) return true;
+  const dx = o.x - SHOW.C.x, dz = o.z - SHOW.C.z, pd = Math.hypot(dx, dz);
+  if (pd <= SHOW.R) return true;
+  if (o.z < -50) { o.x = SHOW.C.x + dx / pd * SHOW.R; o.z = SHOW.C.z + dz / pd * SHOW.R; return true; }
+  return false;
+}
+function showBuild(G) {
+  const C = SHOW.C, stone = new THREE.MeshStandardMaterial({ color: 0xd8ceb6, roughness: 0.85 }), dark = new THREE.MeshStandardMaterial({ color: 0x3a3442, roughness: 0.6, metalness: 0.3 });
+  const floor = mesh(new THREE.CircleGeometry(SHOW.R + 0.6, 64), stone, false); floor.rotation.x = -Math.PI / 2; floor.position.set(C.x, 0.015, C.z); floor.receiveShadow = true; G.group.add(floor);
+  const path = mesh(new THREE.PlaneGeometry(4.6, 12), stone, false); path.rotation.x = -Math.PI / 2; path.position.set(0, 0.013, -46); path.receiveShadow = true; G.group.add(path);
+  [SHOW.R + 0.5, 5.2].forEach(r => { const t = torus(r, 0.06, matGold); t.rotation.x = Math.PI / 2; t.position.set(C.x, 0.03, C.z); t.castShadow = false; G.group.add(t); });
+  const star = new THREE.Mesh(new THREE.CircleGeometry(5.1, 64), new THREE.MeshBasicMaterial({ map: runeTex, color: hdr(1.6, 1.3, 2.4), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+  star.rotation.x = -Math.PI / 2; star.position.set(C.x, 0.04, C.z); G.group.add(star); SHOW.star = star;
+  /* entrance arch with the hall's name */
+  [-1, 1].forEach(s => { const p = lathe([[0, 0], [0.55, 0], [0.48, 0.25], [0.36, 4.6], [0.5, 4.75], [0.5, 5.0], [0, 5.0]], stone, { segs: 16, n: 10 }); p.position.set(s * 3.1, 0, -51.5); G.group.add(p); G.obs.push({ x: s * 3.1, z: -51.5, r: 0.6 }); });
+  const beam = mesh(new THREE.BoxGeometry(7.4, 0.5, 0.6), dark); beam.position.set(0, 5.1, -51.5); G.group.add(beam);
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 0.95), new THREE.MeshBasicMaterial({ map: txSign('✦ หอแสดงชุดเทพ ✦', 1024, 160, '#2a1838', '#ffe08a', 84), toneMapped: false }));
+  sg.position.set(0, 4.15, -51.18); sg.rotation.y = Math.PI; G.group.add(sg); const sg2 = sg.clone(); sg2.position.z = -51.82; sg2.rotation.y = 0; G.group.add(sg2);
+  const gem = mesh(new THREE.OctahedronGeometry(0.4, 0), new THREE.MeshBasicMaterial({ color: hdr(2.8, 1.2, 2.4) }), false); gem.position.set(0, 6.0, -51.5); G.group.add(gem); SHOW.gem = gem;
+  /* lamps around the rim */
+  const lampM = registerGlow(new THREE.MeshStandardMaterial({ color: 0x3a2a10, emissive: 0xffc060, emissiveIntensity: 2.2 }), 2.2);
+  for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * TAU; if (Math.abs(Math.sin(a)) < 0.1 && Math.cos(a) > 0) continue; const x = C.x + Math.sin(a) * (SHOW.R + 0.2), z = C.z + Math.cos(a) * (SHOW.R + 0.2);
+    const p = lathe([[0, 0], [0.16, 0], [0.12, 0.15], [0.06, 0.3], [0.05, 2.5], [0.1, 2.6], [0, 2.62]], TOWN.beam, { segs: 10, n: 8 }); p.position.set(x, 0, z); G.group.add(p);
+    const l = mesh(new THREE.SphereGeometry(0.16, 12, 8), lampM, false); l.position.set(x, 2.78, z); G.group.add(l); G.obs.push({ x, z, r: 0.25 }); }
+  /* nine stands in an arc facing the entrance */
+  const n = CC_LIST.length;
+  CC_LIST.forEach(([id, cls], i) => {
+    const Cc = COSTUMES[id]; if (!Cc) return;
+    const b = (-100 + i * 200 / (n - 1)) * Math.PI / 180, x = C.x + Math.sin(b) * 7.6, z = C.z - Math.cos(b) * 7.6, face = Math.atan2(C.x - x, C.z + 3 - z);
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = face; G.group.add(g);
+    const col = hdr(...Cc.aura.ring);
+    g.add(lathe([[0, 0], [1.05, 0], [1.0, 0.1], [0.9, 0.42], [1.0, 0.5], [0, 0.52]], dark, { segs: 32, n: 8 }));
+    const rim = torus(0.97, 0.04, matGold); rim.rotation.x = Math.PI / 2; rim.position.y = 0.5; g.add(rim);
+    const pad = mesh(new THREE.CircleGeometry(0.85, 32), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }), false); pad.rotation.x = -Math.PI / 2; pad.position.y = 0.53; g.add(pad);
+    const shaft = mesh(new THREE.CylinderGeometry(0.75, 1.0, 6, 24, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), false); shaft.position.y = 3.5; g.add(shaft);
+    const nm = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.3), new THREE.MeshBasicMaterial({ map: txSign(Cc.name.replace(/^ชุด/, ''), 512, 90, '#1a1222', '#ffe8b0', 40), toneMapped: false }));
+    nm.position.set(0, 0.27, 0.98); nm.rotation.x = -0.15; g.add(nm);
+    const ch = buildCharacter(cls, id); ch.isNpc = true; ch.root.scale.setScalar(1.12); ch.root.position.set(x, 0.52, z); ch.root.rotation.y = face; G.group.add(ch.root);
+    const st = { mv: 0, walk: 0, attackAnim: 0, alt: false, dead: false, deadT: 0, spin: 0, spinA: 0, hurtT: 0, facing: 0, x, z, cls };
+    SHOW.stands.push({ id, g, ch, st, face, ph: i * 0.7 });
+    G.obs.push({ x, z, r: 1.1 });
+  });
+  /* the costume smith beside a glowing anvil */
+  const sm = buildCharacter('knight', null); sm.isNpc = true; const sst = { mv: 0, walk: 0, attackAnim: 0, alt: false, dead: false, deadT: 0, spin: 0, spinA: 0, hurtT: 0, facing: 0, x: 0, z: -56.2, cls: 'knight' };
+  sm.root.position.set(sst.x, 0, sst.z); G.group.add(sm.root);
+  const anvil = new THREE.Group(); anvil.position.set(1.6, 0, -56.6); G.group.add(anvil);
+  anvil.add(lathe([[0, 0], [0.55, 0], [0.4, 0.2], [0.28, 0.7], [0.5, 0.8], [0.5, 0.95], [0, 0.95]], dark, { segs: 20, n: 8 }));
+  const ag = mesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshBasicMaterial({ color: hdr(2.8, 0.9, 2.2) }), false); ag.position.y = 1.35; anvil.add(ag); SHOW.ag = ag;
+  G.obs.push({ x: 0, z: -56.2, r: 0.6 }, { x: 1.6, z: -56.6, r: 0.6 });
+  const plate = makePlate(); plate.nm.textContent = 'ช่างตัดชุดเทพ'; plate.sub.textContent = 'คราฟชุดเทพ'; plate.trk.hidden = true; plate.el.classList.add('npcplate');
+  const mk = document.createElement('div'); mk.className = 'npcmark'; mk.textContent = '!'; plate.el.prepend(mk);
+  SHOW.npc = { d: { id: 'coscraft', name: 'ช่างตัดชุดเทพ', role: 'คราฟชุดเทพ', tab: 'cosc', say: 'ชุดเทพแต่ละชุดต้องหลอมจากอุปกรณ์มหาตำนาน 24 ชิ้น มาดูกันว่าเจ้าพร้อมหรือยัง' }, ch: sm, st: sst, plate, bubT: 0 };
+  const no = G.npcOff; G.npcOff = () => { if (no) no(); SHOW.npc.plate.el.hidden = true; };
+}
+function showTick(dt, t) {
+  if (!SHOW.npc) return;
+  const near = Math.hypot(pl.x - SHOW.C.x, pl.z - SHOW.C.z) < 34;
+  if (SHOW.star) SHOW.star.rotation.z = t * 0.15;
+  if (SHOW.gem) { SHOW.gem.rotation.y = t; SHOW.gem.position.y = 6.0 + Math.sin(t * 1.4) * 0.1; }
+  if (SHOW.ag) { SHOW.ag.rotation.y = t * 1.6; SHOW.ag.position.y = 1.35 + Math.sin(t * 2) * 0.06; }
+  const N = SHOW.npc, P = N.plate, pd = Math.hypot(pl.x - N.st.x, pl.z - N.st.z);
+  N.st.facing = lerpAngle(N.st.facing, pd < 6 ? Math.atan2(pl.x - N.st.x, pl.z - N.st.z) : 0, Math.min(1, dt * 3));
+  N.ch.root.rotation.y = N.st.facing; animateChar(dt, t, N.ch, N.st);
+  if (N.bubT > 0) { N.bubT -= dt; if (N.bubT <= 0) P.bub.hidden = true; }
+  const [sx, sy, vis] = toScreen(N.st.x, 1.95, N.st.z);
+  if (!vis || pd > 26 || state === 'menu') P.el.hidden = true; else { P.el.hidden = false; P.el.style.transform = `translate(${sx - 60}px,${sy}px) translateY(-100%)`; }
+  if (!near) return;
+  for (const S2 of SHOW.stands) {
+    S2.st.facing = S2.face + Math.sin(t * 0.5 + S2.ph) * 0.55;
+    animateChar(dt, t, S2.ch, S2.st);
+    S2.ch.root.position.set(S2.st.x, 0.52, S2.st.z); S2.ch.root.rotation.y = S2.st.facing;
+    if (S2.ch.aura) updateAura(S2.ch, S2.st, dt, t);
+  }
+}
+{ const f0 = townExtra; townExtra = function (G) { f0(G); try { showBuild(G); } catch (err) { console.warn(err); } const t0 = G.txTick; G.txTick = (dt, t) => { if (t0) t0(dt, t); guard(() => showTick(dt, t), 0); }; }; }
+{ const f0 = townNpcs; townNpcs = function (dt, t) {
+  f0(dt, t);
+  const N = SHOW.npc; if (!N || !MAP.town) return;
+  const d = Math.hypot(pl.x - N.st.x, pl.z - N.st.z), cur = TOWN.near, cd = cur && cur.st ? Math.hypot(pl.x - cur.st.x, pl.z - cur.st.z) : 99;
+  if (d < 3.4 && d < cd) { TOWN.near = N; refreshTalkBtn(); }
+}; }
+{ const f0 = npcTalk; npcTalk = function () {
+  if (MAP.town && state === 'play' && SHOW.npc && TOWN.near === SHOW.npc) { SFX.pickup && SFX.pickup(); npcBubble(SHOW.npc, SHOW.npc.d.say); TOWN.greet = null; openPanel('cosc'); return; }
+  return f0();
+}; }
+
+/* ---------- rune dungeon Lv 100: tougher than Lv 80, better loot ---------- */
+RDG[100] = { lv: 100, minLv: 100, lands: [3, 4, 5], bosses: ['pharaoh', 'frostGiant', 'fireDragon'] };
+{ const f0 = runeBuff; runeBuff = function (e) { f0(e); if (dg.tier >= 100 && !isStoneDg()) { e.hp *= 1.7; e.maxHp = e.hp; e.dmg *= 1.45; e.exp = Math.round(e.exp * 1.3); } }; }
+{ const f0 = runeRewards; runeRewards = function (F) {
+  const r = f0(F);
+  if (dg.tier >= 100 && !isStoneDg()) {
+    F = clamp(F, 1, 3);
+    const ru = pl.runes.length < RUNE_MAX ? genRune(80, F) : null;
+    if (ru) { if (ru.r < 3 && Math.random() < 0.5) { ru.r = Math.min(4, ru.r + 1); } pl.runes.push(ru); (dg.got = dg.got || []).push(ru); floatText(pl.x, 3.4, pl.z, `โบนัส T100 · ${RUNE_KIND[ru.k].n} ${runeVal(ru)}`, 'r' + ru.r); }
+    const dust = [20, 34, 60][F - 1], gold = Math.round((60 + pl.level * 8) * F); pl.runeDust += dust; pl.gold += gold;
+  }
+  return r;
+}; }
+
 function onlineHTML() {
   const list = [...net.remotes.values()].filter(r => r.g);
   const all = mp.mode === 'host' ? [...mp.players] : Object.entries(mp.roomP).filter(([id]) => id !== selfId());
