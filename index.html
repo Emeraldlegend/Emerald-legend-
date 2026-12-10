@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="th">
 <head>
-<meta name="game-ver" content="93">
+<meta name="game-ver" content="94">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
@@ -9675,11 +9675,11 @@ const DG_ID = 6, DG_MAX = 100, DG_MINLV = 20;
    per full 1-100 run: easy ≈ 86 tickets (≤100), hard ≈ 134 (≤150), counting gacha + weapon + costume tickets. */
 const DG_DIFF = {
   easy: { name: 'อีซี่', min: 20, lv0: 20, lv1: 80, hp0: 1, hpX: 4, dm0: 1, dmX: 2, gold: 1, tix5: 1, tixB: 3, wpnB: 1, cosB: 1, ilv: 0, color: '#5fd38a',
-    rw: { 20: { items: [2], cos: 1, wpn: 1 }, 50: { items: [3, 2], cos: 2, wpn: 2 }, 70: { items: [3, 3], cos: 2, wpn: 2 }, 80: { items: [3, 3, 3], cos: 3, wpn: 3 }, 100: { items: [4, 3, 3], cos: 5, wpn: 5 } } },
+    rw: { 20: { items: [2], cos: 1, wpn: 1 }, 50: { items: [3, 2], cos: 2, wpn: 2 }, 70: { items: [3, 3], cos: 2, wpn: 2 }, 80: { items: [3, 3, 3], cos: 3, wpn: 3 }, 100: { items: [4, 4, 4], rpt: 2, cos: 5, wpn: 5 } } },
   hard: { name: 'ฮาร์ด', min: 50, lv0: 50, lv1: 100, hp0: 1.5, hpX: 8 / 1.5, dm0: 1.2, dmX: 2.5, gold: 1.6, tix5: 2, tixB: 4, wpnB: 2, cosB: 1, ilv: 3, color: '#ff6b7f',
-    rw: { 20: { items: [3, 3], cos: 2, wpn: 2 }, 50: { items: [4, 3, 3], cos: 3, wpn: 3 }, 70: { items: [4, 4, 3], cos: 4, wpn: 4 }, 80: { items: [4, 4, 4, 4], cos: 5, wpn: 5 }, 100: { items: [4, 4, 4, 4, 4], cos: 8, wpn: 8 } } },
+    rw: { 20: { items: [3, 3], cos: 2, wpn: 2 }, 50: { items: [4, 3, 3], cos: 3, wpn: 3 }, 70: { items: [4, 4, 3], cos: 4, wpn: 4 }, 80: { items: [4, 4, 4, 4], cos: 5, wpn: 5 }, 100: { items: [4, 4, 4, 4, 4, 4, 4, 4], rpt: 4, cos: 8, wpn: 8 } } },
   vhard: { name: 'เวรี่ฮาร์ด', min: 80, lv0: 85, lv1: 110, hp0: 6, hpX: 4, dm0: 2.6, dmX: 2.4, gold: 2.4, tix5: 3, tixB: 5, wpnB: 3, cosB: 2, ilv: 5, color: '#c070ff', stones: 3, cards: 4,
-    rw: { 20: { items: [4, 4], cos: 3, wpn: 3 }, 50: { items: [4, 4, 4], cos: 4, wpn: 4 }, 70: { items: [4, 4, 4, 4], cos: 5, wpn: 5 }, 80: { items: [4, 4, 4, 4, 4], cos: 6, wpn: 6 }, 100: { items: [4, 4, 4, 4, 4, 4], cos: 10, wpn: 10 } } }
+    rw: { 20: { items: [4, 4], cos: 3, wpn: 3 }, 50: { items: [4, 4, 4], cos: 4, wpn: 4 }, 70: { items: [4, 4, 4, 4], cos: 5, wpn: 5 }, 80: { items: [4, 4, 4, 4, 4], cos: 6, wpn: 6 }, 100: { items: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4], rpt: 6, cos: 10, wpn: 10 } } }
 };
 let DGSEL = 'easy';
 try { const v = localStorage.getItem('emerald-dg-diff'); if (v === 'hard' || v === 'vhard') DGSEL = v; } catch (_) { /* storage blocked */ }
@@ -9913,7 +9913,7 @@ function dgRewards(F) {
   }
   const R = D.rw[F];
   if (R) {
-    const again = claims.includes(F), its = again ? [R.items[0]] : R.items, ct = again ? Math.ceil(R.cos / 2) : R.cos, wt = again ? Math.ceil(R.wpn / 2) : R.wpn;
+    const again = claims.includes(F), its = again ? Array(R.rpt || 1).fill(R.items[0]) : R.items, ct = again ? Math.ceil(R.cos / 2) : R.cos, wt = again ? Math.ceil(R.wpn / 2) : R.wpn;
     its.forEach(r => dgItem(F, r));
     pl.cosTix += ct; if (wt) giveTickets(wt, `รางวัลพิเศษหอคอยชั้น ${F}`); if (!again) claims.push(F);
     floatText(pl.x, 2.6, pl.z, `+${ct} ตั๋วคอสตูม`, 'gold');
@@ -9964,7 +9964,7 @@ function dungeonHTML() {
   for (let f = 1; f <= top; f += 10) starts.push(f);
   const rw = Object.entries(D.rw).map(([f, R]) => {
     const got = claims.includes(+f);
-    return `<li class="${got ? 'done' : ''}"><b>ชั้น ${f}</b> ${R.items.map(r => `<i class="r${r}">${RAR.name[r]}</i>`).join(' + ')} · ตั๋วสุ่ม ${R.wpn} · ตั๋วคอสตูม ${R.cos}${got ? ' <em>· รับแล้ว (ผ่านซ้ำได้ของ 1 ชิ้น + ตั๋วครึ่งหนึ่ง)</em>' : ''}</li>`;
+    return `<li class="${got ? 'done' : ''}"><b>ชั้น ${f}</b> ${R.items.map(r => `<i class="r${r}">${RAR.name[r]}</i>`).join(' + ')} · ตั๋วสุ่ม ${R.wpn} · ตั๋วคอสตูม ${R.cos}${got ? ` <em>· รับแล้ว (ผ่านซ้ำได้${RAR.name[R.items[0]]} ${R.rpt || 1} ชิ้น + ตั๋วครึ่งหนึ่ง)</em>` : ''}</li>`;
   }).join('');
   const seg = Object.entries(DG_DIFF).map(([k, d]) => `<button class="btn seg dgd${DGSEL === k ? ' on' : ''}" style="--dc:${d.color}" data-act="dgdiff" data-d="${k}" aria-pressed="${DGSEL === k}"><b>${d.name}</b><small>Lv ${d.min}+ · ผ่านสูงสุด ${dgBestOf(k)}</small></button>`).join('');
   const desc = DGSEL === 'vhard'
@@ -15921,7 +15921,7 @@ setInterval(() => {
   } catch (e) { console.warn('boss claim', e); }
 }, 1000);
 /* ---------- auto update: every player reloads into the newest version on their own ---------- */
-const GAME_VER = 93;
+const GAME_VER = 94;
 const VER = { going: false, t: 0, act: -1e9 };
 ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { VER.act = performance.now(); }, { capture: true, passive: true }));
 function verOnline() { return /^https?:$/.test(location.protocol) && !/claude\.ai|claudeusercontent|localhost|127\.0\.0\.1/.test(location.host); }
