@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="th">
 <head>
-<meta name="game-ver" content="92">
+<meta name="game-ver" content="93">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
@@ -7171,7 +7171,7 @@ const SAVE_KEY = 'emerald-legends-v1';
 const saveData = () => ({
   v: 2, arena: arnSave(), ttl: ttlSave(), cls: pl.cls, level: pl.level, exp: pl.exp, gold: pl.gold, potions: pl.potions, mpots: pl.mpots, stage: Q.stage, prog: Q.prog, bossDefeated,
   attr: pl.attr, reb: pl.reb || 0, rbv: 2, stp: pl.stp, sp: pl.sp, skl: pl.skl, path: pl.path, bag: pl.bag, eq: pl.eq, autoSell: pl.autoSell, bounty: pl.bounty, kills: pl.kills, itemId, pvpKills: pl.pvpKills || 0,
-  tickets: pl.tickets, rev: pl.rev || 0, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, cosCol: pl.cosCol, runes: pl.runes, runeDust: pl.runeDust, cslots: pl.cardSlots, rslots: pl.runeSlots, lbPose: pl.lbPose || '', cards: pl.cards, stones: pl.stones || 0, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgRec: { f: pl.dgRec.f, d: Math.round(pl.dgRec.d) }, dgClaim: pl.dgClaim, duelW: pl.duelW || 0, duelL: pl.duelL || 0, dgBE: pl.dgBE || 0, dgBH: pl.dgBH || 0, dgBV: pl.dgBV || 0, dgClV: pl.dgClV || [], dgClE: pl.dgClE || [], dgClH: pl.dgClH || [], cosTix: pl.cosTix, wpnTix: pl.wpnTix, daily: DQ, prot: pl.prot || 0, protOn: !!pl.protOn, sid: pl.sid, mats: pl.mats, guild: pl.guild,
+  tickets: pl.tickets, gifts: pl.giftsGot || [], rev: pl.rev || 0, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, cosCol: pl.cosCol, runes: pl.runes, runeDust: pl.runeDust, cslots: pl.cardSlots, rslots: pl.runeSlots, lbPose: pl.lbPose || '', cards: pl.cards, stones: pl.stones || 0, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgRec: { f: pl.dgRec.f, d: Math.round(pl.dgRec.d) }, dgClaim: pl.dgClaim, duelW: pl.duelW || 0, duelL: pl.duelL || 0, dgBE: pl.dgBE || 0, dgBH: pl.dgBH || 0, dgBV: pl.dgBV || 0, dgClV: pl.dgClV || [], dgClE: pl.dgClE || [], dgClH: pl.dgClH || [], cosTix: pl.cosTix, wpnTix: pl.wpnTix, daily: DQ, prot: pl.prot || 0, protOn: !!pl.protOn, sid: pl.sid, mats: pl.mats, guild: pl.guild,
 });
 
 /* ---------- items ---------- */
@@ -7227,15 +7227,17 @@ function statLine(it) {
   if (s.def) p.push(`DEF ${(s.def * 100).toFixed(1)}%`); if (s.crit) p.push(`CRIT ${(s.crit * 100).toFixed(1)}%`);
   return p.join(' · ') + runeDots(it);
 }
-const BAG_MAX = 100;
+const BAG_MAX = 200;
 /* loot filter: 0 keep everything, 1 sell common, 2 sell common+good, 3 sell everything below epic (gacha/crafted/abyss weapons are always kept) */
-const LOOT_OPTS = [[0, 'เก็บทุกอย่าง'], [1, 'ขายอัตโนมัติ: ธรรมดา'], [2, 'ขายอัตโนมัติ: ธรรมดา + ดี'], [3, 'ขายอัตโนมัติ: ต่ำกว่ามหากาพย์']];
+const LOOT_OPTS = [[0, 'เก็บทุกอย่าง'], [1, 'ขายอัตโนมัติ: ธรรมดา'], [2, 'ขายอัตโนมัติ: ธรรมดา + หายาก'], [3, 'ขายอัตโนมัติ: ต่ำกว่ามหากาพย์'], [4, 'ขายอัตโนมัติ: ต่ำกว่ามหาตำนาน'], [5, 'ขายอัตโนมัติ: ทุกระดับ รวมมหาตำนาน']];
 const lootSelect = id => `<select id="${id}" class="lootsel" aria-label="คัดของที่เก็บได้">${LOOT_OPTS.map(([v, t]) => `<option value="${v}"${pl.autoSell === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
 const sellPrice = it => Math.round((5 + it.lvl * 2) * (1 + it.r * 1.5) * (1 + (it.plus || 0) * 0.3));
 function addItem(it, quiet = false) {
-  if ((!quiet && pl.autoSell && it.r < pl.autoSell && !it.skin && !it.craft) || pl.bag.length >= BAG_MAX) {
+  const precious = (it.r >= 3 && it.r >= (pl.autoSell || 0)) || it.dg || it.craft || it.skin;   // legendary/mythic you keep, tower rewards, forged and abyss pieces are never sold for lack of room
+  if ((!quiet && pl.autoSell && it.r < pl.autoSell && !it.skin && !it.craft && !it.dg) || (pl.bag.length >= BAG_MAX && !precious)) {
     const g = sellPrice(it); pl.gold += g; floatText(pl.x, 1.6, pl.z, `ขาย${itemName(it)} +${g}`, 'gold'); return false;
   }
+  if (pl.bag.length >= BAG_MAX && performance.now() - (addItem.warnT || -1e9) > 30000) { addItem.warnT = performance.now(); toast('กระเป๋าเต็ม!', `เก็บ${itemName(it)}ไว้ให้เกินช่องแล้ว · ขายหรือย่อยของเพื่อให้มีที่ว่าง`); }
   pl.bag.push(it); pl.newItem = true;
   if (!quiet) floatText(pl.x, 1.7, pl.z, itemName(it), 'r' + it.r);
   if (!quiet && it.r >= 2) toast(`ได้รับของระดับ${RAR.name[it.r]}!`, `${itemName(it)} · Lv ${it.lvl}`);
@@ -9329,7 +9331,7 @@ function startGame(save) {
     let paid = 0; for (let i = 1; i <= pl.reb; i++) paid += i * 1000000;
     const spentAttr = Object.values(pl.attr).reduce((a, v) => a + (v || 0), 0), spentSk = (Array.isArray(save?.skl) ? save.skl : []).reduce((a, v) => a + Math.max(0, (Math.round(+v) || 1) - 1), 0);
     pl.level = MAXLV; pl.exp = 0; pl.gold += paid; pl.reb = 0;
-    pl.stp = Math.max(0, (MAXLV - 1) * 3 - spentAttr); pl.sp = Math.max(0, (MAXLV - 1) - spentSk);
+    pl.stp = Math.max(pl.stp, (MAXLV - 1) * 3 - spentAttr); pl.sp = Math.max(pl.sp, (MAXLV - 1) - spentSk);
     setTimeout(() => toast('คืนสถานะก่อนจุติให้แล้ว', `กลับเป็นเลเวล ${MAXLV} · คืนทอง ${paid.toLocaleString()} · แต้มสเตตัสที่ยังไม่ได้อัพรอให้กดอัพใหม่ · ระบบจุติเปลี่ยนเป็นแบบใหม่แล้ว`), 1800);
   }
   pl.rbv = 2;
@@ -9342,9 +9344,9 @@ function startGame(save) {
     const m = migrateItem({ ...it });
     if (!pl.eq[m.slot]) pl.eq[m.slot] = m; else pl.bag.push(m);
   }
-  pl.autoSell = save?.autoSell === true ? 1 : clamp(Math.round(+(save?.autoSell) || 0), 0, 3); pl.bounty = save?.bounty || null; pl.newItem = false;
+  pl.autoSell = save?.autoSell === true ? 1 : clamp(Math.round(+(save?.autoSell) || 0), 0, 5); pl.bounty = save?.bounty || null; pl.newItem = false;
   pl.pvpKills = save?.pvpKills || 0; pl.pvpDeath = false;
-  pl.tickets = Math.max(0, Math.round(num(save?.tickets))); pl.pity = Object.assign({}, save?.pity || {});
+  pl.tickets = Math.max(0, Math.round(num(save?.tickets))); pl.giftsGot = Array.isArray(save?.gifts) ? save.gifts.filter(x => typeof x === 'string').slice(-50) : []; pl.pity = Object.assign({}, save?.pity || {});
   pl.pets = Array.isArray(save?.pets) ? save.pets.filter(p => p && PETS[p.type]).map(p => ({ type: p.type, star: clamp(Math.round(num(p.star, 1)), 1, 5) })) : [];
   pl.petOn = save && PETS[save.petOn] && pl.pets.some(p => p.type === save.petOn) ? save.petOn : null;
   pl.mounts = Array.isArray(save?.mounts) ? save.mounts.filter(p => p && MOUNTS[p.type]).map(p => ({ type: p.type, star: clamp(Math.round(num(p.star, 1)), 1, 5) })) : [];
@@ -9608,7 +9610,7 @@ function panelClick(e) {
   renderPanel();
   const nb = pcard.querySelector('.pbody'); if (nb && a !== 'tab') nb.scrollTop = st;
 }
-pcard.addEventListener('change', e => { if (e.target.id === 'autoSell') { pl.autoSell = clamp(+e.target.value || 0, 0, 3); } });
+pcard.addEventListener('change', e => { if (e.target.id === 'autoSell') { pl.autoSell = clamp(+e.target.value || 0, 0, 5); } });
 panel.addEventListener('click', e => { if (e.target === panel) closePanel(); });
 
 /* ---------- world map + travel ---------- */
@@ -11760,7 +11762,7 @@ function invRenderUI() {
   const SORTS = { rar: (a, b) => b.r - a.r || b.lvl - a.lvl || itemScore(b) - itemScore(a), lvl: (a, b) => b.lvl - a.lvl || b.r - a.r, pow: (a, b) => itemScore(b) - itemScore(a), new: (a, b) => b.id - a.id };
   const list = pl.bag.filter(it => !f || f.includes(it.slot)).sort(SORTS[inv.sort] || SORTS.rar);
   const cells = list.map(it => cellHTML(it, false));
-  const total = inv.tab === 'all' ? BAG_MAX : Math.max(10, Math.ceil(list.length / 5) * 5);
+  const total = Math.min(BAG_MAX, Math.max(inv.tab === 'all' ? 25 : 10, Math.ceil((list.length + (inv.tab === 'all' ? 5 : 0)) / 5) * 5));   // draw only what is used plus a free row, not 1000 empty cells
   for (const id of [...inv.marks]) if (!pl.bag.some(x => x.id === id)) inv.marks.delete(id);
   const mg = pl.bag.filter(x => inv.marks.has(x.id)).reduce((g, x) => g + sellPrice(x), 0), cnt = r => pl.bag.filter(x => x.r <= r && !x.skin && !x.craft).length;
   $('invTools').innerHTML = inv.multi
@@ -11815,7 +11817,7 @@ $('inv').addEventListener('click', e => {
   if (a !== 'itab' && a !== 'slot') grid.scrollTop = st;
 });
 $('invClose').addEventListener('click', () => { audio(); closeInventory(); });
-$('inv').addEventListener('change', e => { if (e.target.id === 'invAuto') pl.autoSell = clamp(+e.target.value || 0, 0, 3); else if (e.target.id === 'invSort') { inv.sort = e.target.value; invRenderUI(); } });
+$('inv').addEventListener('change', e => { if (e.target.id === 'invAuto') pl.autoSell = clamp(+e.target.value || 0, 0, 5); else if (e.target.id === 'invSort') { inv.sort = e.target.value; invRenderUI(); } });
 function autoCast(tg) {
   const P = curPath(), hpF = pl.hp / S.maxHp;
   const many = enemies.filter(e => e.alive && Math.hypot(e.x - pl.x, e.z - pl.z) < 7).length;
@@ -15622,16 +15624,39 @@ const accErrTh = e => { const c = (e && e.code) || (e && e.message) || ''; retur
   : /invalid-credential|user-not-found|wrong-password|invalid-email|invalid-login/.test(c) ? 'ไม่พบรหัสนี้ ลองเช็คตัวอักษรอีกครั้ง'
   : /too-many-requests/.test(c) ? 'ลองหลายครั้งเกินไป รอสักครู่แล้วลองใหม่' : /network/.test(c) ? 'เน็ตหลุด ลองใหม่อีกครั้ง'
   : /permission/.test(c) ? 'กฎ Firestore ยังไม่อนุญาตตาราง saves' : `เกิดข้อผิดพลาด (${c || 'ไม่ทราบสาเหตุ'})`; };
+/* never overwrite a newer cloud save from another device: the doc's ts is a version stamp, and a device may only
+   write over the version it last saw (emerald-acc-base). Anything replaced is kept on this device first. */
+const accBase = () => +(accLs('emerald-acc-base') || 0);
+function rosterBak(r, why) {
+  if (!r || !Array.isArray(r.slots) || !r.slots.length) return;
+  let arr = []; try { arr = JSON.parse(accLs('emerald-roster-bak') || '[]'); } catch (_) { arr = []; }
+  arr.unshift({ at: Date.now(), why, r }); arr = arr.slice(0, 4);
+  for (let n = arr.length; n > 0; n--) { try { localStorage.setItem('emerald-roster-bak', JSON.stringify(arr.slice(0, n))); return; } catch (_) { /* full: keep fewer */ } }
+}
+const rosterBaks = () => { try { return JSON.parse(accLs('emerald-roster-bak') || '[]').filter(b => b && b.r && Array.isArray(b.r.slots)); } catch (_) { return []; } };
+const accDetail = r => (r && Array.isArray(r.slots) ? r.slots.filter(d => d && CLASSES[d.cls]) : []).map(d => `${CLASSES[d.cls].th} Lv ${Math.round(num(d.level, 1))}${d.reb ? ` ★${d.reb}` : ''} · ของ ${(d.bag || []).length} ชิ้น · ทอง ${Math.round(num(d.gold)).toLocaleString()}`).join(' / ') || 'ไม่มีตัวละคร';
+function accCloudNewer(c) {   // the cloud holds a version this device has never seen, written by another device
+  if (!c || c.dev === ACC_DEV) return false;
+  const base = accBase();
+  return base ? c.ts !== base : c.ts > Math.max(accEdit(), +(accLs('emerald-acc-synced') || 0)) + 1000;
+}
+function accConflict(c) {
+  ACC.pend = c; ACC.conflict = true; ACC.msg = '';
+  if (state === 'menu') { ACC.view = true; ovPanel.innerHTML = accHTML(); overlay.scrollTop = 0; }
+  else if (!ACC.warned) { ACC.warned = true; toast('มีเซฟใหม่กว่าจากเครื่องอื่น', 'เครื่องนี้จะไม่เขียนทับเซฟนั้น · กลับเมนูเพื่อเลือกว่าจะใช้เซฟไหน'); }
+}
 async function accPush(force) {
-  if (!accLinked() || ACC.busy) return;
+  if (!accLinked() || ACC.busy || ACC.conflict) return;
   const now = Date.now(); if (!force && now - ACC.lastPush < 15000) { clearTimeout(ACC.pushT); ACC.pushT = setTimeout(() => accPush(false), 15500 - (now - ACC.lastPush)); return; }
   ACC.lastPush = now;
   try {
     const r = readRoster(), str = JSON.stringify(r), s = accSum(r), F = fbLB.F;
     if (!s.n) return;
-    const body = await accZip(str);
-    await F.setDoc(F.doc(fbLB.db, 'saves', fbLB.auth.currentUser.uid), { ...body, n: s.n, lv: s.lv, dev: ACC_DEV, ts: accEdit() || now, t: F.serverTimestamp() });
-    accLs('emerald-acc-synced', String(accEdit() || now)); ACC.err = ''; ACC.msg = `ซิงค์ขึ้นคลาวด์แล้ว ${new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}`;
+    const cur = await accFetch();
+    if (accCloudNewer(cur)) { accConflict(cur); accRedraw(); return; }
+    const body = await accZip(str), ts = Math.max(accEdit() || now, (cur ? cur.ts : 0) + 1);
+    await F.setDoc(F.doc(fbLB.db, 'saves', fbLB.auth.currentUser.uid), { ...body, n: s.n, lv: s.lv, dev: ACC_DEV, ts, t: F.serverTimestamp() });
+    accLs('emerald-acc-synced', String(accEdit() || now)); accLs('emerald-acc-base', String(ts)); ACC.err = ''; ACC.msg = `ซิงค์ขึ้นคลาวด์แล้ว ${new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}`;
   } catch (e) { ACC.err = accErrTh(e); console.warn('cloud push', e); }
   accRedraw();
 }
@@ -15642,7 +15667,9 @@ async function accFetch() {
   const r = JSON.parse(txt); if (!r || !Array.isArray(r.slots)) return null;
   return { r, dev: d.dev || '', ts: +d.ts || 0 };
 }
-function accApply(r) {
+function accApply(r, ts) {
+  rosterBak(readRoster(), 'ก่อนโหลดเซฟจากคลาวด์');
+  if (ts) accLs('emerald-acc-base', String(ts));
   try { localStorage.setItem(ROSTER_KEY, JSON.stringify(r)); } catch (_) { /* storage blocked */ }
   roster = readRoster(); accLs('emerald-acc-edit', String(Date.now())); accLs('emerald-acc-synced', accLs('emerald-acc-edit'));
   const d = loadSave(); if (d) { menuCls = d.cls; try { pl.cos = COSTUMES[d.cos] ? d.cos : null; setClass(d.cls); } catch (_) { } }
@@ -15653,11 +15680,12 @@ async function accPull(why) {
   if (Date.now() - ACC.lastPull < 8000) return; ACC.lastPull = Date.now();
   try {
     const c = await accFetch(); if (!c) { if (readRoster().slots.length) accPush(true); return; }
-    const mine = Math.max(accEdit(), +(accLs('emerald-acc-synced') || 0));
-    if (c.ts > mine + 1000 && c.dev !== ACC_DEV) {
-      if (state === 'menu') { accApply(c.r); ACC.msg = `โหลดเซฟล่าสุดจากเครื่องอื่นแล้ว (${accSum(c.r).list || 'ไม่มีตัวละคร'})`; if (!ACC.view) ovPanel.innerHTML = menuHTML(); }
+    const dirty = accEdit() > +(accLs('emerald-acc-synced') || 0);
+    if (accCloudNewer(c) && dirty) accConflict(c);   // both sides moved on: the player chooses, nothing is overwritten
+    else if (accCloudNewer(c)) {
+      if (state === 'menu') { accApply(c.r, c.ts); ACC.msg = `โหลดเซฟล่าสุดจากเครื่องอื่นแล้ว (${accSum(c.r).list || 'ไม่มีตัวละคร'})`; if (!ACC.view) ovPanel.innerHTML = menuHTML(); }
       else ACC.msg = 'มีเซฟใหม่จากเครื่องอื่น กลับเมนูเพื่อโหลด';
-    } else if (mine > c.ts + 1000) accPush(true);
+    } else { if (c.ts && !accBase()) accLs('emerald-acc-base', String(c.ts)); if (dirty) accPush(true); }
   } catch (e) { ACC.err = accErrTh(e); console.warn('cloud pull', e); }
   accRedraw();
 }
@@ -15670,6 +15698,8 @@ function accBoot() {
 { const s0 = saveGame; saveGame = function () { const r = s0.apply(this, arguments); if (pl.sid) { accLs('emerald-acc-edit', String(Date.now())); if (accLinked()) accPush(false); } return r; }; }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (accLinked() && accEdit() > +(accLs('emerald-acc-synced') || 0)) accPush(true); } else if (state === 'menu') accPull('focus'); });
 setInterval(() => { if (state === 'menu' && !document.hidden) accPull('menu'); }, 30000);
+/* back at the menu with an unresolved clash: show the choice straight away */
+{ const sm0 = showMenu; showMenu = function () { const r = sm0.apply(this, arguments); if (ACC.conflict && ACC.pend) { ACC.view = true; ovPanel.innerHTML = accHTML(); overlay.scrollTop = 0; } else { ACC.lastPull = 0; accPull('menu'); } return r; }; }
 
 /* make a code from this device: the anonymous player becomes a permanent account, same id, nothing moves */
 async function accCreate() {
@@ -15719,7 +15749,11 @@ function accBarHTML() {
 function accHTML() {
   const on = accLinked(), loc = accSum(readRoster());
   let body = '';
-  if (ACC.pend) {
+  if (ACC.pend && ACC.conflict) {
+    body = `<p class="lead">มีเซฟใหม่จากเครื่องอื่น และเครื่องนี้ก็เล่นต่อไปแล้วเหมือนกัน เลือกว่าจะใช้เซฟไหน (อีกเซฟจะเก็บสำรองไว้ในเครื่องนี้ กู้คืนได้)</p>
+      <div class="accpick"><button class="btn primary" data-act="accusecloud">☁️ ใช้เซฟคลาวด์ (เครื่องอื่น)<small>${esc(accDetail(ACC.pend.r))}</small></button>
+      <button class="btn" data-act="accuselocal">📱 ใช้เซฟเครื่องนี้<small>${esc(accDetail(readRoster()))}</small></button></div>`;
+  } else if (ACC.pend) {
     const c = accSum(ACC.pend.r);
     body = `<p class="lead">บัญชีนี้มีตัวละครอยู่แล้ว และเครื่องนี้ก็มีตัวละครเหมือนกัน เลือกว่าจะใช้ชุดไหน (อีกชุดจะถูกแทนที่)</p>
       <div class="accpick"><button class="btn primary" data-act="accusecloud">☁️ ใช้ของบัญชี<small>${c.n} ตัว · ${esc(c.list)}</small></button>
@@ -15728,7 +15762,9 @@ function accHTML() {
     body = `<p class="lead">เครื่องนี้ผูกกับบัญชีแล้ว ตัวละคร ของ เลเวล การ์ด รูน อารีน่า ฉายา จะซิงค์ขึ้นคลาวด์อัตโนมัติหลังเซฟทุกครั้ง</p>
       <div class="acccode"><small>รหัสบัญชีของคุณ</small><b id="accCode">${esc(accFmt(ACC.code || ''))}</b><button class="mini" data-act="acccopy">คัดลอก</button></div>
       <p class="note">ไปเครื่องอื่น (มือถือ แท็บเล็ต คอม เบราว์เซอร์ไหนก็ได้) เปิดเกม กด “ผูกบัญชี / ใส่รหัส” แล้วใส่รหัสนี้ จะได้ตัวละครชุดเดียวกัน · อย่าให้รหัสกับคนอื่น ใครมีรหัสก็เข้าบัญชีนี้ได้</p>
-      <div class="btns"><button class="btn primary" data-act="accsync">ซิงค์ตอนนี้</button><button class="btn" data-act="accleave">ออกจากบัญชีบนเครื่องนี้</button></div>`;
+      <div class="btns"><button class="btn primary" data-act="accsync">ซิงค์ตอนนี้</button><button class="btn" data-act="accleave">ออกจากบัญชีบนเครื่องนี้</button></div>
+      ${rosterBaks().length ? `<div class="accbox"><b>เซฟสำรองในเครื่องนี้</b><p class="note">เก็บไว้ทุกครั้งที่เซฟถูกแทนที่ กดกู้คืนเพื่อกลับไปใช้เซฟนั้น (เซฟตอนนี้จะถูกเก็บสำรองแทน)</p>
+        ${rosterBaks().map((b, i) => `<div class="accpick"><button class="btn" data-act="accbak" data-i="${i}">↩ ${esc(new Date(b.at).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))} · ${esc(b.why || '')}<small>${esc(accDetail(b.r))}</small></button></div>`).join('')}</div>` : ''}`;
   } else {
     body = `<p class="lead">ผูกบัญชีครั้งเดียว แล้วเล่นต่อได้ทุกเครื่องทุกแพลตฟอร์ม ตัวละครชุดเดียวกัน ซิงค์ให้อัตโนมัติ</p>
       <div class="accbox"><b>เครื่องแรก (ที่มีตัวละครอยู่แล้ว)</b><p class="note">สร้างรหัสบัญชีจากเครื่องนี้ ตัวละคร ${loc.n} ตัวในเครื่องจะถูกเก็บขึ้นคลาวด์${loc.n ? ` (${esc(loc.list)})` : ''}</p><button class="btn primary" data-act="acccreate">สร้างรหัสบัญชี</button></div>
@@ -15756,8 +15792,9 @@ overlay.addEventListener('click', e => {
   else if (a === 'accsync' && !ACC.busy) { ACC.lastPull = 0; accPush(true).then(() => accPull('manual')); }
   else if (a === 'accleave' && !ACC.busy) accLeave();
   else if (a === 'acccopy') { const t = accFmt(ACC.code); try { navigator.clipboard.writeText(t).then(() => { ACC.msg = 'คัดลอกรหัสแล้ว'; accRedraw(); }, () => { ACC.msg = `รหัส: ${t}`; accRedraw(); }); } catch (_) { ACC.msg = `รหัส: ${t}`; accRedraw(); } }
-  else if (a === 'accusecloud' && ACC.pend) { const c = ACC.pend; ACC.pend = null; accApply(c.r); accReload('ใช้ตัวละครจากบัญชีแล้ว'); }
-  else if (a === 'accuselocal' && ACC.pend) { ACC.pend = null; accLs('emerald-acc-edit', String(Date.now())); accPush(true).then(() => accReload('ใช้ตัวละครของเครื่องนี้ และอัปขึ้นบัญชีแล้ว')); }
+  else if (a === 'accusecloud' && ACC.pend) { const c = ACC.pend; ACC.pend = null; ACC.conflict = false; accApply(c.r, c.ts); accReload('ใช้ตัวละครจากบัญชีแล้ว'); }
+  else if (a === 'accuselocal' && ACC.pend) { const c = ACC.pend; ACC.pend = null; ACC.conflict = false; rosterBak(c.r, 'เซฟคลาวด์ที่ถูกแทนที่'); if (c.ts) accLs('emerald-acc-base', String(c.ts)); accLs('emerald-acc-edit', String(Date.now())); accPush(true).then(() => accReload('ใช้ตัวละครของเครื่องนี้ และอัปขึ้นบัญชีแล้ว')); }
+  else if (a === 'accbak') { const b = rosterBaks()[+e.target.closest('[data-act]').dataset.i]; if (b) { rosterBak(readRoster(), 'ก่อนกู้เซฟสำรอง'); try { localStorage.setItem(ROSTER_KEY, JSON.stringify(b.r)); } catch (_) { /* storage blocked */ } accLs('emerald-acc-edit', String(Date.now())); ACC.lastPush = 0; (accLinked() ? accPush(true) : Promise.resolve()).then(() => accReload('กู้เซฟสำรองแล้ว')); } }
 }, true);
 overlay.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'accIn') { e.preventDefault(); accJoin(e.target.value); } });
 { const st = document.createElement('style'); st.textContent = `
@@ -15884,16 +15921,18 @@ setInterval(() => {
   } catch (e) { console.warn('boss claim', e); }
 }, 1000);
 /* ---------- auto update: every player reloads into the newest version on their own ---------- */
-const GAME_VER = 92;
-const VER = { going: false, t: 0 };
+const GAME_VER = 93;
+const VER = { going: false, t: 0, act: -1e9 };
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { VER.act = performance.now(); }, { capture: true, passive: true }));
 function verOnline() { return /^https?:$/.test(location.protocol) && !/claude\.ai|claudeusercontent|localhost|127\.0\.0\.1/.test(location.host); }
 function verUpdate(v) {
   if (VER.going || !(v > GAME_VER)) return; VER.going = true;
   toast(`มีอัพเดทใหม่ (v${v})`, 'เกมจะเซฟตัวละครแล้วรีโหลดเองใน 10 วินาที');
-  try { if (state !== 'menu') saveGame(); } catch (_) { /* ignore */ }
-  try { if (typeof accPush === 'function') accPush(true); } catch (_) { /* ignore */ }
+  const fresh = () => state !== 'menu' && performance.now() - VER.act < 120000;   // only a tab someone is playing saves on its way out
+  try { if (fresh()) saveGame(); } catch (_) { /* ignore */ }
+  try { if (fresh() && typeof accPush === 'function') accPush(true); } catch (_) { /* ignore */ }
   setTimeout(() => {
-    try { if (state !== 'menu') saveGame(); } catch (_) { /* ignore */ }
+    try { if (fresh()) saveGame(); } catch (_) { /* ignore */ }
     let n = 0; try { const w = JSON.parse(sessionStorage.getItem('elVerWant') || 'null'); n = w && w.v === v ? w.n + 1 : 1; sessionStorage.setItem('elVerWant', JSON.stringify({ v, n })); } catch (_) { /* ignore */ }
     location.replace(location.pathname + '?v=' + v + (n > 1 ? '.' + n : '') + location.hash);
   }, 10000);
@@ -15916,6 +15955,43 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && Da
 { const f0 = hostOnData; hostOnData = function (conn, m) { if (m && m.t === 'ver') { verUpdate(+m.v); return; } return f0(conn, m); }; }
 { const f0 = clientOnData; clientOnData = function (m) { if (m && m.t === 'ver') { verUpdate(+m.v); return; } return f0(m); }; }
 { const f0 = becomeClient; becomeClient = function (peer, conn, code, migrate) { f0(peer, conn, code, migrate); try { conn.send({ t: 'ver', v: GAME_VER }); } catch (_) { /* ignore */ } }; }
+
+/* ---------- gifts: the game owner sends compensation from the Firebase console (gifts/<player uid>) ----------
+   fields (all optional except id): id (text, change it to send a new gift), msg (text), stp, sp, gold, tickets, prot, rev, cosTix (numbers),
+   mats (map: star, orb, heart, iron …). Players can only read their own gift and nobody can write it from the game. */
+const GIFT = { busy: false, last: 0 };
+const giftClaimed = id => readRoster().slots.some(d => d && Array.isArray(d.gifts) && d.gifts.includes(id)) || (pl.giftsGot || []).includes(id);
+async function giftCheck() {
+  if (GIFT.busy || state === 'menu' || !pl.sid || !fbLB.ready || !fbLB.auth || !fbLB.auth.currentUser) return;
+  if (Date.now() - GIFT.last < 60000) return; GIFT.last = Date.now(); GIFT.busy = true;
+  try {
+    const F = fbLB.F, snap = await F.getDoc(F.doc(fbLB.db, 'gifts', fbLB.auth.currentUser.uid));
+    if (!snap.exists()) return;
+    const g = snap.data() || {}, id = String(g.id || '').slice(0, 40);
+    if (!id || giftClaimed(id) || state === 'menu') return;
+    const n = (v, max) => clamp(Math.round(num(v)), 0, max), got = [];
+    const add = (k, v, max, th) => { const x = n(v, max); if (x) { pl[k] = (pl[k] || 0) + x; got.push(`${th} +${x.toLocaleString()}`); } };
+    add('stp', g.stp, 100000, 'แต้มสเตตัส'); add('sp', g.sp, 10000, 'แต้มสกิล'); add('gold', g.gold, 1e10, 'ทอง');
+    add('tickets', g.tickets, 100000, 'ตั๋วสุ่ม'); add('prot', g.prot, 9999, 'ยันกันแตก'); add('rev', g.rev, 9999, 'ใบชุบ'); add('cosTix', g.cosTix, 9999, 'ตั๋วคอสตูม');
+    if (g.mats && typeof g.mats === 'object') for (const [k, v] of Object.entries(g.mats)) { const x = n(v, 100000); if (x && MATS[k]) { pl.mats[k] = (pl.mats[k] || 0) + x; got.push(`${MATS[k].th} +${x}`); } }
+    (pl.giftsGot = pl.giftsGot || []).push(id); pl.giftsGot = pl.giftsGot.slice(-50);
+    recalc(); saveGame();
+    giftShow(String(g.msg || 'ได้รับของชดเชยจากผู้ดูแลเกม').slice(0, 300), got);
+  } catch (e) { console.warn('gift', e); } finally { GIFT.busy = false; }
+}
+function giftShow(msg, got) {
+  SFX.quest && SFX.quest();
+  const d = document.createElement('div'); d.className = 'giftbox';
+  d.innerHTML = `<div class="giftcard"><b>🎁 ได้รับของชดเชย</b><p></p><ul>${got.map(() => '<li></li>').join('')}</ul><button class="btn primary">รับแล้ว</button></div>`;
+  d.querySelector('p').textContent = msg; d.querySelectorAll('li').forEach((li, i) => { li.textContent = got[i]; });
+  d.querySelector('button').onclick = () => d.remove(); document.body.appendChild(d);
+  try { renderPanel(); } catch (_) { /* panel closed */ }
+}
+{ const st = document.createElement('style'); st.textContent = `.giftbox{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(0,0,0,.55);padding:16px}
+.giftcard{max-width:360px;width:100%;padding:16px;border-radius:14px;border:1px solid #ffd870;background:#1c1a14;color:#fff4d8;font:15px Kanit,system-ui,sans-serif;display:flex;flex-direction:column;gap:8px}
+.giftcard b{font-size:18px;color:#ffe08a}.giftcard p{margin:0;line-height:1.5}.giftcard ul{margin:0;padding-left:18px;color:#9affc0;font-weight:600}`; document.head.appendChild(st); }
+{ const sg0 = startGame; startGame = function () { const r = sg0.apply(this, arguments); GIFT.last = 0; setTimeout(giftCheck, 3000); return r; }; }
+setInterval(giftCheck, 5 * 60000);
 /* boot */
 calcStats();
 loadMap(0);
