@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="th">
 <head>
-<meta name="game-ver" content="100">
+<meta name="game-ver" content="101">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
@@ -10535,9 +10535,9 @@ function renderPanel(soft = false) {
 }
 function renderPanelRaw(soft = false) {
   const shopOK = nearShrine();
-  const tabs = [['char', 'ตัวละคร'], ['bag', 'กระเป๋า'], ['map', 'แผนที่'], ['card', 'การ์ด'], ['rune', 'รูน'], ['cls', 'คลาส'], ['gacha', 'สุ่ม'], ['shop', 'ร้านค้า'], ...(inSky() ? [['sky', 'โรงตีเทพ']] : []), ['market', 'ตลาด'], ['daily', 'เควสประจำ'], ['arena', 'อารีน่า'], ['title', 'ฉายา'], ['online', 'ออนไลน์']];
+  const tabs = [['hub', '☰ เมนู'], ['char', 'ตัวละคร'], ['bag', 'กระเป๋า'], ['map', 'แผนที่'], ['mapinfo', 'มอนสเตอร์'], ['card', 'การ์ด'], ['rune', 'รูน'], ['cls', 'คลาส'], ['gacha', 'สุ่ม'], ['shop', 'ร้านค้า'], ...(inSky() ? [['sky', 'โรงตีเทพ']] : []), ['market', 'ตลาด'], ['daily', 'เควสประจำ'], ['arena', 'อารีน่า'], ['title', 'ฉายา'], ['online', 'ออนไลน์']];
   const html = `<div class="ptabs" role="tablist">${tabs.map(([k, l]) => `<button class="ptab${ptab === k ? ' on' : ''}" role="tab" aria-selected="${ptab === k}" data-act="tab" data-tab="${k}" ${k === 'shop' && !shopOK ? 'disabled title="ใช้ได้ที่ศาลเจ้ากลางป่า"' : ''}>${l}${k === 'char' && (pl.stp || pl.sp) ? ' •' : ''}</button>`).join('')}<button class="pclose" data-act="close" aria-label="ปิด">×</button></div>
-  <div class="pbody">${ptab === 'sky' ? skyHTML() : ptab === 'market' ? marketHTML() : ptab === 'cosc' ? coscHTML() : ptab === 'arena' ? arenaHTML() : ptab === 'title' ? titleHTML() : ptab === 'daily' ? dailyHTML() : ptab === 'char' ? charHTML() + advHTML() + rebHTML() + reb2HTML() + towerStatHTML() : ptab === 'bag' ? bagHTML() : ptab === 'online' ? onlineHTML() : ptab === 'rune' ? runeHTML() : ptab === 'card' ? cardHTML() : ptab === 'cls' ? clsHTML() : ptab === 'rank' ? rankHTML() : greetFor(ptab) + (ptab === 'gacha' ? gachaHTML() : ptab === 'map' ? (inSky() ? rrDgHTML() + mapHTML() : TOWN.greet && TOWN.greet.id === 'gate' && MAP.town ? runeDgHTML() + stoneDgHTML() + dungeonHTML() + mapHTML() : mapHTML()) : shopHTML())}</div>`;
+  <div class="pbody">${ptab === 'hub' ? hubHTML() : ptab === 'mapinfo' ? mapInfoHTML() : ptab === 'sky' ? skyHTML() : ptab === 'market' ? marketHTML() : ptab === 'cosc' ? coscHTML() : ptab === 'arena' ? arenaHTML() : ptab === 'title' ? titleHTML() : ptab === 'daily' ? dailyHTML() : ptab === 'char' ? charHTML() + advHTML() + rebHTML() + reb2HTML() + towerStatHTML() : ptab === 'bag' ? bagHTML() : ptab === 'online' ? onlineHTML() : ptab === 'rune' ? runeHTML() : ptab === 'card' ? cardHTML() : ptab === 'cls' ? clsHTML() : ptab === 'rank' ? rankHTML() : greetFor(ptab) + (ptab === 'gacha' ? gachaHTML() : ptab === 'map' ? (inSky() ? rrDgHTML() + mapHTML() : TOWN.greet && TOWN.greet.id === 'gate' && MAP.town ? runeDgHTML() + stoneDgHTML() + dungeonHTML() + mapHTML() : mapHTML()) : shopHTML())}</div>`;
   // live refresh: leave the DOM alone when nothing changed, so a tap that is in progress still lands on its button
   if (soft && html === pcard._html) return;
   // ...and while the player is typing into a box in the window (a price, a name), don't rebuild it under their fingers
@@ -12865,7 +12865,8 @@ function autoHunt(dt, out) {
   if (lk) { tg = { x: lk.x, z: lk.z, r: 0.45, elite: true, boss: false }; bd = Math.hypot(lk.x - pl.x, lk.z - pl.z) - 0.45; }
   else for (const e of enemies) {
     if (!e.alive || (e.boss && !dg.on && e.hp >= e.maxHp && pl.level < e.lvl - 12)) continue;
-    const d = Math.hypot(e.x - pl.x, e.z - pl.z) - e.r; if (d < bd) { bd = d; tg = e; }
+    const d = Math.hypot(e.x - pl.x, e.z - pl.z) - e.r, pf = auto.pref && e.kind === auto.pref ? 40 : 0;
+    if (d - pf < bd - (tg && auto.pref && tg.kind === auto.pref ? 40 : 0) && d < 28 + pf) { bd = d; tg = e; }
   }
   if (tg) {
     if (bd > range) { const dx = tg.x - pl.x, dz = tg.z - pl.z, d = Math.hypot(dx, dz) || 1; mx = dx / d; mz = dz / d; }
@@ -16879,7 +16880,7 @@ function clientOnData(m) {
     if (dg.on && df && df !== dg.floor) dgNetFloor(df);
     updateNetChip();
   } else if (m.t === 'hurt') { if (!mp.away) hurtPlayer(clamp(num(m.d), 0, 1e5), !!m.m, !!m.b); }
-  else if (m.t === 'chat') { const x = cleanChat(m.x), ch = ['all', 'party', 'guild'].includes(m.ch) ? m.ch : 'all'; if (x) chatLine(ch, cleanChat(m.nm).slice(0, 16) || 'ผู้เล่น', x); }
+  else if (m.t === 'chat') { const x = cleanChat(m.x), ch = ['all', 'party', 'guild', 'horn'].includes(m.ch) ? m.ch : 'all'; if (x) chatLine(ch, cleanChat(m.nm).slice(0, 16) || 'ผู้เล่น', x); }
   else if (m.t === 'dgclr') { if (dg.on && !mp.away) dgRewards(clamp(Math.round(num(m.f)), 1, DG_MAX)); }
   else if (m.t === 'kill') {
     if (mp.away) return;
@@ -17411,10 +17412,10 @@ function chatLine(ch, name, text) {
 }
 function routeChat(from, msg) {
   if (mp.mode !== 'host') return;
-  const ch = ['all', 'party', 'guild'].includes(msg.ch) ? msg.ch : 'all', x = cleanChat(msg.x);
+  const ch = ['all', 'party', 'guild', 'horn'].includes(msg.ch) ? msg.ch : 'all', x = cleanChat(msg.x);
   if (!x) return;
   const nm = nameOfAny(from), pty = partyOf(from), gd = gdOf(from);
-  const ok = id => ch === 'all' || (ch === 'party' && pty && partyOf(id) === pty) || (ch === 'guild' && gd && gdOf(id) === gd);
+  const ok = id => ch === 'all' || ch === 'horn' || (ch === 'party' && pty && partyOf(id) === pty) || (ch === 'guild' && gd && gdOf(id) === gd);
   const out = { t: 'chat', ch, x, nm };
   for (const cid of mp.conns.keys()) if (cid !== from && ok(cid)) mpSendTo(cid, out);
   if (from !== selfId() && ok(selfId())) chatLine(ch, nm, x);
@@ -17933,7 +17934,7 @@ setInterval(() => {
   } catch (e) { console.warn('boss claim', e); }
 }, 1000);
 /* ---------- auto update: every player reloads into the newest version on their own ---------- */
-const GAME_VER = 100;
+const GAME_VER = 101;
 const VER = { going: false, t: 0, act: -1e9 };
 ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { VER.act = performance.now(); }, { capture: true, passive: true }));
 function verOnline() { return /^https?:$/.test(location.protocol) && !/claude\.ai|claudeusercontent|localhost|127\.0\.0\.1/.test(location.host); }
@@ -20108,6 +20109,390 @@ function runeUpHTML() {
     } else { SFX.deny(); RN.msg = { bad: true, t: `อัพไม่สำเร็จ ${RUNE_KIND[ru.k].n} ยังเป็น Lv ${l} · เสียผงรูน ${c.dust} และทอง ${c.gold.toLocaleString()}` }; }
     recalc(); saveGame();
   };
+}
+
+
+/* =====================================================================
+   UI 2 — easier menus (mixed: the game's dark-gold look, mobile-MMO layout)
+   · round HUD buttons with labels, a gold MENU button, a "more" toggle
+   · a menu hub: big icon buttons in four groups, red dots where something can be done now
+   · tap the minimap: the land's map with live monster dots + every monster's numbers, drops and a "hunt this one" button
+   · enhance up to +X and level a rune up to Lv X in one tap
+   ===================================================================== */
+const UI2 = { mk: null, enhT: 10, runeT: 5, more: false };
+const UI_ICON = {
+  menu: 'M4 6h16M4 12h16M4 18h16', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0', bag: 'M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2',
+  cart: 'M4 7h16l-1.5 9h-13zM9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM17 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2z', hex: 'M12 2l8 5v10l-8 5-8-5V7z',
+  sword: 'M14.5 4l5.5 5.5-9 9H5.5v-5.5zM12 7l5 5', gem: 'M6 3h12l3 6-9 12L3 9z', up: 'M12 19V5M5 12l7-7 7 7', card: 'M4 5h16v14H4zM8 9h8M8 13h5',
+  shop: 'M3 9l2-5h14l2 5M4 9v11h16V9', dice: 'M5 5h14v14H5zM9 9h.01M15 15h.01M15 9h.01M9 15h.01', map: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14',
+  eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', cup: 'M8 4h8v5a4 4 0 0 1-8 0zM6 21h12M12 13v8', list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
+  users: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M17 11a3 3 0 1 0 0-6M21 20a6 6 0 0 0-4-5.6', crown: 'M3 8l4 4 5-7 5 7 4-4-2 11H5z', star: 'M12 2l2.6 6 6.4.6-4.8 4.2 1.4 6.3L12 16l-5.6 3.1 1.4-6.3L3 8.6 9.4 8z',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+};
+const uiSvg = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${UI_ICON[k]}"/></svg>`;
+/* what can be done right now (red dots) */
+function uiDots() {
+  const d = {};
+  try { d.char = (pl.stp || 0) > 0 || (pl.sp || 0) > 0; } catch (_) { /* ignore */ }
+  try { d.adv = !pl.adv && pl.level >= ADV.lv && !advMissing().length; } catch (_) { /* ignore */ }
+  try { d.sky = inSky() && SLOTS.some(s => { const it = skyPick(s); return it && SKY_RECIPE[it.r + 1] && !skyMissing(it).length; }); } catch (_) { /* ignore */ }
+  try { d.market = typeof MK !== 'undefined' && Array.isArray(MK.mine) && MK.mine.some(L => L.st === 'sold'); } catch (_) { /* ignore */ }
+  try { d.rune = Array.isArray(pl.runeSlots) && pl.runeSlots.some(x => !x) && pl.runes.length > 0; } catch (_) { /* ignore */ }
+  try { d.gacha = (pl.tickets || 0) > 0; } catch (_) { /* ignore */ }
+  try { d.bag = !!pl.newItem; } catch (_) { /* ignore */ }
+  d.any = !!(d.char || d.adv || d.sky || d.market || d.rune);
+  return d;
+}
+/* ---------- the menu hub ---------- */
+function hubHTML() {
+  const D = uiDots(), shopOK = nearShrine();
+  const G = [
+    ['ตัวละคร', '#3a8ae8', [['char', 'สเตตัส · สกิล', 'user', D.char], ['bag', 'กระเป๋า', 'bag', D.bag], ['char', pl.adv ? 'จุติ' : 'พัฒนาคลาส · จุติ', 'up', D.adv], ['title', 'ฉายา', 'crown']]],
+    ['อุปกรณ์ · รูน · การ์ด', '#e8902a', [['shop', 'ตีบวก', 'sword', false, !shopOK && 'ที่ร้านในเมือง'], ['sky', 'โรงตีเทพ', 'gem', D.sky, !inSky() && 'บนนครลอยฟ้า'], ['cls', 'อัปคลาสของ', 'up'], ['rune', 'รูน', 'hex', D.rune], ['card', 'การ์ด', 'card']]],
+    ['ร้าน · ตลาด', '#2ea86a', [['shop', 'ร้านค้า', 'shop', false, !shopOK && 'ที่ร้านในเมือง'], ['market', 'ตลาด', 'cart', D.market], ['gacha', 'สุ่ม', 'dice', D.gacha]]],
+    ['ผจญภัย · สังคม', '#9a5ae8', [['map', 'แผนที่โลก', 'map'], ['mapinfo', 'มอนสเตอร์ในแมพ', 'eye'], ['arena', 'อารีน่า', 'cup'], ['daily', 'เควสประจำ', 'list'], ['online', 'ออนไลน์', 'users']]],
+  ];
+  return `<section class="sec hub">${G.map(([name, col, items]) => `<h3>${name}</h3><div class="hubg">${items.map(([tab, label, ic, dot, off]) =>
+    `<button class="hubb" style="--hc:${col}" data-act="tab" data-tab="${tab}" ${off ? 'disabled' : ''}><span class="hubi">${uiSvg(ic)}</span><b>${label}</b>${off ? `<small>${off}</small>` : ''}${dot && !off ? '<i class="hubdot"></i>' : ''}</button>`).join('')}</div>`).join('')}
+    <p class="note">จุดแดง = มีอย่างที่ทำได้ตอนนี้ · แตะมินิแมพมุมขวาบนเพื่อดูมอนสเตอร์ในแมพ</p></section>`;
+}
+/* ---------- map + monster info ---------- */
+const BOSS_SK_TH = { nova: 'ระเบิดรอบตัว', rain: 'ฝนอุกกาบาต', charge: 'พุ่งชน', claw: 'ตะปบ', breath: 'พ่นลมหายใจ' };
+function monCalc(kind, lvl, elite = false) {
+  const d = DEF[kind], L = lvl - 1, em = elite ? 4 : 1, ramp = lvl >= 65, hard = ramp ? 1.5 + 0.05 * (lvl - 65) : 1, hardD = ramp ? 1.3 + 0.03 * (lvl - 65) : 1;
+  const rt = MAP.realm && !MAP.safe ? REALM_TOUGH : 1, bm = d.boss ? BOSS_MUL : 1;
+  return { hp: d.hp * (1 + 0.32 * L + 0.008 * L * L) * (d.boss ? 6 : 2) * em * hard * rt * bm, dmg: d.dmg * (1 + 0.16 * L + 0.002 * L * L) * 2 * (elite ? 1.6 : 1) * hardD * rt * bm,
+    exp: Math.round(d.exp * (1 + 0.2 * L) * em * (d.boss ? 3 : 1.6) * (1 + (hard - 1) * 0.6)) };
+}
+function mapKinds() {
+  const out = [], seen = new Set();
+  (MAP.bands || []).forEach(b => (b.kinds || []).forEach(([k]) => { if (DEF[k] && !seen.has(k) && !DEF[k].boss) { seen.add(k); out.push({ k, band: b }); } }));
+  const hasBoss = !MAP.town && !MAP.safe && !MAP.duel && MAP.boss && DEF[MAP.boss] && (!MAP.realm || MAP.bossAt);
+  if (hasBoss) out.push({ k: MAP.boss, band: (MAP.bands || [])[0], boss: true });
+  return out;
+}
+const fmtN = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : Math.round(n).toLocaleString();
+function mapInfoHTML() {
+  if (dg.on) return `<section class="sec"><h3>มอนสเตอร์ในแมพ</h3><p class="note">อยู่ในดันเจี้ยน ดูข้อมูลมอนสเตอร์ได้เมื่อกลับแมพปกติ</p></section>`;
+  const list = mapKinds();
+  if (!list.length) return `<section class="sec"><h3>${esc(MAP.name)}</h3><p class="note">แมพนี้เป็นเขตปลอดภัย ไม่มีมอนสเตอร์</p></section>`;
+  if (!list.some(x => x.k === UI2.mk)) UI2.mk = list[0].k;
+  const cur = list.find(x => x.k === UI2.mk), D = DEF[cur.k], b = cur.band || { min: MAP.min, max: MAP.max };
+  const lo = cur.boss ? MAP.max : b.min, hi = cur.boss ? MAP.max : b.max, mid = Math.round((lo + hi) / 2), st = monCalc(cur.k, mid), el = monCalc(cur.k, mid, true);
+  const alive = enemies.filter(e => e.alive && e.kind === cur.k).length;
+  const md = MAT_DROP[MAP.id], cardP = (cur.boss ? CARD_RATE_BOSS : CARD_RATE).reduce((a, x) => a + x, 0);
+  const drops = [];
+  if (md) (cur.boss ? md.boss.map(([k, n]) => [MATS[k], `${n} ชิ้น`]) : md.kill.map(([k, c]) => [MATS[k], `${+(c * 100).toFixed(1)}% · อีลีท ${+(c * 300).toFixed(1)}%`])).forEach(([M, t]) => M && drops.push(`<li><i style="background:${M.c}"></i>${M.th}<b>${t}</b></li>`));
+  drops.push(`<li><i style="background:#ff8ad8"></i>การ์ด${esc(D.name)}<b>${+(cardP * 100).toFixed(1)}%</b></li>`);
+  drops.push(`<li><i style="background:#ffcf5a"></i>อุปกรณ์สุ่ม<b>${cur.boss ? '60% × 2 ชิ้น' : '3.5% · อีลีท 40%'}</b></li>`);
+  const lvTag = cur.boss ? `Lv ${MAP.max}` : `Lv ${lo}–${hi}`, danger = cur.boss ? 'บอส' : D.mag ? 'ยิงไกล' : D.speed >= 4 ? 'เร็ว' : D.hp >= 200 ? 'อึด' : 'ทั่วไป';
+  const where = cur.boss ? `${MAP.arena || 'ลานบอส'} · ${bossAlive && boss && !boss.dead ? 'บอสอยู่ในแมพตอนนี้' : bossRespawnT > 0 ? `เกิดใน ${Math.ceil(bossRespawnT)} วินาที` : 'รอเกิด'}` : `${b.name || MAP.name}${(MAP.bands || []).length > 1 && b.r < 999 ? ` · ห่างจุดเกิดไม่เกิน ${b.r} ก้าว` : ''}`;
+  const kit = cur.boss && typeof BOSS_KIT !== 'undefined' && BOSS_KIT[cur.k] ? [...new Set(BOSS_KIT[cur.k])].map(s => BOSS_SK_TH[s] || s).join(' · ') : '';
+  return `<section class="sec mi"><h3>${esc(MAP.name)}<span>${list.length} ชนิด · ตอนนี้มีในแมพ ${enemies.filter(e => e.alive).length} ตัว</span></h3>
+    <div class="miwrap">
+      <div class="mimap"><canvas id="miCanvas" width="300" height="300" aria-label="แผนที่แมพนี้ จุดสีคือมอนสเตอร์"></canvas>
+        <div class="milg"><span><i style="background:#ff6a6a"></i>มอน</span><span><i style="background:#ffb84a"></i>อีลีท</span><span><i style="background:#c84aff"></i>บอส</span><span><i style="background:#ffe066"></i>ตัวที่เลือก</span><span><i style="background:#7dffb8"></i>คุณ</span></div></div>
+      <div class="miinfo">
+        <div class="mihead"><span class="mitag${cur.boss ? ' boss' : ''}">${cur.boss ? 'บอส' : lvTag}</span><b>${esc(D.name)}</b></div>
+        <small>${cur.boss ? lvTag + ' · ' : ''}${D.mag ? 'ยิงเวทระยะไกล' : 'โจมตีประชิด'} · ${danger} · ตอนนี้ในแมพ ${alive} ตัว</small>
+        <small class="miw">พบที่: ${esc(where)}</small>
+        <div class="mistat"><div><small>HP</small><b>${fmtN(st.hp)}</b></div><div><small>ดาเมจ/ครั้ง</small><b>${fmtN(st.dmg)}</b></div><div><small>EXP</small><b>${fmtN(st.exp)}</b></div></div>
+        ${cur.boss ? (kit ? `<p class="note">สกิล: ${kit} · ดาเมจสูงสุดได้รางวัลอันดับ</p>` : '') : `<p class="note">อีลีท (★): HP ${fmtN(el.hp)} · ดาเมจ ${fmtN(el.dmg)} · EXP ${fmtN(el.exp)} · ดรอปมากกว่า</p>`}
+        <b class="mih">ของที่ดรอป</b><ul class="midrop">${drops.join('')}</ul>
+        <button class="btn primary" data-act="miHunt" data-k="${cur.k}">${auto.pref === cur.k && autoOn ? 'กำลังล่าตัวนี้ · แตะเพื่อยกเลิก' : 'ล่าตัวนี้อัตโนมัติ'}</button>
+      </div></div>
+    <div class="michips">${list.map(x => `<button class="mini${x.k === cur.k ? ' gold' : ''}" data-act="miSel" data-k="${x.k}">${x.boss ? '★ ' : ''}${esc(DEF[x.k].name)}</button>`).join('')}</div></section>`;
+}
+function miDraw() {
+  const cv = document.getElementById('miCanvas'); if (!cv || ptab !== 'mapinfo' || panel.hidden) return;
+  const c = cv.getContext('2d'), W = cv.width, R = (MAP.R || WORLD_R || 54) + 4, sc = W / 2 / R, P = (x, z) => [W / 2 + x * sc, W / 2 + z * sc];
+  c.clearRect(0, 0, W, W);
+  c.fillStyle = 'rgba(8,22,17,.95)'; c.fillRect(0, 0, W, W);
+  const walk = SCN[MAP.id] && SCN[MAP.id].walk;
+  c.fillStyle = 'rgba(70,110,90,.55)';
+  if (MAP.realm && walk) {
+    for (const s of walk) { c.beginPath(); if (s.c) { const [x, y] = P(s.c[0], s.c[1]); c.arc(x, y, s.c[2] * sc, 0, TAU); c.fill(); } else { const [x1, y1] = P(s.s[0], s.s[1]), [x2, y2] = P(s.s[2], s.s[3]); c.strokeStyle = 'rgba(70,110,90,.75)'; c.lineWidth = Math.max(2, s.s[4] * 2 * sc); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); } }
+  } else {
+    c.beginPath(); c.arc(W / 2, W / 2, (WORLD_R || 54) * sc, 0, TAU); c.fill();
+    c.strokeStyle = 'rgba(242,195,91,.35)'; c.setLineDash([4, 4]); for (const b of MAP.bands || []) if (b.r < 999) { c.beginPath(); c.arc(W / 2, W / 2, b.r * sc, 0, TAU); c.stroke(); } c.setLineDash([]);
+  }
+  for (const e of enemies) {
+    if (!e.alive) continue;
+    const [x, y] = P(e.x, e.z), sel = e.kind === UI2.mk, r = e.boss ? 7 : sel ? 5 : 3.2;
+    c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = e.boss ? '#c84aff' : sel ? '#ffe066' : e.elite ? '#ffb84a' : '#ff6a6a'; c.fill();
+    if (sel || e.boss) { c.lineWidth = 2; c.strokeStyle = '#fff'; c.stroke(); }
+  }
+  if (MAP.bossAt || (!MAP.realm && !MAP.town)) { const bx = MAP.bossAt ? MAP.bossAt[0] : RUINS.x, bz = MAP.bossAt ? MAP.bossAt[1] : RUINS.z, [x, y] = P(bx, bz); c.strokeStyle = '#c84aff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 9, 0, TAU); c.stroke(); }
+  const [px, py] = P(pl.x, pl.z); c.beginPath(); c.arc(px, py, 5.5, 0, TAU); c.fillStyle = '#7dffb8'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#08130f'; c.stroke();
+}
+setInterval(() => { try { miDraw(); } catch (_) { /* ignore */ } }, 400);
+/* auto-hunt prefers the chosen monster; the choice is dropped on every map change */
+auto.pref = null;
+{ const _lmP = loadMap; loadMap = function (id) { auto.pref = null; return _lmP(id); }; }
+/* run a loop of rolls without a sound and a light show for every single roll */
+function quietRun(fn) {
+  const keep = { level: SFX.level, deny: SFX.deny, quest: SFX.quest }, pf = pillarFx, bu = burst, sv = saveGame;
+  SFX.level = SFX.deny = SFX.quest = () => {}; pillarFx = () => {}; burst = () => {}; saveGame = () => {};
+  try { return fn(); } finally { Object.assign(SFX, keep); pillarFx = pf; burst = bu; saveGame = sv; }
+}
+/* ---------- enhance up to +X ---------- */
+function enhOnce(s) {
+  const it = pl.eq[s]; if (!it) return 'gone';
+  if (it.plus >= enhMax()) return 'max';
+  const c = enhCost(it), hs = enhStone(it);
+  if (pl.gold < c) return 'gold';
+  if ((pl.mats.hstone || 0) < hs) return 'stone';
+  if (enhRisk(it.plus) !== 'safe' && it.plus >= PROT_FROM) {
+    if (!pl.protOn) return 'prot';
+    if (!(pl.prot > 0)) { if (pl.tickets >= PROT_TIX) { pl.tickets -= PROT_TIX; pl.prot = 1; } else return 'prot0'; }
+  }
+  pl.gold -= c; if (hs) pl.mats.hstone -= hs;
+  const lk = enhLuck(); if (lk) pl.luckc--;
+  enhRoll(s, it, lk); return 'ok';
+}
+const ENH_STOP = { max: 'ถึงขั้นสูงสุดที่ตีได้ตรงนี้', gold: 'ทองไม่พอ', stone: 'หินตีบวกระดับสูงไม่พอ', prot: 'ตั้งแต่ +7 ต้องเปิด "ใช้ยัน" ก่อนจึงตีอัตโนมัติได้', prot0: 'ยันกันแตกหมดและตั๋วไม่พอแลก', gone: 'ไม่มีของในช่องนี้' };
+function enhTo(s) {
+  const it = pl.eq[s]; if (!it) return;
+  const T = Math.min(UI2.enhT, enhMax()), from = it.plus;
+  if (it.plus >= T) { toast('ถึงเป้าหมายแล้ว', `${itemName(it)} เป็น +${it.plus} อยู่แล้ว`); return; }
+  let tries = 0, ok = 0, why = '';
+  quietRun(() => { for (; tries < 400; ) {
+    const before = it.plus, r = enhOnce(s);
+    if (r !== 'ok') { why = ENH_STOP[r] || ''; break; }
+    tries++; if (it.plus > before) ok++;
+    if (pl.eq[s] !== it) { why = 'ของแตกสลาย'; break; }
+    if (it.plus >= T) break;
+  } });
+  recalc(); saveGame(); const good = pl.eq[s] === it && it.plus > from; (good ? SFX.level : SFX.deny)(); if (good) pillarFx(pl.x, pl.z, hdr(2.6, 2.2, 0.8), 0.8, 5, 0.8);
+  const done = pl.eq[s] === it && it.plus >= T;
+  toast(done ? `ตีถึง +${it.plus} แล้ว!` : `หยุดตีที่ +${pl.eq[s] === it ? it.plus : from}`, `ตีไป ${tries} ครั้ง · สำเร็จ ${ok} · พลาด ${tries - ok}${why && !done ? ' · ' + why : ''}`);
+}
+function enhToHTML() {
+  const T = Math.min(UI2.enhT, enhMax());
+  return `<section class="sec"><h3>ตีบวกอัตโนมัติ<span>ตีจนถึงขั้นที่เลือก</span></h3>
+    <div class="uistep"><span>ตีจนถึง</span><button class="mini" data-act="enhTdn" aria-label="ลดเป้าหมาย">−</button><b>+${T}</b><button class="mini" data-act="enhTup" aria-label="เพิ่มเป้าหมาย">+</button></div>
+    <div class="alloc">${SLOTS.map(s => { const it = pl.eq[s], can = it && it.plus < T; return `<div>${it ? `<span style="color:${RAR.css[it.r]}">${itemName(it)}</span>` : SLOT_NAME[s] + ' (ว่าง)'}<small>${it ? (it.plus >= T ? 'ถึงเป้าหมายแล้ว' : `จาก +${it.plus} → +${T}`) : ''}</small></div><b></b><button class="mini gold" data-act="enhTo" data-s="${s}" ${can ? '' : 'disabled'}>ตีถึง +${T}</button><span></span>`; }).join('')}</div>
+    <p class="note">ระบบตีต่อให้เองจนถึงขั้นที่เลือก แล้วหยุดเมื่อถึงเป้า ทองหรือหินไม่พอ หรือยันหมด · ตั้งแต่ +7 ต้องเปิด "ใช้ยัน" (ใช้ยันกันแตกเฉพาะตอนพลาด ของไม่แตก) · ยันนำโชคจะถูกใช้ด้วยถ้าเปิดไว้บนนครลอยฟ้า</p></section>`;
+}
+{
+  const _sh = shopHTML;
+  shopHTML = function () { return _sh() + enhToHTML(); };
+}
+/* ---------- rune: level up to Lv X ---------- */
+{
+  const _ruh = runeUpHTML;
+  runeUpHTML = function () {
+    const h = _ruh(), ru = runeUpTarget();
+    if (!ru || (ru.l || 1) >= RUNE_LVMAX) return h;
+    const T = clamp(Math.max(UI2.runeT, (ru.l || 1) + 1), 2, RUNE_LVMAX); UI2.runeT = T;
+    const add = `<div class="uistep"><span>อัพจนถึง</span><button class="mini" data-act="rnTdn" aria-label="ลดเป้าหมาย">−</button><b>Lv ${T}</b><button class="mini" data-act="rnTup" aria-label="เพิ่มเป้าหมาย">+</button><button class="btn" data-act="rnUpTo" ${runeCanUse() ? '' : 'disabled'}>อัพจนถึง Lv ${T}</button></div>`;
+    const i = h.lastIndexOf('<p class="note">'); return i >= 0 ? h.slice(0, i) + add + h.slice(i) : h + add;
+  };
+  const _ra2 = runeAct;
+  runeAct = function (a, b) {
+    if (a === 'rnTup' || a === 'rnTdn') { UI2.runeT = clamp(UI2.runeT + (a === 'rnTup' ? 1 : -1), 2, RUNE_LVMAX); return; }
+    if (a !== 'rnUpTo') return _ra2(a, b);
+    const ru0 = runeUpTarget(); if (!ru0) return;
+    const T = UI2.runeT, l0 = ru0.l || 1; let tries = 0, why = '';
+    quietRun(() => { for (; tries < 200; tries++) {
+      const ru = runeUpTarget(); if (!ru || ru !== ru0) break;
+      if ((ru.l || 1) >= T || (ru.l || 1) >= RUNE_LVMAX) break;
+      const c = runeUpCost(ru); if (pl.runeDust < c.dust || pl.gold < c.gold) { why = 'ผงรูนหรือทองไม่พอ'; break; }
+      _ra2('rnUp', b);
+    } });
+    const l = ru0.l || 1; recalc(); saveGame(); (l > l0 ? SFX.quest : SFX.deny)();
+    RN.msg = { bad: l < T, t: `${RUNE_KIND[ru0.k].n}: Lv ${l0} → Lv ${l} · อัพไป ${tries} ครั้ง${l < T && why ? ' · หยุดเพราะ' + why : ''}` };
+  };
+}
+/* ---------- clicks for the hub, the map page and enhance-to ---------- */
+pcard.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const a = b.dataset.act;
+  if (!['miSel', 'miHunt', 'enhTo', 'enhTup', 'enhTdn'].includes(a)) return;
+  e.stopPropagation(); e.preventDefault(); audio();
+  if (a === 'miSel') { UI2.mk = b.dataset.k; }
+  else if (a === 'miHunt') {
+    const k = b.dataset.k;
+    if (auto.pref === k && autoOn) { auto.pref = null; renderPanel(); toast('ยกเลิกล่าตัวที่เลือก', 'ล่าอัตโนมัติยังเปิดอยู่ ตีตัวที่ใกล้ที่สุด'); return; }
+    auto.pref = k; closePanel(); if (!autoOn) toggleAuto();
+    toast(`ล่าอัตโนมัติ: ${DEF[k].name}`, 'ระบบจะเลือกตีตัวนี้ก่อน ตัวอื่นที่เข้ามาใกล้ก็ตีด้วย · เปลี่ยนแมพแล้วยกเลิกเอง'); return;
+  }
+  else if (a === 'enhTup' || a === 'enhTdn') { UI2.enhT = clamp(Math.min(UI2.enhT, enhMax()) + (a === 'enhTup' ? 1 : -1), 1, enhMax()); }
+  else if (a === 'enhTo') { try { enhTo(b.dataset.s); } catch (err) { console.warn(err); } }
+  renderPanel();
+}, true);
+/* ---------- HUD: round labelled buttons, MENU, market, rune, "more" ---------- */
+{
+  const row = document.querySelector('#side .row');
+  const mk = (id, label, ic, tab) => { const b = document.createElement('button'); b.className = 'ibtn'; b.id = id; b.setAttribute('aria-label', label); b.title = label; b.innerHTML = uiSvg(ic) + '<i class="dot2" hidden></i>'; b.addEventListener('click', () => { audio(); openPanel(tab); }); return b; };
+  const bMenu = mk('bMenu', 'เมนู', 'menu', 'hub'), bMkt = mk('bMkt', 'ตลาด', 'cart', 'market'), bRune = mk('bRune', 'รูน', 'hex', 'rune');
+  const bMore = document.createElement('button'); bMore.className = 'ibtn'; bMore.id = 'bMore'; bMore.setAttribute('aria-label', 'ปุ่มเพิ่มเติม'); bMore.setAttribute('aria-expanded', 'false'); bMore.innerHTML = uiSvg('more');
+  if (row) {
+    row.prepend(bMenu, bMkt);
+    row.insertBefore(bRune, $('bGacha'));
+    row.append(bMore);
+    const LBL = { bMenu: 'เมนู', bMkt: 'ตลาด', bChar: 'ตัวละคร', bMap: 'แผนที่', bBag: 'กระเป๋า', bRune: 'รูน', bGacha: 'สุ่ม', bPvp: 'PvP', bLock: 'ล็อกเป้า', bPose: 'ท่าทาง', bChat: 'แชต', bFull: 'เต็มจอ', bPause: 'พัก', bMore: 'เพิ่มเติม' };
+    for (const [id, t] of Object.entries(LBL)) { const el = $(id); if (el) { const s = document.createElement('small'); s.className = 'lbl'; s.textContent = t; el.append(s); } }
+    for (const id of ['bChar', 'bMap', 'bPvp', 'bLock', 'bPose', 'bFull']) { const el = $(id); if (el) el.classList.add('sec2'); }
+    try { if (localStorage.getItem('emerald-ui-more') === '1') UI2.more = true; } catch (_) { /* ignore */ }
+    const setMore = () => { row.classList.toggle('more', UI2.more); bMore.setAttribute('aria-expanded', String(UI2.more)); bMore.querySelector('.lbl').textContent = UI2.more ? 'ย่อ' : 'เพิ่มเติม'; };
+    bMore.addEventListener('click', () => { audio(); UI2.more = !UI2.more; try { localStorage.setItem('emerald-ui-more', UI2.more ? '1' : '0'); } catch (_) { /* ignore */ } setMore(); });
+    setMore();
+  }
+  mm.addEventListener('click', () => { audio(); if (state === 'play' || state === 'panel') openPanel('mapinfo'); });
+  mm.title = 'แตะเพื่อดูแผนที่และมอนสเตอร์';
+  setInterval(() => {
+    try { const D = uiDots(); const set = (id, on) => { const d = $(id) && $(id).querySelector('.dot2'); if (d) d.hidden = !on; }; set('bMenu', D.any); set('bMkt', D.market); set('bRune', D.rune); } catch (_) { /* ignore */ }
+  }, 1000);
+  const st = document.createElement('style'); st.textContent = `
+  #side{width:min(300px,46vw)}
+  #side .row{flex-wrap:wrap;justify-content:flex-end;gap:16px 7px;padding-bottom:4px}
+  #side .row .ibtn{width:44px;height:44px;border-radius:50%;border:2px solid var(--gold);background:radial-gradient(circle at 35% 30%,rgba(46,80,64,.96),rgba(8,22,17,.94));box-shadow:0 3px 8px rgba(0,0,0,.45);color:var(--gold)}
+  #side .row .ibtn svg{width:21px;height:21px}
+  #side .row .ibtn .lbl{position:absolute;left:50%;top:100%;margin-top:1px;transform:translateX(-50%);font-size:10px;line-height:1.1;white-space:nowrap;color:var(--ink);text-shadow:0 1px 2px #000,0 0 3px #000;pointer-events:none}
+  #side .row:not(.more) .sec2{display:none}
+  #side .row #bMenu{border-color:#fff2c0;background:radial-gradient(circle at 35% 30%,#ffe9a0,#c8901e);color:#2a1a00}
+  .ibtn .dot2{position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;background:#ff3a4a;border:2px solid #fff;pointer-events:none}
+  .ibtn .dot2[hidden]{display:none}
+  #minimap{pointer-events:auto;cursor:pointer;border:3px solid var(--gold);box-shadow:0 3px 10px rgba(0,0,0,.5)}
+  .touch #side .row .ibtn{width:42px;height:42px}
+  @media (max-height:520px){#side{width:min(340px,52vw)}#side .row{gap:5px;padding-bottom:0}#side .row .ibtn,.touch #side .row .ibtn{width:36px;height:36px;border-width:1.5px}#side .row .ibtn svg{width:17px;height:17px}#side .row .ibtn .lbl{display:none}}
+  .hub h3{margin:10px 0 6px;font-size:14px;color:var(--gold)}
+  .hubg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+  .hubb{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 4px 9px;border-radius:14px;border:1px solid var(--edge);background:rgba(255,255,255,.04);color:var(--ink);font:inherit;cursor:pointer;min-height:96px}
+  .hubb:hover:not([disabled]){background:rgba(242,195,91,.1)}
+  .hubb[disabled]{opacity:.45;cursor:default}
+  .hubi{width:50px;height:50px;border-radius:50%;background:var(--hc);border:2px solid rgba(255,255,255,.85);display:grid;place-items:center;box-shadow:0 3px 6px rgba(0,0,0,.35)}
+  .hubi svg{width:25px;height:25px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .hubb b{font-size:13px;font-weight:600;text-align:center;line-height:1.2}.hubb small{font-size:10.5px;color:var(--muted)}
+  .hubdot{position:absolute;top:6px;right:calc(50% - 32px);width:13px;height:13px;border-radius:50%;background:#ff3a4a;border:2px solid #fff}
+  .miwrap{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+  .mimap{flex:0 0 auto;display:flex;flex-direction:column;gap:6px}
+  #miCanvas{width:min(300px,80vw);height:auto;aspect-ratio:1;border-radius:14px;border:2px solid var(--edge);display:block}
+  .milg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--muted)}.milg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:0}
+  .miinfo{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:6px}
+  .mihead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mihead b{font-size:18px}
+  .mitag{padding:1px 9px;border-radius:9px;background:#3a6ac8;color:#fff;font-size:12px;font-weight:700}.mitag.boss{background:#8a3ad0}
+  .miinfo>small{font-size:12.5px;color:var(--muted)}.miinfo .miw{color:#7dffb8}
+  .mistat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .mistat div{padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid var(--edge)}.mistat small{display:block;font-size:11px;color:var(--muted)}.mistat b{font-size:16px}
+  .mih{font-size:13px;color:var(--gold);margin-top:2px}
+  .midrop{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+  .midrop li{display:flex;align-items:center;gap:8px;padding:5px 9px;border-radius:9px;background:rgba(255,255,255,.04);font-size:13px}
+  .midrop li i{width:11px;height:11px;border-radius:3px;flex:none}.midrop li b{margin-left:auto;font-weight:500;color:var(--muted);font-size:12px}
+  .michips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .uistep{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}.uistep>b{min-width:56px;text-align:center;font-size:20px;color:var(--gold)}.uistep .mini{min-width:40px;min-height:36px}`;
+  document.head.appendChild(st);
+}
+
+
+/* ---------- UI 2b: minimap and chat on the left, voice room inside the chat, red close buttons ---------- */
+{
+  const mmr = document.querySelector('#side .mmrow');
+  if (mmr) { mmr.id = 'mmLeft'; $('hud').appendChild(mmr); }
+  const dock = $('chatDock');
+  if (dock) {
+    const v = document.createElement('div'); v.className = 'cdk-vc';
+    v.innerHTML = `<button type="button" class="cdk-vb" data-v="join" aria-label="เข้าห้องเสียง"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>ห้องเสียง</span></button>
+      <button type="button" class="cdk-vb" data-v="mic" aria-label="เปิดหรือปิดไมค์" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/><path class="sl" d="M4 4l16 16"/></svg><span>ไมค์</span></button>
+      <button type="button" class="cdk-vb out" data-v="leave" aria-label="ออกจากห้องเสียง" hidden><span>ออก</span></button>`;
+    dock.appendChild(v);
+    v.addEventListener('click', e => {
+      const b = e.target.closest('[data-v]'); if (!b) return; e.stopPropagation(); audio();
+      try {
+        if (b.dataset.v === 'join') { if (typeof vcJoin === 'function') vcJoin(); else toast('ห้องเสียงใช้ได้ตอนเล่นออนไลน์', 'สร้างห้องหรือเข้าห้องเพื่อนก่อน'); }
+        else if (b.dataset.v === 'mic' && typeof vcToggleMic === 'function') { vcToggleMic(); if (typeof vc !== 'undefined') for (const a of vc.audios.values()) { const p = a.play(); if (p && p.catch) p.catch(() => {}); } }
+        else if (b.dataset.v === 'leave' && typeof vcLeave === 'function') vcLeave();
+      } catch (err) { console.warn(err); }
+      setTimeout(vcDockDraw, 50);
+    });
+  }
+  function vcDockDraw() {
+    const v = document.querySelector('#chatDock .cdk-vc'); if (!v) return;
+    let on = false, mic = false;
+    try { if (typeof vc !== 'undefined') { on = !!vc.on; mic = !!vc.mic; } } catch (_) { /* offline build */ }
+    v.querySelector('[data-v=join]').hidden = on;
+    const m = v.querySelector('[data-v=mic]'); m.hidden = !on; m.classList.toggle('muted', !mic); m.querySelector('span').textContent = mic ? 'ไมค์เปิด' : 'ไมค์ปิด';
+    v.querySelector('[data-v=leave]').hidden = !on;
+  }
+  setInterval(vcDockDraw, 800); vcDockDraw();
+  /* the minimap sits right after the HP/MP panel */
+  const mmPlace = () => { const s = $('stats'); if (!s) return; const r = s.getBoundingClientRect(); if (r.width) document.documentElement.style.setProperty('--mmX', Math.round(r.right + 8) + 'px'); };
+  addEventListener('resize', mmPlace); setInterval(mmPlace, 1000); mmPlace();
+  const st = document.createElement('style'); st.textContent = `
+  :root{--mmH:120px}.touch{--mmH:88px}
+  @media (max-height:520px) and (orientation:landscape){:root,.touch{--mmH:72px}}
+  @media (orientation:portrait),(max-width:560px){:root,.touch{--mmH:72px}}
+  #mmLeft{position:absolute;left:var(--mmX,300px);top:calc(10px + env(safe-area-inset-top,0px));display:flex;flex-direction:row-reverse;align-items:flex-start;gap:6px;pointer-events:none}
+  #mmLeft>*{pointer-events:auto}
+  #chatDock .cdk-head{padding-right:150px}
+  #chatDock .cdk-vc{position:absolute;top:3px;right:28px;display:flex;gap:4px}
+  #chatDock .cdk-vb{display:flex;align-items:center;gap:4px;height:28px;padding:0 9px;border-radius:14px;border:1px solid #7dffb8;background:rgba(10,40,28,.9);color:#7dffb8;font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
+  #chatDock .cdk-vb[hidden]{display:none}
+  #chatDock .cdk-vb svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #chatDock .cdk-vb .sl{display:none}#chatDock .cdk-vb.muted{color:#ff9aa6;border-color:#ff9aa6}#chatDock .cdk-vb.muted .sl{display:inline}
+  #chatDock .cdk-vb.out{color:#ffb0b8;border-color:#ff6a7a;background:rgba(60,10,16,.85)}
+  #bVoice{display:none!important}
+  .pclose,#invClose,.dhead .pclose{background:#d8283c!important;color:#fff!important;border:0!important;border-radius:10px;font-weight:700}
+  .pclose:hover,#invClose:hover{background:#ff3a50!important}
+  .ptabs>.pclose{position:sticky;right:0;z-index:2;flex:none;min-width:44px;min-height:40px;box-shadow:-8px 0 10px rgba(0,0,0,.45)}
+  body:has(#panel:not([hidden])) #hornBar,body:has(#inv:not([hidden])) #hornBar{visibility:hidden}
+  @media (max-height:520px) and (orientation:landscape){#chatDock .cdk-vb span{display:none}#chatDock .cdk-head{padding-right:90px}}`;
+  document.head.appendChild(st);
+}
+
+
+/* ---------- megaphone (โทรโข่ง): a message that scrolls across the top of everyone's screen in the room ---------- */
+const HORN = { cost: 10000, cd: 15, last: -99, q: [], busy: false };
+function hornShow(name, text) {
+  HORN.q.push([String(name || 'ผู้เล่น').slice(0, 16), String(text || '').slice(0, 60)]);
+  if (!HORN.busy) hornNext();
+}
+function hornNext() {
+  const it = HORN.q.shift(); if (!it) { HORN.busy = false; const bar = $('hornBar'); if (bar) bar.hidden = true; return; }
+  HORN.busy = true;
+  let bar = $('hornBar');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'hornBar'; bar.setAttribute('role', 'status'); bar.innerHTML = '<i class="hico">📢</i><div class="htrack"><span class="htxt"></span></div>'; document.body.appendChild(bar); }
+  bar.hidden = false;
+  const t = bar.querySelector('.htxt'); t.textContent = '';
+  const b = document.createElement('b'); b.textContent = it[0] + ': '; t.append(b, document.createTextNode(it[1]));
+  const dur = 9 + it[1].length * 0.12;
+  t.style.animation = 'none'; void t.offsetWidth; t.style.animation = `hornScroll ${dur}s linear 1`;
+  t.onanimationend = () => hornNext();
+}
+if (typeof chatLine === 'function') {
+  const _cl = chatLine;
+  chatLine = function (ch, name, text) { if (ch === 'horn') { hornShow(name, text); return _cl('all', name, '📢 ' + text); } return _cl(ch, name, text); };
+}
+{
+  const _sc = sendChat;
+  sendChat = function (raw) {
+    if (typeof net !== 'undefined' && net.chatCh === 'horn') {
+      const text = String(raw || '').trim(); if (!text) return;
+      const now = performance.now() / 1000;
+      if (now - HORN.last < HORN.cd) { toast('โทรโข่งยังไม่พร้อม', `รออีก ${Math.ceil(HORN.cd - (now - HORN.last))} วินาที`); return; }
+      if (pl.gold < HORN.cost) { toast('ทองไม่พอใช้โทรโข่ง', `ใช้ ${HORN.cost.toLocaleString()} ทองต่อครั้ง`); return; }
+      pl.gold -= HORN.cost; HORN.last = now;
+    }
+    return _sc(raw);
+  };
+}
+{
+  const cc = $('chatCh');
+  if (cc) {
+    const hb = document.createElement('button'); hb.type = 'button'; hb.dataset.ch = 'horn'; hb.textContent = '📢 โทรโข่ง'; cc.appendChild(hb);
+    cc.addEventListener('click', e => { const b = e.target.closest('[data-ch]'); if (b && b.dataset.ch === 'horn') $('chatIn').placeholder = `ข้อความโทรโข่ง วิ่งบนจอทุกคนในห้อง · ${HORN.cost.toLocaleString()} ทอง`; });
+  }
+  const st = document.createElement('style'); st.textContent = `
+  #hornBar{position:fixed;z-index:3;left:50%;transform:translateX(-50%);top:calc(132px + env(safe-area-inset-top,0px));width:min(480px,44vw);height:34px;display:flex;align-items:center;gap:6px;padding:0 10px 0 8px;box-sizing:border-box;border-radius:17px;background:linear-gradient(90deg,rgba(60,30,0,.92),rgba(30,16,0,.92));border:1.5px solid #ffcf5a;box-shadow:0 4px 14px rgba(0,0,0,.45);pointer-events:none}
+  #hornBar[hidden]{display:none}
+  #hornBar .hico{font-style:normal;font-size:17px;flex:none}
+  #hornBar .htrack{position:relative;flex:1;height:100%;overflow:hidden}
+  #hornBar .htxt{position:absolute;left:0;top:50%;white-space:nowrap;font-size:15px;color:#fff4d0;transform:translate(100%,-50%);text-shadow:0 1px 2px #000;padding-left:100%}
+  #hornBar .htxt b{color:#ffcf5a}
+  @keyframes hornScroll{from{transform:translate(0,-50%)}to{transform:translate(-100%,-50%)}}
+  @media (max-height:520px) and (orientation:landscape){#hornBar{top:calc(132px + env(safe-area-inset-top,0px));height:30px}#hornBar .htxt{font-size:13.5px}}`;
+  document.head.appendChild(st);
 }
 
 </script>
