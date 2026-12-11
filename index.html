@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="th">
 <head>
-<meta name="game-ver" content="98">
+<meta name="game-ver" content="99">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
@@ -184,7 +184,7 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
 .rslot em{font-style:normal;color:var(--muted);font-size:10px}.rslot.has{border-color:var(--rk);box-shadow:inset 0 0 12px -4px var(--rk)}.rslot.on{outline:2px solid #fff;outline-offset:1px}.rslot:disabled{opacity:.45}
 .rchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px}.rchip{display:grid;grid-template-columns:auto 1fr;column-gap:6px;text-align:left;padding:7px 8px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.28);color:inherit;cursor:pointer}
 .rchip i{grid-row:span 2;width:14px;height:14px;margin-top:2px;transform:rotate(45deg);background:var(--rk);box-shadow:0 0 8px var(--rk)}.rchip b{font-size:12px;color:var(--rk)}.rchip small{font-size:10px;color:var(--muted)}.rchip.sel{border-color:#fff;background:rgba(255,255,255,.08)}
-.rchip.r2{border-color:rgba(199,125,255,.5)}.rchip.r3{border-color:rgba(255,207,90,.6)}.rchip.r4{border-color:rgba(255,138,216,.7)}
+.rchip.r2{border-color:rgba(199,125,255,.5)}.rchip.r3{border-color:rgba(255,207,90,.6)}.rchip.r4{border-color:rgba(255,138,216,.7)}.rchip.r5{border-color:rgba(127,246,255,.8)}.rchip.r6{border-color:rgba(255,107,61,.85)}
 .rdot{display:inline-block;width:9px;height:9px;margin-right:3px;transform:rotate(45deg);border:1px solid rgba(255,255,255,.35);background:var(--rk,transparent)}
 .rkinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin:6px 0}.rkind{display:flex;flex-direction:column;gap:1px;padding:7px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.25);color:var(--rk);font-weight:600;font-size:12px;cursor:pointer}
 .rkind small{color:var(--muted);font-weight:400;font-size:10px}.rkind.on{border-color:var(--rk);box-shadow:inset 0 0 12px -5px var(--rk)}
@@ -318,8 +318,8 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
 .mini:focus-visible,.ptab:focus-visible,.item:focus-visible,.pclose:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
-.r0{--rc:#e3e3e3}.r1{--rc:#5cb8ff}.r2{--rc:#c77dff}.r3{--rc:#ffcf5a}.r4{--rc:#ff8ad8}
-.dmg.r4{font-family:var(--f-ui);font-weight:600;font-size:13px;color:var(--rc)}
+.r0{--rc:#e3e3e3}.r1{--rc:#5cb8ff}.r2{--rc:#c77dff}.r3{--rc:#ffcf5a}.r4{--rc:#ff8ad8}.r5{--rc:#7ff6ff}.r6{--rc:#ff6b3d}
+.dmg.r4,.dmg.r5,.dmg.r6{font-family:var(--f-ui);font-weight:600;font-size:13px;color:var(--rc)}
 .forge{display:grid;gap:8px;margin-top:8px}
 .fcard{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;border:1px solid color-mix(in srgb,var(--tc) 55%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--tc) 14%,transparent),rgba(0,0,0,.25));box-shadow:inset 0 0 18px -8px var(--tc)}
 .fimg{position:relative;width:84px;height:84px;background:#0c1613;border:1px solid color-mix(in srgb,var(--tc) 60%,transparent)}
@@ -3793,8 +3793,9 @@ function setScenery(id) {
   for (const k in SCN) SCN[k].group.visible = +k === m.id;
   if (!m.town && SCN[TOWN_ID] && SCN[TOWN_ID].npcOff) { SCN[TOWN_ID].npcOff(); TOWN.near = null; refreshTalkBtn(); }
   const inDg = !!m.dungeon || !!m.town || !!m.duel;
-  obstacles.length = 0; obstacles.push(...(inDg ? [] : SHRINE_OBS), ...SCN[m.id].obs);
-  for (const o of [...SHRINE_MESH, shrineRune, dirt, path, ruinRune]) o.visible = !inDg;
+  obstacles.length = 0; obstacles.push(...SCN[m.id].obs);   // the old field shrine is gone: no lanterns, no rune circle, no safe ring
+  for (const o of [...SHRINE_MESH, shrineRune]) o.visible = false;
+  for (const o of [dirt, path, ruinRune]) o.visible = !inDg;
   scene.background.setHex(m.sky); scene.fog.color.setHex(m.sky); scene.fog.near = m.fogN; scene.fog.far = m.fogF;
   hemi.color.setHex(m.hemi[0]); hemi.groundColor.setHex(m.hemi[1]); hemi.intensity = m.hemi[2];
   key.color.setHex(m.key[0]); key.intensity = m.key[1]; rimLight.color.setHex(m.rim[0]); rimLight.intensity = m.rim[1];
@@ -7936,6 +7937,7 @@ function spawnEnemy(kind, x, z, lvl = 1, elite = false) {
     r: d.r * (elite ? 1.4 : 1), aggro: d.aggro, barY: d.barY * (elite ? 1.45 : 1), t: Math.random() * 10, atkCd: 0.5, pop: 0, spawnT: 0,
     wx: x, wz: z, hx: x, hz: z, ret: false, wanderT: 0, kx: 0, kz: 0, slowT: 0, stunT: 0, rootT: 0, brkT: 0, dotT: 0, dotDps: 0, dotAcc: 0, pullT: 0, pullX: 0, pullZ: 0, mag: !!d.mag, alive: true, boss: !!d.boss,
   };
+  if (!dg.on && MAP.realm && !MAP.safe) { e.hp *= REALM_TOUGH; e.dmg *= REALM_TOUGH; }
   e.maxHp = e.hp; e.id = ++mp.enemySeq; e.hitBy = new Set();
   if (e.boss) {
     Object.assign(e, { state: 'chase', stateT: 0, slamCd: 2, enraged: false, fury: false, walk: 0, skCd: 2.5, skI: 0, sumT: 18, castDur: 1, chg: null });
@@ -8003,7 +8005,8 @@ const pl = {
   autoSell: 0, bounty: null, newItem: false, tickets: 0, pity: {}, pets: [], petOn: null, mounts: [], mountOn: null, riding: false, auras: [], auraOn: null, wfxOn: null, auraCol: {}, cards: {}, stones: 0, runes: [], runeDust: 0, cos: null, cosOwned: [], map: 0, dgBest: 0, dgRec: { f: 0, d: 0 }, dgRun: null, dgClaim: [], cosTix: 0, wpnTix: 0, sid: null, mats: {}, guild: null,
 };
 let S = {};
-const MAXLV = 100;
+const MAXLV = 100, LV_TOP = 200;
+const lvCap = () => pl.adv ? LV_TOP : MAXLV;
 /* EXP curve: the base curve times a slowdown that grows with level (≈7 h of farming to Lv 100) */
 const expBase = L => 40 * Math.pow(L, 1.5) + 20;
 const expNext = L => Math.round(expBase(L) * (2 + 0.07 * L));
@@ -8052,14 +8055,14 @@ const Q = { stage: 0, prog: 0 };
 const SAVE_KEY = 'emerald-legends-v1';
 const saveData = () => ({
   v: 2, arena: arnSave(), ttl: ttlSave(), cls: pl.cls, level: pl.level, exp: pl.exp, gold: pl.gold, potions: pl.potions, mpots: pl.mpots, stage: Q.stage, prog: Q.prog, bossDefeated,
-  attr: pl.attr, reb: pl.reb || 0, rbv: 2, stp: pl.stp, sp: pl.sp, skl: pl.skl, path: pl.path, bag: pl.bag, eq: pl.eq, autoSell: pl.autoSell, bounty: pl.bounty, kills: pl.kills, itemId, pvpKills: pl.pvpKills || 0,
+  attr: pl.attr, reb: pl.reb || 0, adv: pl.adv ? 1 : 0, reb2: pl.reb2 || 0, luckc: pl.luckc || 0, luckOn: pl.luckOn ? 1 : 0, rbv: 2, stp: pl.stp, sp: pl.sp, skl: pl.skl, path: pl.path, bag: pl.bag, eq: pl.eq, autoSell: pl.autoSell, bounty: pl.bounty, kills: pl.kills, itemId, pvpKills: pl.pvpKills || 0,
   tickets: pl.tickets, gifts: pl.giftsGot || [], rev: pl.rev || 0, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, cosCol: pl.cosCol, runes: pl.runes, runeDust: pl.runeDust, cslots: pl.cardSlots, rslots: pl.runeSlots, lbPose: pl.lbPose || '', cards: pl.cards, stones: pl.stones || 0, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgRec: { f: pl.dgRec.f, d: Math.round(pl.dgRec.d) }, dgClaim: pl.dgClaim, duelW: pl.duelW || 0, duelL: pl.duelL || 0, dgBE: pl.dgBE || 0, dgBH: pl.dgBH || 0, dgBV: pl.dgBV || 0, dgClV: pl.dgClV || [], dgClE: pl.dgClE || [], dgClH: pl.dgClH || [], cosTix: pl.cosTix, wpnTix: pl.wpnTix, daily: DQ, prot: pl.prot || 0, protOn: !!pl.protOn, sid: pl.sid, mats: pl.mats, guild: pl.guild,
 });
 
 /* ---------- items ---------- */
 const RAR = {
-  name: ['ธรรมดา', 'หายาก', 'มหากาพย์', 'ตำนาน', 'มหาตำนาน'], adj: ['เหล็ก', 'เงินพราย', 'มรกต', 'ราชันย์', 'เทพอเวจี'],
-  css: ['#e3e3e3', '#5cb8ff', '#c77dff', '#ffcf5a', '#ff8ad8'], col: [hdr(1.6, 1.6, 1.6), hdr(0.6, 1.4, 2.8), hdr(1.6, 0.7, 2.8), hdr(2.8, 2.0, 0.6), hdr(2.8, 0.9, 2.2)], mul: [1, 1.35, 1.8, 2.5, 3.2],
+  name: ['ธรรมดา', 'หายาก', 'มหากาพย์', 'ตำนาน', 'มหาตำนาน', 'เทพนิรันดร์', 'ปฐมกาล'], adj: ['เหล็ก', 'เงินพราย', 'มรกต', 'ราชันย์', 'เทพอเวจี', 'นิรันดร์', 'ปฐมกาล'],
+  css: ['#e3e3e3', '#5cb8ff', '#c77dff', '#ffcf5a', '#ff8ad8', '#7ff6ff', '#ff6b3d'], col: [hdr(1.6, 1.6, 1.6), hdr(0.6, 1.4, 2.8), hdr(1.6, 0.7, 2.8), hdr(2.8, 2.0, 0.6), hdr(2.8, 0.9, 2.2), hdr(0.9, 2.6, 2.8), hdr(3.0, 1.2, 0.5)], mul: [1, 1.35, 1.8, 2.5, 3.2, 5, 7],
 };
 const SLOTS = ['weapon', 'helm', 'shoulder', 'chest', 'gloves', 'boots', 'necklace', 'ring'];
 const SLOT_NAME = { weapon: 'อาวุธ', helm: 'หมวก', shoulder: 'บ่าเกราะ', chest: 'เกราะอก', gloves: 'ถุงมือ', boots: 'รองเท้า', necklace: 'สร้อยคอ', ring: 'แหวน' };
@@ -8102,7 +8105,7 @@ function fieldItem(e) {
   return it;
 }
 const itemScore = it => { const s = itemStats(it); return s.atk * 4 + s.hp * 0.6 + s.def * 1500 + s.crit * 900; };
-const itemName = it => `${it.skin && DGW[it.skin] ? DGW[it.skin].name : it.craft && WTIER[it.craft.tier] ? craftName(it.craft) : (it.slot === 'weapon' ? WEAPON_NAME[pl.cls] : SLOT_NAME[it.slot]) + (RAR.adj[it.r] || '')}${it.plus ? ` +${it.plus}` : ''}${it.cls ? ' ' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][it.cls] : ''}`;
+const itemName = it => `${it.skin && DGW[it.skin] ? DGW[it.skin].name : it.craft && WTIER[it.craft.tier] ? craftName(it.craft) : (it.slot === 'weapon' ? WEAPON_NAME[pl.cls] : SLOT_NAME[it.slot]) + (RAR.adj[it.r] || '')}${it.r >= 5 && (it.skin || it.craft) ? ' ' + RAR.adj[it.r] : ''}${it.plus ? ` +${it.plus}` : ''}${it.cls ? ' ' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][it.cls] : ''}`;
 function statLine(it) {
   const s = itemStats(it), p = [];
   if (s.atk) p.push(`ATK +${s.atk}`); if (s.hp) p.push(`HP +${s.hp}`);
@@ -8754,11 +8757,11 @@ function completeBounty() {
   newBounty(); gainExp(xp); saveGame();
 }
 function gainExp(n) {
-  if (pl.level >= MAXLV) { pl.exp = 0; return; }
+  if (pl.level >= lvCap()) { pl.exp = 0; return; }
   pl.exp += n;
   let up = 0;
-  while (pl.exp >= S.next && pl.level < MAXLV) { pl.exp -= S.next; pl.level++; up++; calcStats(); }
-  if (pl.level >= MAXLV) pl.exp = 0;
+  while (pl.exp >= S.next && pl.level < lvCap()) { pl.exp -= S.next; pl.level++; up++; calcStats(); }
+  if (pl.level >= lvCap()) pl.exp = 0;
   if (up) {
     pl.hp = S.maxHp; pl.mp = S.maxMp; pl.stp += 3 * up; pl.sp += up; curZone = null;
     toast(`เลเวลอัป! Lv ${pl.level}`, `+${3 * up} แต้มสถานะ · +${up} แต้มสกิล (กดปุ่มตัวละคร)`);
@@ -10203,12 +10206,12 @@ function startGame(save) {
   if (save && Array.isArray(save.cosOwned)) pl.cosTix += save.cosOwned.filter(c => typeof c === 'string' && !COSTUMES[c]).length;
   pl.path = save ? clamp(Math.round(num(save.path)), 0, 1) : menuPath;
   clearWorld(); setClass(k);
-  pl.level = Math.min(MAXLV, save?.level || 1); pl.exp = save?.exp || 0; pl.gold = save?.gold || 0; pl.potions = save?.potions ?? 3; pl.mpots = Math.max(0, Math.round(+(save?.mpots ?? 3) || 0));
+  pl.level = Math.min(save?.adv ? LV_TOP : MAXLV, save?.level || 1); pl.exp = save?.exp || 0; pl.gold = save?.gold || 0; pl.potions = save?.potions ?? 3; pl.mpots = Math.max(0, Math.round(+(save?.mpots ?? 3) || 0));
   Q.stage = save?.stage || 0; Q.prog = save?.prog || 0; bossDefeated = !!save?.bossDefeated;
   dqLoad(save?.daily); arnLoad(save?.arena); ttlLoad(save?.ttl);
   pl.attr = Object.assign({ str: 0, vit: 0, agi: 0, int: 0, dex: 0, luk: 0 }, save?.attr || {});
   for (const k in pl.attr) if (!ATTR_TH[k]) delete pl.attr[k]; else pl.attr[k] = Math.max(0, Math.round(num(pl.attr[k])));
-  pl.stp = save?.stp ?? (pl.level - 1) * 3; pl.sp = save?.sp ?? (pl.level - 1); pl.reb = clamp(Math.round(num(save?.reb)), 0, 999); pl.rbv = save?.rbv || 0;
+  pl.stp = save?.stp ?? (pl.level - 1) * 3; pl.sp = save?.sp ?? (pl.level - 1); pl.reb = clamp(Math.round(num(save?.reb)), 0, 999); pl.adv = save?.adv ? 1 : 0; pl.reb2 = clamp(Math.round(num(save?.reb2)), 0, 999); pl.luckc = clamp(Math.round(num(save?.luckc)), 0, 99999); pl.luckOn = !!save?.luckOn; pl.rbv = save?.rbv || 0;
   if (pl.reb > 0 && pl.rbv < 2) {   // rebirths made under the first rules (reset to Lv 1 with stats wiped): put the character back to before it, money refunded
     let paid = 0; for (let i = 1; i <= pl.reb; i++) paid += i * 1000000;
     const spentAttr = Object.values(pl.attr).reduce((a, v) => a + (v || 0), 0), spentSk = (Array.isArray(save?.skl) ? save.skl : []).reduce((a, v) => a + Math.max(0, (Math.round(+v) || 1) - 1), 0);
@@ -10250,7 +10253,7 @@ function startGame(save) {
   if (!save?.eq && !pl.eq.weapon) pl.eq.weapon = { id: itemId++, slot: 'weapon', r: 0, lvl: 1, plus: 0, v: 1, acc: 0 };
   autoOn = false; $('bAuto').classList.remove('on'); $('bAuto').setAttribute('aria-pressed', 'false');
   curZone = null; bossRespawnT = 0;
-  { const sm = MAPS[Math.round(num(save?.map))]; loadMap(sm && !sm.hidden && pl.level >= sm.min ? sm.id : 0); }
+  { const sm = MAPS[Math.round(num(save?.map))]; loadMap(sm && !sm.hidden && !mapLock(sm, true) ? sm.id : 0); }
   calcStats();
   Object.assign(pl, { hp: S.maxHp, mp: S.maxMp, x: 0, z: 3, facing: Math.PI, dead: false, atkCd: 0, cd: [0, 0, 0, 0], dashCd: 0, potCd: 0, mpotCd: 0, invuln: 1, dashT: 0, spin: 0, kills: save?.kills || 0, aimHold: 0 });
   model.body.rotation.x = 0; model.body.position.y = 0; clearBuffs(); pathAsk = false;
@@ -10286,12 +10289,15 @@ function switchPath() {
 const potPrice = () => 20 + pl.level * 3;
 const boxPrice = () => 120 + pl.level * 35;
 /* chance to reach +1 … +10. From +5 a failure drops one level; from +8 a failure shatters the piece */
-const ENH_RATE = [0.95, 0.9, 0.8, 0.7, 0.6, 0.45, 0.35, 0.25, 0.15, 0.08];
+const ENH_RATE = [0.95, 0.9, 0.8, 0.7, 0.6, 0.45, 0.35, 0.25, 0.15, 0.08, 0.06, 0.05, 0.04, 0.03, 0.02];
+/* +11 … +15 only in the sky city, each try past +10 also eats high-grade forge stones; the luck charm (sky city only) adds 10% */
+const enhMax = () => inSky() ? 15 : 10, enhStone = it => it.plus >= 10 ? it.plus - 9 : 0, LUCK_ADD = 0.1, LUCK_PRICE = 300000;
+const enhLuck = () => inSky() && pl.luckOn && (pl.luckc || 0) > 0;
 const enhRisk = p => p >= 8 ? 'break' : p >= 5 ? 'down' : 'safe';
 /* protection charm: from +7 up, a failed roll with a charm armed costs the charm instead of the level or the item */
 const PROT_FROM = 7, PROT_TIX = 3, REV_TIX = 1;
-function enhRoll(slot, it) {
-  const from = it.plus, ok = Math.random() < ENH_RATE[from];
+function enhRoll(slot, it, luck = false) {
+  const from = it.plus, ok = Math.random() < ENH_RATE[from] + (luck ? LUCK_ADD : 0);
   if (ok) { it.plus++; SFX.level(); pillarFx(pl.x, pl.z, hdr(2.6, 2.2, 0.8), 0.6, 4, 0.7); toast(`ตีบวกสำเร็จ! ${itemName(it)}`, `+${from} → +${it.plus}`); return; }
   const risk = enhRisk(from);
   if (risk !== 'safe' && from >= PROT_FROM && pl.protOn && pl.prot > 0) {
@@ -10365,7 +10371,7 @@ function charHTML() {
   return `<section class="sec"><h3>${c.th} · ${P.th} · Lv ${pl.level}<span>CP ${S.cp}</span></h3>
     <div class="kv">${kv('HP', S.maxHp)}${kv('MP', S.maxMp)}${kv('ATK', Math.round(S.patk), 'พลังโจมตีกายภาพ')}${kv('MATK', Math.round(S.matk), 'พลังโจมตีเวท')}${kv('DEF', pct(1 - S.def), 'ลดดาเมจกายภาพ')}${kv('MDEF', pct(1 - S.mdef), 'ลดดาเมจเวท')}${kv('CRIT', pct(S.crit))}${kv('CRIT DMG', Math.round(S.critDmg * 100) + '%')}${kv('HIT', '+' + pct(S.hit), 'ลดโอกาสตีพลาด')}${kv('EVA', pct(Math.min(0.6, S.eva)), 'โอกาสหลบการโจมตี')}${kv('ASPD', (1 / S.rate).toFixed(2) + '/วิ')}${kv('ลดคูลดาวน์', pct(S.cdr), 'สูงสุด 30%')}</div>
     ${(() => { const c = cdrParts(); return `<p class="note cdrnote">ลดคูลดาวน์ ${pct(c.tot)} = DEX ${pct(c.dex)} + INT ${pct(c.int)} + การ์ด ${pct(c.card)}${c.raw > CDR_CAP ? ` · <b>ชนเพดาน 30% แล้ว</b> (เกินมา ${pct(c.raw - CDR_CAP)} ไม่มีผล)` : ` · อัป DEX 1 แต้ม = −0.12% · INT 1 แต้ม = −0.04% · อีก ${pct(CDR_CAP - c.raw)} ถึงเพดาน`} · เลเวลสกิลลดคูลดาวน์สกิลนั้นอีกเลเวลละ 3%</p>`; })()}
-    <p class="note">EXP ${pl.level >= MAXLV ? 'เลเวลสูงสุดแล้ว' : `${pl.exp} / ${S.next}`} · อสูรที่ปราบ ${pl.kills} · สกิลใช้ ${P.skills.some(s => s.mag) ? 'MATK' : 'ATK'}</p>${pl.petOn ? `<p class="note">สัตว์เลี้ยง: ${PETS[pl.petOn].name} ${'★'.repeat(petStar(pl.petOn))} · ${petBonusText(pl.petOn)}</p>` : ''}</section>
+    <p class="note">EXP ${pl.level >= lvCap() ? (pl.adv ? 'เลเวลสูงสุดแล้ว' : `เลเวลตัน ${MAXLV} · พัฒนาคลาสเพื่อไปต่อถึง ${LV_TOP}`) : `${pl.exp} / ${S.next}`} · อสูรที่ปราบ ${pl.kills} · สกิลใช้ ${P.skills.some(s => s.mag) ? 'MATK' : 'ATK'}</p>${pl.petOn ? `<p class="note">สัตว์เลี้ยง: ${PETS[pl.petOn].name} ${'★'.repeat(petStar(pl.petOn))} · ${petBonusText(pl.petOn)}</p>` : ''}</section>
   <section class="sec"><h3>แต้มสถานะ<span>เหลือ ${pl.stp}</span></h3>
     <p class="note">สายนี้ควรอัป ${P.stats.map((s, j) => `<span class="rec r${j}">${ATTR_TH[s]}</span>`).join('<span class="gt">›</span>')}</p>
     <div class="alloc">${ATTR.map(([k, l]) => { const r = P.stats.indexOf(k); return `<div>${ATTR_TH[k]} · ${l}${r >= 0 ? `<em class="recb">แนะนำ ${r + 1}</em>` : ''}<small>${attrDesc(k)}</small></div><b>${a[k]}</b><button class="mini" data-act="stat" data-k="${k}" data-n="1" ${pl.stp < 1 ? 'disabled' : ''}>+1</button><button class="mini" data-act="stat" data-k="${k}" data-n="5" ${pl.stp < 1 ? 'disabled' : ''}>+5</button>`; }).join('')}</div>
@@ -10396,12 +10402,13 @@ function shopHTML() {
       <div>ยามานา<small>ฟื้น 50% ของมานา · มีอยู่ ${pl.mpots} ขวด</small></div><b>${mpPrice()}</b><button class="mini" data-act="buy" data-w="mp1" ${pl.gold < mpPrice() ? 'disabled' : ''}>ซื้อ 1</button><button class="mini" data-act="buy" data-w="mp10" ${pl.gold < mpPrice() * 9 ? 'disabled' : ''}>ซื้อ 10 (จ่าย 9)</button>
       <div>กล่องสมบัติ<small>สุ่มอุปกรณ์ Lv ${pl.level} ระดับหายากขึ้นไป</small></div><b>${bp}</b><button class="mini gold" data-act="buy" data-w="box" ${pl.gold < bp ? 'disabled' : ''}>เปิดกล่อง</button><span></span>
     </div></section>
-  <section class="sec"><h3>ตีบวกอุปกรณ์<span>สูงสุด +10</span></h3>
+  <section class="sec"><h3>ตีบวกอุปกรณ์<span>สูงสุด +${enhMax()}</span></h3>${inSky() ? `
+    <div class="alloc"><div>🍀 ยันนำโชค<small>เพิ่มโอกาสตีติด +${LUCK_ADD * 100}% ทุกขั้น ใช้ 1 ใบต่อการตี 1 ครั้ง (ใช้ได้เฉพาะนครลอยฟ้า) · มีอยู่ ${pl.luckc || 0} ใบ · หินตีบวกระดับสูง ${pl.mats.hstone || 0} ก้อน</small></div><b>${(LUCK_PRICE / 1000).toLocaleString()}K</b><button class="mini gold" data-act="luckbuy" data-n="1" ${pl.gold < LUCK_PRICE ? 'disabled' : ''}>ซื้อ 1</button><button class="mini${pl.luckOn ? ' gold' : ''}" data-act="luckon" aria-pressed="${!!pl.luckOn}">${pl.luckOn ? 'ใช้ยันนำโชค: เปิด' : 'ใช้ยันนำโชค: ปิด'}</button></div>` : ''}
     <div class="alloc"><div>ยันกันแตก<small>ใช้ตอนตีบวกตั้งแต่ +${PROT_FROM} ขึ้นไป ถ้าพลาดจะไม่ลดขั้นและไม่แตก (เสียยัน 1 ใบเฉพาะตอนพลาด) · มีอยู่ ${pl.prot} ใบ · ตั๋วสุ่ม ${pl.tickets} ใบ</small></div><b>${PROT_TIX} ตั๋ว</b><button class="mini gold" data-act="protbuy" ${pl.tickets < PROT_TIX ? 'disabled' : ''}>แลก 1 ใบ</button><button class="mini${pl.protOn ? ' gold' : ''}" data-act="proton" aria-pressed="${!!pl.protOn}">${pl.protOn ? 'ใช้ยัน: เปิด' : 'ใช้ยัน: ปิด'}</button></div>
     <div class="alloc"><div>🕊️ ใบชุบชีวิต<small>ตายแล้วฟื้นตรงจุดเดิมอัตโนมัติ HP/MP เต็ม (ใบหมดจะแลกตั๋วสุ่มให้เอง) ใช้ได้ทุกที่ ทั้งแมพ ดันเจี้ยน หอคอย ยกเว้นดวล/อารีน่า · มีอยู่ ${pl.rev || 0} ใบ · ตั๋วสุ่ม ${pl.tickets} ใบ</small></div><b>${REV_TIX} ตั๋ว</b><button class="mini gold" data-act="revbuy" data-n="1" ${pl.tickets < REV_TIX ? 'disabled' : ''}>แลก 1 ใบ</button><button class="mini gold" data-act="revbuy" data-n="10" ${pl.tickets < REV_TIX * 10 ? 'disabled' : ''}>แลก 10 ใบ</button></div>
-    <div class="alloc">${SLOTS.map(s => { const it = pl.eq[s], c = it ? enhCost(it) : 0, max = it && it.plus >= 10;
-      return `<div>${it ? `<span style="color:${RAR.css[it.r]}">${itemName(it)}</span>` : SLOT_NAME[s] + ' (ว่าง)'}<small>${it ? statLine(it) : 'สวมอุปกรณ์ก่อนจึงตีบวกได้'}</small></div><b>${it && !max ? c : '–'}</b><button class="mini gold" data-act="enh" data-s="${s}" ${!it || max || pl.gold < c ? 'disabled' : ''}>${max ? 'สูงสุด' : 'ตีบวก'}</button><span class="enhr ${it && !max ? enhRisk(it.plus) : ''}">${it && !max ? `${Math.round(ENH_RATE[it.plus] * 100)}%${enhRisk(it.plus) === 'break' ? ' · พังแตก!' : enhRisk(it.plus) === 'down' ? ' · พลาดลด 1' : ''}` : ''}</span>`; }).join('')}</div>
-    <p class="note">ตีบวกแต่ละขั้นเพิ่มค่าสถานะ 10% · โอกาสสำเร็จ +1 95% · +2 90% · +3 80% · +4 70% · +5 60% · +6 45% · +7 35% · +8 25% · +9 15% · +10 8% · ตั้งแต่ +5 ขึ้นไป ถ้าพลาดจะลดลง 1 ขั้น · ตั้งแต่ +8 ขึ้นไป ถ้าพลาดอุปกรณ์จะ<b>แตกสลาย</b></p></section>`;
+    <div class="alloc">${SLOTS.map(s => { const it = pl.eq[s], c = it ? enhCost(it) : 0, max = it && it.plus >= enhMax(), hs = it ? enhStone(it) : 0, rate = it && !max ? Math.min(1, ENH_RATE[it.plus] + (enhLuck() ? LUCK_ADD : 0)) : 0;
+      return `<div>${it ? `<span style="color:${RAR.css[it.r]}">${itemName(it)}</span>` : SLOT_NAME[s] + ' (ว่าง)'}<small>${it ? statLine(it) : 'สวมอุปกรณ์ก่อนจึงตีบวกได้'}</small></div><b>${it && !max ? c + (hs ? ` +หิน ${hs}` : '') : '–'}</b><button class="mini gold" data-act="enh" data-s="${s}" ${!it || max || pl.gold < c || (pl.mats.hstone || 0) < hs ? 'disabled' : ''}>${max ? (it.plus >= 15 ? 'สูงสุด' : '+11 ตีที่นครลอยฟ้า') : 'ตีบวก'}</button><span class="enhr ${it && !max ? enhRisk(it.plus) : ''}">${it && !max ? `${Math.round(rate * 100)}%${enhRisk(it.plus) === 'break' ? ' · พังแตก!' : enhRisk(it.plus) === 'down' ? ' · พลาดลด 1' : ''}` : ''}</span>`; }).join('')}</div>
+    <p class="note">ตีบวกแต่ละขั้นเพิ่มค่าสถานะ 10% · โอกาสสำเร็จ +1 95% · +2 90% · +3 80% · +4 70% · +5 60% · +6 45% · +7 35% · +8 25% · +9 15% · +10 8%${inSky() ? ' · +11 6% · +12 5% · +13 4% · +14 3% · +15 2% (ตั้งแต่ +11 ใช้หินตีบวกระดับสูง 1–5 ก้อนต่อครั้ง)' : ' · +11 ถึง +15 ตีได้เฉพาะที่นครลอยฟ้า'} · ตั้งแต่ +5 ขึ้นไป ถ้าพลาดจะลดลง 1 ขั้น · ตั้งแต่ +8 ขึ้นไป ถ้าพลาดอุปกรณ์จะ<b>แตกสลาย</b></p></section>`;
 }
 const greetFor = tab => TOWN.greet && MAP.town && (TOWN.greet.tab === tab || (TOWN.greet.tab === 'dungeon' && tab === 'map')) ? npcSayHTML() : '';
 function renderPanel(soft = false) {
@@ -10412,9 +10419,9 @@ function renderPanel(soft = false) {
 }
 function renderPanelRaw(soft = false) {
   const shopOK = nearShrine();
-  const tabs = [['char', 'ตัวละคร'], ['bag', 'กระเป๋า'], ['map', 'แผนที่'], ['card', 'การ์ด'], ['rune', 'รูน'], ['cls', 'คลาส'], ['gacha', 'สุ่ม'], ['shop', 'ร้านค้า'], ['daily', 'เควสประจำ'], ['arena', 'อารีน่า'], ['title', 'ฉายา'], ['online', 'ออนไลน์']];
+  const tabs = [['char', 'ตัวละคร'], ['bag', 'กระเป๋า'], ['map', 'แผนที่'], ['card', 'การ์ด'], ['rune', 'รูน'], ['cls', 'คลาส'], ['gacha', 'สุ่ม'], ['shop', 'ร้านค้า'], ...(inSky() ? [['sky', 'โรงตีเทพ']] : []), ['market', 'ตลาด'], ['daily', 'เควสประจำ'], ['arena', 'อารีน่า'], ['title', 'ฉายา'], ['online', 'ออนไลน์']];
   const html = `<div class="ptabs" role="tablist">${tabs.map(([k, l]) => `<button class="ptab${ptab === k ? ' on' : ''}" role="tab" aria-selected="${ptab === k}" data-act="tab" data-tab="${k}" ${k === 'shop' && !shopOK ? 'disabled title="ใช้ได้ที่ศาลเจ้ากลางป่า"' : ''}>${l}${k === 'char' && (pl.stp || pl.sp) ? ' •' : ''}</button>`).join('')}<button class="pclose" data-act="close" aria-label="ปิด">×</button></div>
-  <div class="pbody">${ptab === 'market' ? marketHTML() : ptab === 'cosc' ? coscHTML() : ptab === 'arena' ? arenaHTML() : ptab === 'title' ? titleHTML() : ptab === 'daily' ? dailyHTML() : ptab === 'char' ? charHTML() + rebHTML() + towerStatHTML() : ptab === 'bag' ? bagHTML() : ptab === 'online' ? onlineHTML() : ptab === 'rune' ? runeHTML() : ptab === 'card' ? cardHTML() : ptab === 'cls' ? clsHTML() : ptab === 'rank' ? rankHTML() : greetFor(ptab) + (ptab === 'gacha' ? gachaHTML() : ptab === 'map' ? (TOWN.greet && TOWN.greet.id === 'gate' && MAP.town ? runeDgHTML() + stoneDgHTML() + dungeonHTML() + mapHTML() : mapHTML()) : shopHTML())}</div>`;
+  <div class="pbody">${ptab === 'sky' ? skyHTML() : ptab === 'market' ? marketHTML() : ptab === 'cosc' ? coscHTML() : ptab === 'arena' ? arenaHTML() : ptab === 'title' ? titleHTML() : ptab === 'daily' ? dailyHTML() : ptab === 'char' ? charHTML() + advHTML() + rebHTML() + reb2HTML() + towerStatHTML() : ptab === 'bag' ? bagHTML() : ptab === 'online' ? onlineHTML() : ptab === 'rune' ? runeHTML() : ptab === 'card' ? cardHTML() : ptab === 'cls' ? clsHTML() : ptab === 'rank' ? rankHTML() : greetFor(ptab) + (ptab === 'gacha' ? gachaHTML() : ptab === 'map' ? (TOWN.greet && TOWN.greet.id === 'gate' && MAP.town ? runeDgHTML() + stoneDgHTML() + dungeonHTML() + mapHTML() : mapHTML()) : shopHTML())}</div>`;
   // live refresh: leave the DOM alone when nothing changed, so a tap that is in progress still lands on its button
   if (soft && html === pcard._html) return;
   // ...and while the player is typing into a box in the window (a price, a name), don't rebuild it under their fingers
@@ -10486,7 +10493,7 @@ function panelClick(e) {
   else if (a === 'revbuy') { const n = Math.min(+b.dataset.n || 1, Math.floor(pl.tickets / REV_TIX)); if (n > 0) { pl.tickets -= n * REV_TIX; pl.rev = (pl.rev || 0) + n; SFX.pickup(); toast(`แลกใบชุบชีวิต ${n} ใบแล้ว`, `มีใบชุบชีวิต ${pl.rev} ใบ · เหลือตั๋วสุ่ม ${pl.tickets} ใบ`); saveGame(); } }
   else if (a === 'protbuy') { if (pl.tickets >= PROT_TIX) { pl.tickets -= PROT_TIX; pl.prot = (pl.prot || 0) + 1; SFX.pickup(); toast('แลกยันกันแตกแล้ว', `มียันกันแตก ${pl.prot} ใบ · เหลือตั๋วสุ่ม ${pl.tickets} ใบ`); saveGame(); } }
   else if (a === 'proton') { pl.protOn = !pl.protOn; saveGame(); }
-  else if (a === 'enh') { const it = pl.eq[b.dataset.s]; if (it && it.plus < 10 && pl.gold >= enhCost(it) && enhGuard(b.dataset.s, it)) { pl.gold -= enhCost(it); enhRoll(b.dataset.s, it); recalc(); saveGame(); } }
+  else if (a === 'enh') { const it = pl.eq[b.dataset.s]; if (it && it.plus < enhMax() && pl.gold >= enhCost(it) && (pl.mats.hstone || 0) >= enhStone(it) && enhGuard(b.dataset.s, it)) { pl.gold -= enhCost(it); const hs = enhStone(it); if (hs) pl.mats.hstone -= hs; const lk = enhLuck(); if (lk) pl.luckc--; enhRoll(b.dataset.s, it, lk); recalc(); saveGame(); } }
   else if (a === 'gtab') { gtab = b.dataset.g; gres = []; }
   else if (a === 'draw') { const r = gachaDraw(gtab, +b.dataset.n); if (r) gres = r; }
   else if (a === 'cos') { wearCostume(b.dataset.c || null); SFX.pickup(); }
@@ -10501,7 +10508,20 @@ pcard.addEventListener('change', e => { if (e.target.id === 'autoSell') { pl.aut
 panel.addEventListener('click', e => { if (e.target === panel) closePanel(); });
 
 /* ---------- world map + travel ---------- */
-const mapOpen = m => pl.level >= m.min;
+const REALM_CP = 100000, REALM_TOUGH = 3;
+const REALM_LV = { 9: 100, 10: 100, 11: 131, 12: 166, 13: 150, 14: 176 };
+const inSky = () => !dg.on && !!MAP && MAP.id === 9;
+function mapLock(m, noCp) {
+  if (pl.level < m.min) return `ต้องการเลเวล ${m.min}`;
+  if (!m.realm) return '';
+  if (!pl.adv) return 'ต้องพัฒนาคลาส "ก้าวข้ามขีดจำกัด" ก่อน (แท็บตัวละคร)';
+  if (m.safe) return '';
+  const lv = REALM_LV[m.id] || m.min;
+  if (pl.level < lv) return `ต้องการเลเวล ${lv}`;
+  if (!noCp && (S.cp || 0) < REALM_CP) return `ต้องมี CP ${REALM_CP.toLocaleString()} (ตอนนี้ ${(S.cp || 0).toLocaleString()})`;
+  return '';
+}
+const mapOpen = m => !mapLock(m);
 let travelLock = () => '';
 let partyAct = () => {};
 let guildAct = () => {};
@@ -10528,7 +10548,7 @@ function travelTo(id) {
   if (!m || m.hidden || m.id === pl.map || state === 'menu') return;
   if (DUEL.on) { toast('กำลังดวลอยู่', 'จบการดวลก่อนแล้วค่อยเปลี่ยนแมพ'); return; }
   const lock = travelLock(); if (lock) { toast('เปลี่ยนแมพไม่ได้', lock); return; }
-  if (!mapOpen(m)) { toast(`${m.name} ยังไม่ปลดล็อก`, `ต้องการเลเวล ${m.min}`); SFX.deny(); return; }
+  if (!mapOpen(m)) { toast(`${m.name} ยังไม่ปลดล็อก`, mapLock(m)); SFX.deny(); return; }
   if (pl.dead) return;
   if (dg.on) dgEnd();
   onTravel(m.id);
@@ -10548,7 +10568,7 @@ function mapHTML() {
     <div class="maps">${MAPS.filter(m => !m.hidden).sort((a, b) => (b.town ? 2 : b.realm ? 1 : 0) - (a.town ? 2 : a.realm ? 1 : 0)).map(m => {
       const open = mapOpen(m), here = m.id === pl.map;
       return `<button class="mapc${here ? ' here' : ''}${open ? '' : ' locked'}" style="--mc:${m.css}" data-act="travel" data-m="${m.id}" ${open && !here && !lock ? '' : 'disabled'}>
-        <b>${m.name}${m.realm ? ' <em style="font-style:normal;color:#ffd060;font-size:11px">ใหม่!</em>' : ''}</b><small>Lv ${m.min}–${m.max}${here ? ' · อยู่ที่นี่' : open ? ' · แตะเพื่อเดินทาง' : ' · ปลดล็อกที่ Lv ' + m.min}</small>
+        <b>${m.name}${m.realm ? ' <em style="font-style:normal;color:#ffd060;font-size:11px">ใหม่!</em>' : ''}</b><small>Lv ${m.realm && !m.safe ? REALM_LV[m.id] || m.min : m.min}–${m.max}${m.realm && !m.safe ? ` · CP ${REALM_CP / 1000}K+` : ''}${here ? ' · อยู่ที่นี่' : open ? ' · แตะเพื่อเดินทาง' : ' · ' + mapLock(m)}</small>
         <span>${m.blurb}</span>${m.town ? '<em>เขตปลอดภัย · ไม่มีมอนสเตอร์</em>' : `<span class="mons">${mapMons(m)}</span><em>บอส: ${DEF[m.boss].name}</em>`}</button>`;
     }).join('')}</div>
     <p class="note">${lock || 'เดินทางผ่านประตูมิติของศาลเจ้าไปแมพที่ปลดล็อกแล้วได้ทุกเมื่อ บอสของแต่ละแมพฟื้นทุก 3 นาที และให้ตั๋วสุ่มมากขึ้นตามความยากของแมพ'}</p></section>${botDuelHTML()}${dungeonHTML()}${runeDgHTML()}`;
@@ -11604,7 +11624,7 @@ function lbRows(mode) {
     const g = o.g; if (!g || !CLASSES[g.c] || seen.has(o.id)) continue; seen.add(o.id);
     const [csK, moK, poK] = typeof g.cs === 'string' ? g.cs.split('|') : [null, null, null], mo = typeof g.mo === 'string' ? g.mo : moK, po = poseOk(g.lp) ? g.lp : poseOk(poK) ? poK : '';
     const A1 = auParse(g.au), A2 = auParse(g.wx);
-    rows.push({ id: o.id, alt: !!o.alt, name: String(o.name || '').slice(0, 16) || `${CLASSES[g.c].th}นิรนาม`, cls: g.c, lv: clamp(Math.round(num(g.l, 1)), 1, MAXLV + 5),
+    rows.push({ id: o.id, alt: !!o.alt, name: String(o.name || '').slice(0, 16) || `${CLASSES[g.c].th}นิรนาม`, cls: g.c, lv: clamp(Math.round(num(g.l, 1)), 1, LV_TOP + 5),
       tb: clamp(Math.round(num(g.tb)), 0, DG_MAX), td: clamp(num(g.td), 0, 1e15), tm: tmOk(g.tm), cs: csK && COSTUMES[csK] ? csK : null, mo: mo && MOUNTS[mo] ? mo : null,
       wl: g.wl, au: A1 && AURAS[A1.t].slot === 'aura' ? g.au : '', wx: A2 && AURAS[A2.t].slot === 'weapon' ? g.wx : '', po });
   }
@@ -12636,7 +12656,7 @@ function cellHTML(it, worn, slot) {
 function invRenderUI() {
   const c = CLASSES[pl.cls];
   $('invCls').textContent = c.th; $('invLv').textContent = `Lv ${pl.level}`;
-  $('invXp').style.transform = `scaleX(${pl.level >= MAXLV ? 1 : clamp(pl.exp / S.next, 0, 1)})`;
+  $('invXp').style.transform = `scaleX(${pl.level >= lvCap() ? 1 : clamp(pl.exp / S.next, 0, 1)})`;
   $('invCp').textContent = S.cp; $('invGold').textContent = pl.gold; $('invTix').textContent = pl.tickets; $('invPot').textContent = pl.potions; $('invMana').textContent = pl.mpots;
   const slot = s => pl.eq[s] ? cellHTML(pl.eq[s], true, s) : `<button class="slot empty" data-act="slot" data-slot="${s}" aria-label="${SLOT_NAME[s]} ว่าง">${svgIcon(slotIcon(s))}<small>${SLOT_NAME[s]}</small></button>`;
   $('slotL').innerHTML = ['helm', 'shoulder', 'chest', 'boots'].map(slot).join('');
@@ -12909,7 +12929,6 @@ function updateEnemies(dt) {
       if (RANGED[e.kind]) mobRanged(e, dist, chasing, dx, dz, tg.dead);
       else if (dist < e.r + 0.45 && e.atkCd <= 0 && !tg.dead) { hitTarget(tg, e.dmg, e.mag, e.boss); e.atkCd = 1.0; }
       const sd = Math.hypot(e.x, e.z);
-      if (sd < 6 && !dg.on) { e.x *= 6 / sd; e.z *= 6 / sd; }
       if (dist > 45) { removeEnemy(e); continue; }
     }
     for (let j = 0; j < enemies.length; j++) {
@@ -13056,7 +13075,7 @@ function update(dt) {
     pl.facing = lerpAngle(pl.facing, target, 1 - Math.exp(-dt * 14));
     if ((mouseHeld || btnHeld || keys.has('KeyJ') || ah.atk) && pl.atkCd <= 0) { basicAttack(); pl.atkCd = S.rate / (1 + bfv('aspd')); }
     pl.hp = Math.min(S.maxHp, pl.hp + S.regen * dt); pl.mp = Math.min(S.maxMp, pl.mp + S.mpRegen * dt);
-    if (!dg.on && Math.hypot(pl.x, pl.z) < 3.3) {
+    if (!dg.on && (MAP.town || MAP.safe) && Math.hypot(pl.x, pl.z) < 3.3) {   // the healing circle stays only in safe towns
       pl.hp = Math.min(S.maxHp, pl.hp + S.maxHp * 0.12 * dt); pl.mp = Math.min(S.maxMp, pl.mp + S.maxMp * 0.15 * dt);
       if (Math.random() < 0.3) burst(pl.x + rnd(-0.5, 0.5), 0.2, pl.z + rnd(-0.5, 0.5), hdr(0.6, 2.4, 1.4), 1, 0.6, 1, -1.5);
     }
@@ -14531,6 +14550,104 @@ Object.assign(MATS, { dscale: { th: 'เกล็ดมังกรทมิฬ'
 MAT_DROP[13] = { kill: [['dscale', 0.05], ['hstone', 0.015]], boss: [['dscale', 5], ['hstone', 2]] };
 MAT_DROP[14] = { kill: [['hstone', 0.03], ['dscale', 0.015]], boss: [['hstone', 5], ['dscale', 2]] };
 Object.assign(MAT_WHERE, { dscale: 'มอนหุบเขามังกรเพลิงทมิฬ และบอสอิกนิส ดราโก', hstone: 'มอนวิหารเทพสวรรค์ล่มสลาย และบอสเทพอัครเทวทูต' });   // the minimap shades the second ring
+/* ---------- sky city: class advancement (Lv cap 200), god-tier forge r5/r6, +11…+15 with the luck charm ---------- */
+Object.assign(MATS, {
+  lunar: { th: 'ผลึกจันทรา', c: '#a8b8ff', s: 'gem' }, abyssc: { th: 'แกนอเวจี', c: '#ff4a3a', s: 'orb' }, gfeather: { th: 'ขนนกเทพ', c: '#ffe8a0', s: 'star' },
+});
+MAT_DROP[10] = { kill: [['lunar', 0.06]], boss: [] };
+MAT_DROP[11] = { kill: [['abyssc', 0.05], ['lunar', 0.015]], boss: [] };
+MAT_DROP[12] = { kill: [['gfeather', 0.045], ['abyssc', 0.015]], boss: [] };
+Object.assign(MAT_WHERE, { lunar: 'มอนป่าผลึกคริสตัล', abyssc: 'มอนหุบเหวอสูรทมิฬ', gfeather: 'มอนวิหารเทพบรรพกาล' });
+const ADV = { lv: 100, gold: 3000000, mats: [['star', 10], ['orb', 3], ['heart', 3]] };
+function advMissing() {
+  const out = [];
+  if (pl.level < ADV.lv) out.push(`ต้องถึงเลเวล ${ADV.lv}`);
+  ADV.mats.forEach(([k, n]) => { const h = pl.mats[k] || 0; if (h < n) out.push(`ขาด${MATS[k].th} ${n - h}`); });
+  if (pl.gold < ADV.gold) out.push(`ทองขาด ${(ADV.gold - pl.gold).toLocaleString()}`);
+  return out;
+}
+let advArm = 0;
+function advHTML() {
+  if (pl.adv) return `<section class="sec advsec"><h3>ก้าวข้ามขีดจำกัด<span>✦ พัฒนาแล้ว</span></h3>
+    <p class="note ok">เพดานเลเวลเป็น ${LV_TOP} แล้ว · ขึ้นนครลอยฟ้าเอเทอร์เรียได้ · แมพล่าเลเวล 101–200 ต้องมี CP ${REALM_CP.toLocaleString()} ขึ้นไปและเลเวลถึงตามแมพ</p></section>`;
+  const miss = advMissing(), armed = advArm && performance.now() - advArm < 5000;
+  return `<section class="sec advsec"><h3>ก้าวข้ามขีดจำกัด<span>พัฒนาคลาส</span></h3>
+    <p class="note">ปลดเพดานเลเวลจาก ${MAXLV} เป็น <b>${LV_TOP}</b> และเปิดทางขึ้นนครลอยฟ้าเอเทอร์เรีย (ถ้าไม่พัฒนา ถึงเลเวล ${MAXLV} ก็ขึ้นไม่ได้) · ทำครั้งเดียวติดตัวตลอด จุติแล้วก็ไม่หาย</p>
+    <div class="fmats">${ADV.mats.map(([k, n]) => { const h = pl.mats[k] || 0; return `<span class="${h >= n ? 'ok' : ''}" title="${MATS[k].th}">${matIcon(k)}${MATS[k].th} ${Math.min(h, 999)}/${n}</span>`; }).join('')}<span class="${pl.gold >= ADV.gold ? 'ok' : ''}">ทอง ${ADV.gold.toLocaleString()}</span><span class="${pl.level >= ADV.lv ? 'ok' : ''}">Lv ${ADV.lv}</span></div>
+    ${miss.length ? `<small class="fmiss">${miss.join(' · ')}</small>` : ''}
+    <button class="btn${miss.length ? '' : ' primary'}" data-act="advgo" ${miss.length ? 'disabled' : ''}>${armed ? 'แตะอีกครั้งเพื่อยืนยัน' : 'พัฒนาคลาส · ก้าวข้ามขีดจำกัด'}</button></section>`;
+}
+function doAdvance() {
+  if (pl.adv || advMissing().length) return;
+  pl.gold -= ADV.gold; ADV.mats.forEach(([k, n]) => { pl.mats[k] -= n; });
+  pl.adv = 1; calcStats();
+  SFX.quest(); pillarFx(pl.x, pl.z, hdr(1.2, 2.4, 2.8), 1.2, 8, 1.1); burst(pl.x, 1.2, pl.z, hdr(2.8, 2.4, 1.0), 60, 5, 1.2);
+  toast('✦ ก้าวข้ามขีดจำกัดสำเร็จ!', `เพดานเลเวลเป็น ${LV_TOP} แล้ว · เดินทางไปนครลอยฟ้าเอเทอร์เรียได้ที่แผนที่`);
+  net.sendT = 0; saveGame(); renderPanel();
+}
+/* the forge in the sky city: lifts one mythic piece of any slot to r5, then r5 to r6. The piece keeps its +, class, card and runes */
+const SKY_RECIPE = {
+  5: { lv: 100, ilv: 150, gold: 2000000, mats: [['star', 30], ['orb', 2], ['heart', 2]] },
+  6: { lv: 170, ilv: 200, gold: 6000000, mats: [['lunar', 20], ['abyssc', 20], ['gfeather', 20], ['dscale', 15]] },
+};
+let skyMsg = null;
+const skyCands = (slot, r) => allGear().filter(g => g && g.slot === slot && g.r === r);
+function skyPick(slot) {
+  const w = pl.eq[slot];
+  if (w && (w.r === 4 || w.r === 5)) return w;
+  const c = [...skyCands(slot, 5), ...skyCands(slot, 4)].sort((a, b) => itemScore(b) - itemScore(a));
+  return c[0] || null;
+}
+function skyMissing(it) {
+  if (!it) return ['ยังไม่มีของมหาตำนานในช่องนี้'];
+  const R = SKY_RECIPE[it.r + 1], out = [];
+  if (!R) return ['ขั้นสูงสุดแล้ว'];
+  if (!inSky()) out.push('ต้องอยู่ที่นครลอยฟ้า');
+  if (pl.level < R.lv) out.push(`ต้องการ Lv ${R.lv}`);
+  R.mats.forEach(([k, n]) => { const h = pl.mats[k] || 0; if (h < n) out.push(`ขาด${MATS[k].th} ${n - h}`); });
+  if (pl.gold < R.gold) out.push(`ทองขาด ${(R.gold - pl.gold).toLocaleString()}`);
+  return out;
+}
+function skyCraft(slot) {
+  const it = skyPick(slot), miss = skyMissing(it);
+  if (miss.length) { skyMsg = { bad: true, t: `ยังคราฟไม่ได้: ${miss.join(' · ')}` }; SFX.deny(); return; }
+  const to = it.r + 1, R = SKY_RECIPE[to], before = statLine(it);
+  pl.gold -= R.gold; R.mats.forEach(([k, n]) => { pl.mats[k] -= n; });
+  it.r = to; it.lvl = Math.max(it.lvl || 1, R.ilv);
+  recalc();
+  const c = RAR.col[to];
+  ringFx(pl.x, pl.z, c, 0.3, 3.4, 0.8); pillarFx(pl.x, pl.z, c, 1.2, 8, 1); burst(pl.x, 1.2, pl.z, c, 60, 5, 1.1); SFX.quest();
+  toast(`คราฟสำเร็จ! ขึ้นเป็น${RAR.name[to]}`, `${itemName(it)} · ${statLine(it)}`);
+  skyMsg = { ok: true, t: `${esc(itemName(it))} ขึ้นเป็น<b style="color:${RAR.css[to]}">${RAR.name[to]}</b> · ${before} → ${statLine(it)}` };
+  saveGame();
+}
+function skyHTML() {
+  if (!inSky()) return `<section class="sec"><h3>โรงตีเทพ</h3><p class="note">โรงตีเทพอยู่ที่นครลอยฟ้าเอเทอร์เรียเท่านั้น</p></section>`;
+  const rows = SLOTS.map(s => {
+    const it = skyPick(s), R = it ? SKY_RECIPE[it.r + 1] : SKY_RECIPE[5], miss = skyMissing(it), to = it ? it.r + 1 : 5;
+    const prev = it && R ? statLine({ ...it, r: to, lvl: Math.max(it.lvl || 1, R.ilv) }) : '';
+    return `<div class="fcard" style="--tc:${RAR.css[Math.min(6, to)]}">
+      <div class="finfo"><b>${SLOT_NAME[s]} · ${it ? `<span style="color:${RAR.css[it.r]}">${esc(itemName(it))}</span>${pl.eq[s] === it ? ' <i class="fown">สวมอยู่</i>' : ' <i class="fown">ในกระเป๋า</i>'}` : '<span style="opacity:.6">ไม่มีของมหาตำนาน</span>'}</b>
+        ${it && R ? `<small>${RAR.name[it.r]} → <b style="color:${RAR.css[to]}">${RAR.name[to]}</b> · Lv ${R.ilv} · ${statLine(it)} → <b>${prev}</b></small>` : ''}
+        ${R ? `<div class="fmats">${R.mats.map(([k, n]) => { const h = pl.mats[k] || 0; return `<span class="${h >= n ? 'ok' : ''}" title="${MATS[k].th}">${matIcon(k)}${Math.min(h, 9999)}/${n}</span>`; }).join('')}<span class="${pl.gold >= R.gold ? 'ok' : ''}">ทอง ${(R.gold / 1e6).toLocaleString()}M</span><span class="${pl.level >= R.lv ? 'ok' : ''}">Lv ${R.lv}</span></div>` : ''}
+        ${it && miss.length && R ? `<small class="fmiss">${miss.join(' · ')}</small>` : ''}</div>
+      <div class="fbtns"><button class="mini gold fbtn" data-act="skycraft" data-s="${s}" ${it && R && !miss.length ? '' : 'disabled'}>${!it ? '–' : R ? 'คราฟ' : 'สูงสุด'}</button></div></div>`;
+  }).join('');
+  return `<section class="sec"><h3>โรงตีเทพแห่งเอเทอร์เรีย<span>ทอง ${pl.gold.toLocaleString()}</span></h3>
+    <p class="note">ยกระดับของ<b style="color:${RAR.css[4]}">มหาตำนาน</b>ทั้ง 8 ช่อง → <b style="color:${RAR.css[5]}">${RAR.name[5]}</b> (×${RAR.mul[5]}) → <b style="color:${RAR.css[6]}">${RAR.name[6]}</b> (×${RAR.mul[6]}) · ของชิ้นเดิมเก็บ + คลาส การ์ด และรูนไว้ครบ · ระบบเลือกชิ้นที่สวมอยู่ก่อน ถ้าไม่ได้สวมจะเลือกชิ้นที่ดีที่สุดในกระเป๋า</p>
+    ${skyMsg ? `<div class="fmsg${skyMsg.bad ? ' bad' : skyMsg.ok ? ' ok' : ''}" role="status">${skyMsg.t}</div>` : ''}
+    <div class="forge">${rows}</div></section>
+  <section class="sec"><h3>วัตถุดิบเทพ</h3>
+    <div class="matlist">${['star', 'orb', 'heart', 'lunar', 'abyssc', 'gfeather', 'dscale', 'hstone'].map(k => `<div class="${pl.mats[k] ? '' : 'dim'}">${matIcon(k)}<b>${MATS[k].th}</b><span>${pl.mats[k] || 0}</span><small>${MAT_WHERE[k]}</small></div>`).join('')}</div></section>`;
+}
+pcard.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const a = b.dataset.act;
+  if (a === 'skycraft') { e.stopPropagation(); e.preventDefault(); audio(); try { skyCraft(b.dataset.s); } catch (err) { console.warn(err); skyMsg = { bad: true, t: 'เกิดข้อผิดพลาด: ' + esc(String(err && err.message || err)) }; } renderPanel(); }
+  else if (a === 'advgo') { e.stopPropagation(); e.preventDefault(); audio(); if (advArm && performance.now() - advArm < 5000) { advArm = 0; doAdvance(); } else { advArm = performance.now(); renderPanel(); } }
+  else if (a === 'luckbuy') { e.stopPropagation(); e.preventDefault(); audio(); const n = +b.dataset.n === 10 ? 10 : 1, c = LUCK_PRICE * n; if (inSky() && pl.gold >= c) { pl.gold -= c; pl.luckc = (pl.luckc || 0) + n; SFX.pickup(); toast('ซื้อยันนำโชคแล้ว', `มียันนำโชค ${pl.luckc} ใบ`); saveGame(); } else SFX.deny(); renderPanel(); }
+  else if (a === 'luckon') { e.stopPropagation(); e.preventDefault(); audio(); pl.luckOn = !pl.luckOn; saveGame(); renderPanel(); }
+}, true);
 [['realmCity', 'city'], ['realmCrystal', 'crystal'], ['realmAbyss', 'abyss'], ['realmPantheon', 'pantheon'], ['realmGorge', 'gorge'], ['realmSanctum', 'sanctum']].forEach(([th, k]) => {
   GROUND[th] = forestGround;
   DECO[th] = G => { const R = REALM.build(k); G.group.add(R.root); G.obs.push(...R.obs); G.walk = R.walk; const A = R.anim; G.tick = (dt, t) => { for (const f of A) f(t, dt); }; };
@@ -15748,7 +15865,7 @@ const net = {
 const ATK_K = { arrow: 0, orb: 1, bolt: 2, dagger: 3 }, K_ATK = ['arrow', 'orb', 'bolt', 'dagger'];
 const num = (v, d = 0) => (typeof v === 'number' && isFinite(v)) ? v : d;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const inSafe = (x, z) => !!MAP.town || (!MAP.duel && Math.hypot(x, z) < 4.5);
+const inSafe = (x, z) => !!MAP.town || !!MAP.safe;
 const r2 = v => Math.round(v * 100) / 100;
 function netAttack(a) {
   if (mp.mode === 'solo') return;
@@ -15974,7 +16091,7 @@ function updateGhosts(dt) {
 }
 function remoteAttack(r, a) {
   if (!a || typeof a !== 'object') return;
-  const k = num(a.k, -1), x = clamp(num(a.x), -70, 70), z = clamp(num(a.z), -70, 70), ang = num(a.a);
+  const k = num(a.k, -1), x = clamp(num(a.x), -90, 90), z = clamp(num(a.z), -90, 90), ang = num(a.a);
   const rad = clamp(num(a.r), 0, 8), w = clamp(num(a.w), 0, TAU), d = clamp(num(a.d), 0, 1e5);
   r.st.attackAnim = 1; r.st.alt = !r.st.alt;
   const col = projMats(r.cls).col;
@@ -16008,7 +16125,7 @@ function applyRemote(p, g) {
   if (!r) {
     r = {
       peer: p.peer, by: p.by || (typeof g.id === 'string' ? g.id : null), cls: null, ch: null, g,
-      x: clamp(num(g.x), -60, 60), z: clamp(num(g.z), -60, 60), tx: 0, tz: 0, tf: 0, hp: undefined,
+      x: clamp(num(g.x), -90, 90), z: clamp(num(g.z), -90, 90), tx: 0, tz: 0, tf: 0, hp: undefined,
       st: { mv: 0, walk: 0, attackAnim: 0, alt: false, dead: false, deadT: 0, spin: 0, spinA: 0, hurtT: 0, facing: 0, x: 0, z: 0, cls: g.c },
       lastSeq: -1, kbN: null, chatS: null, chat: '', chatT: 0, plate: makePlate(),
     };
@@ -16022,7 +16139,7 @@ function applyRemote(p, g) {
     r.cls = g.c; r.cos = cs; r.st.cls = g.c; r.ch = buildCharacter(g.c, cs); r.ch.root.position.set(r.x, 0, r.z); scene.add(r.ch.root);
   }
   applyWeaponLook(r.ch, wlDecode(g.wl, r.cls), Math.round(num(g.pa, -1)));
-  r.g = g; { const nx = clamp(num(g.x), -60, 60), nz = clamp(num(g.z), -60, 60), now = performance.now() / 1000; if (r.lt && (nx !== r.tx || nz !== r.tz || now - r.lt > 0.25)) { const d = clamp(now - r.lt, 0.03, 0.5), vx = (nx - r.tx) / d, vz = (nz - r.tz) / d, sp = Math.hypot(vx, vz); r.vx = sp > 14 ? 0 : vx; r.vz = sp > 14 ? 0 : vz; } if (!r.lt || nx !== r.tx || nz !== r.tz || now - r.lt > 0.25) r.lt = now; r.tx = nx; r.tz = nz; } r.tf = num(g.f);
+  r.g = g; { const nx = clamp(num(g.x), -90, 90), nz = clamp(num(g.z), -90, 90), now = performance.now() / 1000; if (r.lt && (nx !== r.tx || nz !== r.tz || now - r.lt > 0.25)) { const d = clamp(now - r.lt, 0.03, 0.5), vx = (nx - r.tx) / d, vz = (nz - r.tz) / d, sp = Math.hypot(vx, vz); r.vx = sp > 14 ? 0 : vx; r.vz = sp > 14 ? 0 : vz; } if (!r.lt || nx !== r.tx || nz !== r.tz || now - r.lt > 0.25) r.lt = now; r.tx = nx; r.tz = nz; } r.tf = num(g.f);
   r.st.mv = clamp(num(g.mv), 0, 1); r.st.dead = !!g.d; r.st.mt = typeof g.mt === 'string' && MOUNTS[g.mt] ? g.mt : null; r.st.pose = poseOk(g.po) ? g.po : ''; { const A1 = auParse(g.au), A2 = auParse(g.wx); r.st.au = A1 && AURAS[A1.t].slot === 'aura' ? g.au : ''; r.st.wx = A2 && AURAS[A2.t].slot === 'weapon' ? g.wx : ''; }
   const pt = typeof g.pt === 'string' && PETS[g.pt] ? g.pt : null;
   if (r.ptype !== pt) {
@@ -16203,10 +16320,31 @@ let rebArm = 0;
 const rebCost = () => ((pl.reb || 0) + 1) * 1000000;
 function rebHTML() {
   const n = pl.reb || 0, c = rebCost(), ok = pl.level >= MAXLV, armed = rebArm && performance.now() - rebArm < 5000;
-  return `<section class="sec rebsec"><h3>จุติ<span>${n ? `★ จุติแล้ว ${n} รอบ` : 'ยังไม่เคยจุติ'}</span></h3>
+  return `<section class="sec rebsec"><h3>จุติ (Lv ${MAXLV})<span>${n ? `★ จุติแล้ว ${n} รอบ` : 'ยังไม่เคยจุติ'}</span></h3>
     <p class="note">ถึงเลเวล ${MAXLV} แล้วจุติได้ ทุกอย่างอยู่เหมือนเดิม ทั้งสเตตัสที่อัพไว้ สกิล ของ ทอง ชุด และรูน · กลับไปเก็บเลเวลใหม่ตั้งแต่เลเวล 1 (อัพเลเวลได้แต้มสเตตัสและสกิลตามปกติ) และได้แต้มสเตตัสเพิ่มทันที +${REB_STP}</p>
     <p class="note">จุติแล้วได้แต้มสเตตัสรวม +${(n * REB_STP).toLocaleString()} · รอบถัดไป (รอบที่ ${n + 1}) ใช้ทอง ${c.toLocaleString()}</p>
     <button class="btn${ok && pl.gold >= c ? ' primary' : ''}" data-act="ccreb" ${ok && pl.gold >= c ? '' : 'disabled'}>${!ok ? `ต้องถึงเลเวล ${MAXLV}` : pl.gold < c ? `ทองไม่พอ (${c.toLocaleString()})` : armed ? 'แตะอีกครั้งเพื่อยืนยันการจุติ' : `จุติรอบที่ ${n + 1}`}</button></section>`;
+}
+/* the second rebirth: only after the class advancement, at Lv 200, with its own counter, cost and bigger reward */
+const REB2_STP = 300, reb2Cost = () => ((pl.reb2 || 0) + 1) * 5000000;
+let reb2Arm = 0;
+function reb2HTML() {
+  if (!pl.adv) return '';
+  const n = pl.reb2 || 0, c = reb2Cost(), ok = pl.level >= LV_TOP, armed = reb2Arm && performance.now() - reb2Arm < 5000;
+  return `<section class="sec rebsec"><h3>จุติสวรรค์ (Lv ${LV_TOP})<span>${n ? `✦ จุติแล้ว ${n} รอบ` : 'ยังไม่เคยจุติ'}</span></h3>
+    <p class="note">จุติอีกแบบ แยกจากจุติเลเวล ${MAXLV} · ต้องถึงเลเวล ${LV_TOP} · ทุกอย่างอยู่เหมือนเดิม การพัฒนาคลาสก็ไม่หาย · กลับไปเริ่มเลเวล 1 และได้แต้มสเตตัสเพิ่มทันที +${REB2_STP}</p>
+    <p class="note">จุติสวรรค์แล้วได้แต้มสเตตัสรวม +${(n * REB2_STP).toLocaleString()} · รอบถัดไป (รอบที่ ${n + 1}) ใช้ทอง ${c.toLocaleString()}</p>
+    <button class="btn${ok && pl.gold >= c ? ' primary' : ''}" data-act="ccreb2" ${ok && pl.gold >= c ? '' : 'disabled'}>${!ok ? `ต้องถึงเลเวล ${LV_TOP}` : pl.gold < c ? `ทองไม่พอ (${c.toLocaleString()})` : armed ? 'แตะอีกครั้งเพื่อยืนยันการจุติสวรรค์' : `จุติสวรรค์รอบที่ ${n + 1}`}</button></section>`;
+}
+function doRebirth2() {
+  const c = reb2Cost(); if (!pl.adv || pl.level < LV_TOP || pl.gold < c) return;
+  pl.gold -= c; pl.reb2 = (pl.reb2 || 0) + 1; pl.level = 1; pl.exp = 0;
+  pl.stp += REB2_STP;
+  recalc(); pl.hp = S.maxHp; pl.mp = S.maxMp;
+  try { newBounty(); } catch (_) { /* ignore */ }
+  SFX.quest(); toast(`✦ จุติสวรรค์รอบที่ ${pl.reb2} สำเร็จ!`, `กลับสู่เลเวล 1 · ได้แต้มสเตตัส +${REB2_STP} · ทุกอย่างอยู่ครบ`);
+  burst(pl.x, 1.2, pl.z, hdr(1.0, 2.4, 2.8), 50, 2.5, 1.4, 3); pillarFx(pl.x, pl.z, hdr(1.2, 2.4, 2.8), 1.2, 8, 1.1);
+  net.sendT = 0; saveGame(); renderPanel();
 }
 function doRebirth() {
   const c = rebCost(); if (pl.level < MAXLV || pl.gold < c) return;
@@ -16225,6 +16363,7 @@ pcard.addEventListener('click', e => {
   if (a === 'ccpick' && COSTUMES[id]) { ccPick = id; renderPanel(); }
   else if (a === 'cccraft') ccCraft(id);
   else if (a === 'ccwear') { const worn = pl.cos && cosBase(pl.cos) === id; wearCostume(worn ? null : cosLook(id)); recalc(); renderPanel(); toast(worn ? 'ถอดชุดแล้ว' : 'สวมชุดเทพแล้ว', worn ? '' : `ATK +${ccBonusBase().atk.toLocaleString()} · HP +${ccBonusBase().hp.toLocaleString()}`); }
+  else if (a === 'ccreb2') { if (reb2Arm && performance.now() - reb2Arm < 5000) { reb2Arm = 0; doRebirth2(); } else { reb2Arm = performance.now(); renderPanel(); } }
   else if (a === 'ccreb') { if (rebArm && performance.now() - rebArm < 5000) { rebArm = 0; doRebirth(); } else { rebArm = performance.now(); renderPanel(); } }
 }, true);
 { const css = document.createElement('style'); css.textContent = `
@@ -16421,10 +16560,10 @@ try { net.myName = (localStorage.getItem('emerald-legends-name') || '').slice(0,
 { const h = location.hash.match(/^#join-([A-Za-z0-9]{5})$/); if (h) mp.pendingCode = h[1].toUpperCase(); const c = location.hash.match(/^#ch-([1-9])$/); if (c) mp.pendingCh = 'ch1'; }
 const selfId = () => (mp.mode !== 'solo' && mp.peer && mp.peer.id) || 'me';
 const mpPlayerCount = () => mp.mode === 'solo' ? 1 : net.remotes.size + 1;
-function maxPlayerLevel() { let m = pl.level; for (const r of net.remotes.values()) m = Math.max(m, Math.round(num(r.g && r.g.l, 1))); return clamp(m, 1, MAXLV); }
+function maxPlayerLevel() { let m = pl.level; for (const r of net.remotes.values()) m = Math.max(m, Math.round(num(r.g && r.g.l, 1))); return clamp(m, 1, LV_TOP); }
 function spawnCenter() {
   const list = [{ x: pl.x, z: pl.z, l: pl.level, ok: !pl.dead && state !== 'menu' }];
-  if (mp.mode === 'host') for (const r of net.remotes.values()) if (r.g) list.push({ x: r.tx, z: r.tz, l: clamp(Math.round(num(r.g.l, 1)), 1, MAXLV), ok: !r.g.d });
+  if (mp.mode === 'host') for (const r of net.remotes.values()) if (r.g) list.push({ x: r.tx, z: r.tz, l: clamp(Math.round(num(r.g.l, 1)), 1, LV_TOP), ok: !r.g.d });
   const ok = list.filter(c => c.ok), pool = ok.length ? ok : list;
   return pool[Math.floor(Math.random() * pool.length)];
 }
@@ -16473,12 +16612,12 @@ function applyEnemySnap(arr) {
     seen.add(id);
     let e = mp.mirrors.get(id);
     if (!e) {
-      e = spawnEnemy(kind, clamp(num(s[4]), -70, 70), clamp(num(s[5]), -70, 70), clamp(Math.round(num(s[2], 1)), 1, MAXLV + 5), !!s[3]);
+      e = spawnEnemy(kind, clamp(num(s[4]), -90, 90), clamp(num(s[5]), -90, 90), clamp(Math.round(num(s[2], 1)), 1, LV_TOP + 5), !!s[3]);
       Object.assign(e, { id, mirror: true, tx: e.x, tz: e.z, ty: 0, trot: 0, armL: 0, armR: 0, miss: 0 });
       mp.mirrors.set(id, e);
       if (e.boss) { boss = e; bossAlive = true; beacon.visible = true; bossGlow(e, 1); $('bossName').textContent = `${e.name} · Lv ${e.lvl}`; curZone = null; }
     }
-    { const nx = clamp(num(s[4]), -70, 70), nz = clamp(num(s[5]), -70, 70), now = performance.now() / 1000; if (e.lt) { const d = clamp(now - e.lt, 0.03, 0.5), vx = (nx - e.tx) / d, vz = (nz - e.tz) / d, sp = Math.hypot(vx, vz); e.vx = sp > 14 ? 0 : vx; e.vz = sp > 14 ? 0 : vz; } e.lt = now; e.tx = nx; e.tz = nz; }
+    { const nx = clamp(num(s[4]), -90, 90), nz = clamp(num(s[5]), -90, 90), now = performance.now() / 1000; if (e.lt) { const d = clamp(now - e.lt, 0.03, 0.5), vx = (nx - e.tx) / d, vz = (nz - e.tz) / d, sp = Math.hypot(vx, vz); e.vx = sp > 14 ? 0 : vx; e.vz = sp > 14 ? 0 : vz; } e.lt = now; e.tx = nx; e.tz = nz; }
     e.miss = 0; e.ty = clamp(num(s[6]), 0, 3);
     e.hp = num(s[7]); e.maxHp = Math.max(1, num(s[8], 1)); e.trot = num(s[9]); e.armL = clamp(num(s[10]), -4, 4); e.armR = clamp(num(s[11]), -4, 4);
   }
@@ -16625,16 +16764,16 @@ function clientOnData(m) {
     if (mp.away) return;
     const kind = KINDS.includes(m.kind) ? m.kind : 'slime';
     const info = {
-      id: num(m.id), kind, fam: DEF[kind].fam, lvl: clamp(Math.round(num(m.lvl, 1)), 1, MAXLV + 5), elite: !!m.elite, boss: !!DEF[kind].boss, name: DEF[kind].name,
+      id: num(m.id), kind, fam: DEF[kind].fam, lvl: clamp(Math.round(num(m.lvl, 1)), 1, LV_TOP + 5), elite: !!m.elite, boss: !!DEF[kind].boss, name: DEF[kind].name,
       gold: Array.isArray(m.gold) ? [clamp(num(m.gold[0]), 0, 1e5), clamp(num(m.gold[1]), 0, 1e5)] : [1, 2], exp: clamp(num(m.exp), 0, 1e6),
-      x: clamp(num(m.x), -70, 70), z: clamp(num(m.z), -70, 70), y: clamp(num(m.y), 0, 3),
+      x: clamp(num(m.x), -90, 90), z: clamp(num(m.z), -90, 90), y: clamp(num(m.y), 0, 3),
     };
     const e = mp.mirrors.get(info.id);
     killFx(info); if (e) removeEnemy(e);
     const me = selfId(), pick = (o, lo, hi) => o && typeof o === 'object' && o[me] !== undefined ? clamp(num(o[me], 1), lo, hi) : 1;
     if (Array.isArray(m.c) && m.c.includes(me)) rewardKill({ ...info, xm: pick(m.xm, 0.1, 3), gm: pick(m.gm, 0.1, 3), dm: pick(m.dm, 0.1, 4), loot: !Array.isArray(m.lt) || m.lt.includes(me) });
   } else if (m.t === 'fx') { if (!mp.away || m.k === 'toast') clientFx(m); }
-  else if (m.t === 'brw') bossRankReward(clamp(Math.round(num(m.r)), 1, 10), clamp(Math.round(num(m.n)), 1, 99), clamp(Math.round(num(m.l)), 1, MAXLV + 10));
+  else if (m.t === 'brw') bossRankReward(clamp(Math.round(num(m.r)), 1, 10), clamp(Math.round(num(m.n)), 1, 99), clamp(Math.round(num(m.l)), 1, LV_TOP + 10));
   else if (m.t === 'duel') duelOnMsg(typeof m.from === 'string' ? m.from : '', m);
   else if (m.t === 'rf') subOnData(typeof m.from === 'string' ? m.from : '', m.m);
   else if (m.t === 'bye') {
@@ -17005,7 +17144,7 @@ partyRoster = () => {
     else if (!m) why = '—';
     else if (m.dungeon) { if (!dg.on && (id === hid || (mp.mode === 'client' && g.dk === id))) act = 'go'; else why = 'ในดันเจี้ยน'; }
     else if (m.hidden) why = '—';
-    else if (!mapOpen(m)) why = 'Lv ' + m.min;
+    else if (!mapOpen(m)) why = m.realm ? 'ยังเข้าไม่ได้' : 'Lv ' + m.min;
     else act = 'go';
     out.push({ id, nm: typeof g.nm === 'string' && g.nm.trim() ? g.nm.trim().slice(0, 16) : CLASSES[g.c].th, c: g.c, l: Math.round(num(g.l, 1)),
       hp: num(g.hp, 1), mh: Math.max(1, num(g.mh, 1)), dead: !!g.d, lead: id === L, where: here ? 'แมพเดียวกัน' : m ? (m.dungeon ? (id === hid || g.dk === id ? 'ดันเจี้ยน (นำทีม)' : 'ดันเจี้ยน') : m.name) : '?', act, why });
@@ -17024,7 +17163,7 @@ partyFollow = id => {
     if (mp.mode === 'client' && g.dk === id) { subFollow(id, mi, g, who); warpShow(MAP.name, `ติดตาม ${who}`, MAP.css); return; }
     toast('ตามเข้าไม่ได้', mp.mode === 'host' ? 'หัวห้องตามเข้ารอบของคนอื่นไม่ได้ ให้เพื่อนออกจากดัน แล้วกดติดตามเข้ารอบของคุณแทน' : `${who} ไม่ได้เป็นคนเปิดรอบนี้`); return;
   }
-  if (m.hidden || !mapOpen(m)) { toast('ยังตามไปไม่ได้', `${m.name} ต้องการเลเวล ${m.min}`); return; }
+  if (m.hidden || !mapOpen(m)) { toast('ยังตามไปไม่ได้', `${m.name} · ${mapLock(m) || 'ยังเข้าไม่ได้'}`); return; }
   if (dg.on) exitDungeon('follow');
   if (pl.map !== mi) travelTo(mi);
   if (pl.map === mi) chatLog(null, `ติดตาม ${who} มาที่${m.name}`);
@@ -17673,7 +17812,7 @@ setInterval(() => {
   } catch (e) { console.warn('boss claim', e); }
 }, 1000);
 /* ---------- auto update: every player reloads into the newest version on their own ---------- */
-const GAME_VER = 98;
+const GAME_VER = 99;
 const VER = { going: false, t: 0, act: -1e9 };
 ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { VER.act = performance.now(); }, { capture: true, passive: true }));
 function verOnline() { return /^https?:$/.test(location.protocol) && !/claude\.ai|claudeusercontent|localhost|127\.0\.0\.1/.test(location.host); }
@@ -17769,7 +17908,7 @@ function mkSub(L) { const v = mkParse(L); if (L.k === 'item' && v) { try { retur
 /* hand the goods of a listing to this player (a purchase, or a listing taken back) */
 function mkGive(L) {
   const v = mkParse(L); if (v == null) return false;
-  if (L.k === 'item') { if (!SLOT_STATS[v.slot] || !(v.r >= 0 && v.r <= 4)) return false; const it = migrateItem({ ...v, id: itemId++, lvl: clamp(Math.round(num(v.lvl, 1)), 1, 200), plus: clamp(Math.round(num(v.plus)), 0, 10), v: clamp(num(v.v, 1), 0.5, 1.6) }); addItem(it, true); return true; }
+  if (L.k === 'item') { if (!SLOT_STATS[v.slot] || !(v.r >= 0 && v.r <= 6)) return false; const it = migrateItem({ ...v, id: itemId++, lvl: clamp(Math.round(num(v.lvl, 1)), 1, 200), plus: clamp(Math.round(num(v.plus)), 0, 15), v: clamp(num(v.v, 1), 0.5, 1.6) }); addItem(it, true); return true; }
   if (L.k === 'rune') { const ru = cleanRune({ ...v, id: 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) }); if (!ru) return false; pl.runes.push(ru); return true; }
   if (L.k === 'card') { const key = String(v.key); if (!cardOk(key)) return false; const c = pl.cards[key], s = clamp(Math.round(num(v.s, 1)), 1, 5); if (!c) pl.cards[key] = { s, n: 0 }; else { if (s > (c.s || 1)) c.s = s;   // a better card replaces the old one; the old one (or a worse bought one) becomes 1 copy for the next star
     c.n = Math.min(999, (c.n || 0) + 1); } return true; }
