@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="th">
 <head>
-<meta name="game-ver" content="95">
+<meta name="game-ver" content="96">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
@@ -10218,8 +10218,12 @@ function renderPanelRaw(soft = false) {
   <div class="pbody">${ptab === 'market' ? marketHTML() : ptab === 'cosc' ? coscHTML() : ptab === 'arena' ? arenaHTML() : ptab === 'title' ? titleHTML() : ptab === 'daily' ? dailyHTML() : ptab === 'char' ? charHTML() + rebHTML() + towerStatHTML() : ptab === 'bag' ? bagHTML() : ptab === 'online' ? onlineHTML() : ptab === 'rune' ? runeHTML() : ptab === 'card' ? cardHTML() : ptab === 'cls' ? clsHTML() : ptab === 'rank' ? rankHTML() : greetFor(ptab) + (ptab === 'gacha' ? gachaHTML() : ptab === 'map' ? (TOWN.greet && TOWN.greet.id === 'gate' && MAP.town ? runeDgHTML() + stoneDgHTML() + dungeonHTML() + mapHTML() : mapHTML()) : shopHTML())}</div>`;
   // live refresh: leave the DOM alone when nothing changed, so a tap that is in progress still lands on its button
   if (soft && html === pcard._html) return;
+  // ...and while the player is typing into a box in the window (a price, a name), don't rebuild it under their fingers
+  if (soft) { const a = document.activeElement; if (a && pcard.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return; }
+  const keep = {}; if (soft) pcard.querySelectorAll('input[id]:not([type=checkbox]):not([type=radio]),textarea[id]').forEach(i => { keep[i.id] = i.value; });
   const body = soft && pcard.querySelector('.pbody'), st = body ? body.scrollTop : 0;
   pcard.innerHTML = pcard._html = html;
+  for (const id in keep) { const n = document.getElementById(id); if (n && pcard.contains(n)) n.value = keep[id]; }
   if (body) { const nb = pcard.querySelector('.pbody'); if (nb) nb.scrollTop = st; }
 }
 let panelTouchT = 0;
@@ -10342,10 +10346,10 @@ function travelTo(id) {
 function mapHTML() {
   const lock = travelLock();
   return `<section class="sec"><h3>แผนที่โลก<span>Lv ${pl.level}</span></h3>
-    <div class="maps">${MAPS.filter(m => !m.hidden).sort((a, b) => (b.town ? 1 : 0) - (a.town ? 1 : 0)).map(m => {
+    <div class="maps">${MAPS.filter(m => !m.hidden).sort((a, b) => (b.town ? 2 : b.realm ? 1 : 0) - (a.town ? 2 : a.realm ? 1 : 0)).map(m => {
       const open = mapOpen(m), here = m.id === pl.map;
       return `<button class="mapc${here ? ' here' : ''}${open ? '' : ' locked'}" style="--mc:${m.css}" data-act="travel" data-m="${m.id}" ${open && !here && !lock ? '' : 'disabled'}>
-        <b>${m.name}</b><small>Lv ${m.min}–${m.max}${here ? ' · อยู่ที่นี่' : open ? ' · แตะเพื่อเดินทาง' : ' · ปลดล็อกที่ Lv ' + m.min}</small>
+        <b>${m.name}${m.realm ? ' <em style="font-style:normal;color:#ffd060;font-size:11px">ใหม่!</em>' : ''}</b><small>Lv ${m.min}–${m.max}${here ? ' · อยู่ที่นี่' : open ? ' · แตะเพื่อเดินทาง' : ' · ปลดล็อกที่ Lv ' + m.min}</small>
         <span>${m.blurb}</span>${m.town ? '<em>เขตปลอดภัย · ไม่มีมอนสเตอร์</em>' : `<span class="mons">${mapMons(m)}</span><em>บอส: ${DEF[m.boss].name}</em>`}</button>`;
     }).join('')}</div>
     <p class="note">${lock || 'เดินทางผ่านประตูมิติของศาลเจ้าไปแมพที่ปลดล็อกแล้วได้ทุกเมื่อ บอสของแต่ละแมพฟื้นทุก 3 นาที และให้ตั๋วสุ่มมากขึ้นตามความยากของแมพ'}</p></section>${botDuelHTML()}${dungeonHTML()}${runeDgHTML()}`;
@@ -17232,7 +17236,7 @@ setInterval(() => {
   } catch (e) { console.warn('boss claim', e); }
 }, 1000);
 /* ---------- auto update: every player reloads into the newest version on their own ---------- */
-const GAME_VER = 95;
+const GAME_VER = 96;
 const VER = { going: false, t: 0, act: -1e9 };
 ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { VER.act = performance.now(); }, { capture: true, passive: true }));
 function verOnline() { return /^https?:$/.test(location.protocol) && !/claude\.ai|claudeusercontent|localhost|127\.0\.0\.1/.test(location.host); }
@@ -17401,7 +17405,7 @@ async function mkBuy(id) {
 }
 async function mkSell(k, ref, q, p) {
   if (!mkOn() || MK.busy) return;
-  q = clamp(Math.round(num(q, 1)), 1, 1e6); p = clamp(Math.round(num(p)), 0, MK_PMAX);
+  q = clamp(Math.round(num(+String(q).replace(/[^\d.]/g, ''), 1)), 1, 1e6); p = clamp(Math.round(num(+String(p).replace(/[^\d.]/g, ''))), 0, MK_PMAX);   // the boxes give text, not numbers
   if (p < 1) { SFX.deny(); MK.msg = 'ตั้งราคาอย่างน้อย 1 ทอง'; renderPanel(); return; }
   if (MK.mine.filter(L => L.st === 'open').length >= MK_MAX) { SFX.deny(); MK.msg = `ลงขายพร้อมกันได้สูงสุด ${MK_MAX} รายการ`; renderPanel(); return; }
   const got = mkTake(k, ref, q); if (!got) { SFX.deny(); MK.msg = 'ของชิ้นนี้ลงขายไม่ได้ (อาจสวมหรือใส่ช่องอยู่)'; renderPanel(); return; }
@@ -17453,6 +17457,7 @@ marketHTML = function () {
     <div class="mktabs">${tabs}<button class="mini" data-act="mkref" ${MK.busy ? 'disabled' : ''}>↻ รีเฟรช</button></div>
     ${MK.msg ? `<p class="note bad">${esc(MK.msg)}</p>` : ''}${body}</section>`;
 };
+pcard.addEventListener('input', e => { if (!MK.pick || ptab !== 'market') return; if (e.target.id === 'mkP') MK.pick.p = e.target.value; else if (e.target.id === 'mkQ') MK.pick.q = e.target.value; });
 pcard.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b || !/^mk/.test(b.dataset.act)) return;
   e.stopPropagation(); e.preventDefault(); audio();
@@ -17462,7 +17467,7 @@ pcard.addEventListener('click', e => {
   else if (a === 'mksk') { MK.sk = b.dataset.k; MK.pick = null; renderPanel(); }
   else if (a === 'mkpick') { const raw = b.dataset.ref; MK.pick = { k: MK.sk, ref: MK.sk === 'item' ? +raw : raw }; renderPanel(); }
   else if (a === 'mkunpick') { MK.pick = null; renderPanel(); }
-  else if (a === 'mksell' && MK.pick) { const q = document.getElementById('mkQ'), p = document.getElementById('mkP'); mkSell(MK.pick.k, MK.pick.ref, q ? q.value : 1, p ? p.value : 0); }
+  else if (a === 'mksell' && MK.pick) { const q = document.getElementById('mkQ'), p = document.getElementById('mkP'); mkSell(MK.pick.k, MK.pick.ref, (q && q.value) || MK.pick.q || 1, (p && p.value) || MK.pick.p || 0); }
   else if (a === 'mkbuy') mkBuy(b.dataset.id);
   else if (a === 'mkcancel') mkCancel(b.dataset.id);
   else if (a === 'mkref') { MK.at = 0; mkRefresh(true); renderPanel(); }
