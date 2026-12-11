@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="th">
 <head>
-<meta name="game-ver" content="99">
+<meta name="game-ver" content="100">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
@@ -3328,6 +3328,7 @@ function forgeHTML() {
    ===================================================================== */
 let WORLD_R = 54; const RUINS = { x: 0, z: -40 };
 const obstacles = [], SHRINE_OBS = [], SHRINE_MESH = [];
+const RR = { mid: -1 };
 const DG_R = 21, dg = { on: false, floor: 0, ret: 0, phase: '', t: 0, bd: false, theme: -1, mode: 'tower', tier: 50, got: [], diff: 'easy' };
 const wrand = mulberry32(2026);
 const ground = new THREE.Mesh(new THREE.CircleGeometry(72, 64), new THREE.MeshStandardMaterial({ map: groundTexture(), roughness: 1 }));
@@ -3389,20 +3390,20 @@ const MAPS = [
     rune: [0.6, 2.2, 2.8], beam: [0.6, 2.4, 2.8], slam: [0.6, 2.2, 2.8], amb: [2.6, 2.4, 1.6], ambMode: 'rise', mm: ['rgba(60,90,120,.88)', 'rgba(140,220,255,.3)'],
     rage: '', blurb: 'เมืองหลักกลางเวหาสำหรับ Lv 100+ เชื่อมด้วยสะพานคริสตัล มีลานประลองกิลด์ · เขตปลอดภัย',
     bands: [band('นครลอยฟ้าเอเทอร์เรีย', 101, 200, 999, [])] },
-  { id: 10, name: 'ป่าผลึกคริสตัล', min: 100, max: 130, theme: 'realmCrystal', realm: true, noBoss: true, R: 60, spawn: [0, 15.5], css: '#9a8aff', boss: 'frostStag', minion: 'crystalSlime', arena: 'ป่าผลึกคริสตัล',
+  { id: 10, name: 'ป่าผลึกคริสตัล', min: 100, max: 130, theme: 'realmCrystal', realm: true, R: 60, spawn: [0, 15.5], bossAt: [0, -24], css: '#9a8aff', boss: 'lunarBehemoth', minion: 'crystalSlime', arena: 'แท่นผลึกจันทรา',
     sky: 0x3a3e74, fogN: 70, fogF: 210, hemi: [0x9fb8ff, 0x3a2a5a, 0.85], key: [0xd8c8ff, 1.5], rim: [0x6af0ff, 0.8], dirt: 0x4a4a6a,
     rune: [1.2, 1.2, 2.8], beam: [1.4, 1.2, 2.8], slam: [1.2, 1.4, 2.8], amb: [1.2, 2.2, 2.8], ambMode: 'rise', mm: ['rgba(40,44,90,.9)', 'rgba(150,130,255,.35)'],
-    rage: '', blurb: 'ป่าเรืองแสงฟ้า-ม่วง พื้นผลึกแก้ว · มอนสเตอร์ Lv 101–130',
+    rage: 'ลูนาริสคำรามใต้แสงจันทร์ ผลึกบนหลังเรืองแสงจ้า', blurb: 'ป่าเรืองแสงฟ้า-ม่วง พื้นผลึกแก้ว · มอนสเตอร์ Lv 101–130 · บอสลูนาริส',
     bands: [band('ป่าผลึกคริสตัล', 101, 130, 999, [['crystalSlime', 0.13], ['crystalFairy', 0.25], ['crystalGolem', 0.35], ['crystalDryad', 0.47], ['crystalBat', 0.59], ['crystalWolf', 0.71], ['crystalTortoise', 0.81], ['prismMoth', 0.91], ['crystalTreant', 0.96], ['frostStag', 0.98], ['emeraldStag', 1]])] },
-  { id: 11, name: 'หุบเหวอสูรทมิฬ', min: 100, max: 165, theme: 'realmAbyss', realm: true, noBoss: true, R: 60, spawn: [0, 3], css: '#ff5a3a', boss: 'demonBrute', minion: 'lavaSlime', arena: 'หุบเหวอสูรทมิฬ',
+  { id: 11, name: 'หุบเหวอสูรทมิฬ', min: 100, max: 165, theme: 'realmAbyss', realm: true, R: 60, spawn: [0, 3], bossAt: [0, -25], css: '#ff5a3a', boss: 'abyssLord', minion: 'fireImp', arena: 'แท่นบูชาจอมมาร',
     sky: 0x2a0c12, fogN: 60, fogF: 190, hemi: [0x9a6a7a, 0x3a1210, 0.8], key: [0xffc0a0, 1.3], rim: [0xff6a3a, 0.9], dirt: 0x2a2026,
     rune: [2.8, 0.6, 0.3], beam: [2.8, 0.5, 0.3], slam: [2.8, 0.8, 0.2], amb: [2.8, 1.0, 0.2], ambMode: 'ember', mm: ['rgba(40,14,18,.92)', 'rgba(255,90,40,.35)'],
-    rage: '', blurb: 'หุบเขามืด รอยแยกมิติสีแดง ลาวาใต้สะพานเชือก · มอนสเตอร์ Lv 131–165',
+    rage: 'มัลโกรอธจุดไฟนรกทั่วร่าง ดาบเพลิงลุกโชน', blurb: 'หุบเขามืด รอยแยกมิติสีแดง ลาวาใต้สะพานเชือก · มอนสเตอร์ Lv 131–165 · บอสมัลโกรอธ',
     bands: [band('หุบเหวอสูรทมิฬ', 131, 165, 999, [['lavaSlime', 0.12], ['fireImp', 0.24], ['soulWraith', 0.36], ['hellBat', 0.48], ['lavaGolem', 0.58], ['lavaWyrm', 0.69], ['abyssEye', 0.79], ['magmaHound', 0.89], ['demonBrute', 0.94], ['darkNecro', 0.97], ['headlessKnight', 1]])] },
-  { id: 12, name: 'วิหารเทพบรรพกาล', min: 100, max: 200, theme: 'realmPantheon', realm: true, noBoss: true, R: 74, spawn: [0, -4], css: '#ffd86a', boss: 'archangel', minion: 'angelSlime', arena: 'วิหารเทพบรรพกาล',
+  { id: 12, name: 'วิหารเทพบรรพกาล', min: 100, max: 200, theme: 'realmPantheon', realm: true, R: 74, spawn: [0, -4], bossAt: [0, 56], css: '#ffd86a', boss: 'solarTitan', minion: 'angelSlime', arena: 'ลานสุริยเทพ',
     sky: 0xe8dcc0, fogN: 90, fogF: 270, hemi: [0xfff4dc, 0x8a7a5a, 1.0], key: [0xfff0d0, 1.8], rim: [0xffe0a0, 0.6], dirt: 0xb8ae9a,
     rune: [2.8, 2.4, 1.0], beam: [2.8, 2.4, 1.2], slam: [2.8, 2.2, 1.0], amb: [2.8, 2.4, 1.2], ambMode: 'rise', mm: ['rgba(120,104,70,.88)', 'rgba(255,230,150,.35)'],
-    rage: '', blurb: 'ซากวิหารทองคำขาวเหนือเมฆ วงแหวนเวทมนตร์ · มอนสเตอร์ Lv 166–200',
+    rage: 'โซลาเรียนเปล่งแสงสุริยะ จานตะวันด้านหลังลุกจ้า', blurb: 'ซากวิหารทองคำขาวเหนือเมฆ วงแหวนเวทมนตร์ · มอนสเตอร์ Lv 166–200 · บอสโซลาเรียน',
     bands: [band('วิหารเทพบรรพกาล', 166, 200, 999, [['angelSlime', 0.12], ['angelFairy', 0.24], ['holyGuardian', 0.35], ['divineSpirit', 0.47], ['skyGriffin', 0.58], ['celestialGolem', 0.68], ['marbleColossus', 0.77], ['ophanim', 0.86], ['goldSphinx', 0.93], ['archangel', 0.97], ['lightWarrior', 1]])] },
   { id: 13, name: 'หุบเขามังกรเพลิงทมิฬ', min: 100, max: 175, theme: 'realmGorge', realm: true, R: 74, spawn: [0, 7], bossAt: [0, -50], css: '#b060ff', boss: 'ignisDraco', minion: 'magmaHatchling', arena: 'ประตูมังกรทมิฬ',
     sky: 0x1e1028, fogN: 70, fogF: 230, hemi: [0xb08ac8, 0x2a0e1a, 0.85], key: [0xffc0d8, 1.4], rim: [0xb060ff, 1.0], dirt: 0x2a2232,
@@ -6419,6 +6420,9 @@ const DEF = {
   celestialArbiter: { fam: 'fly', name: 'ผู้คุมกฎจักรกลสวรรค์', mag: true, hp: 380, dmg: 82, speed: 3.4, exp: 160, gold: [28, 46], r: 0.6, aggro: 17, barY: 3.0, scale: 1.2, move: 'fly', col: hdr(0.4, 2.2, 2.8), make: makeCelestialArbiter },
   ignisDraco: { fam: 'boss', name: 'อิกนิส ดราโก ราชันมังกรเพลิงทมิฬ', hp: 1300, dmg: 34, speed: 2.0, exp: 900, gold: [600, 760], r: 2.2, aggro: 30, barY: 0, boss: true, move: 'walk', col: hdr(2.8, 0.6, 0.2), make: makeIgnisDraco },
   fallenArchangel: { fam: 'boss', name: 'เทพอัครเทวทูตผู้ล่มสลาย', hp: 1400, dmg: 36, speed: 1.9, exp: 1000, gold: [680, 840], r: 1.9, aggro: 30, barY: 0, boss: true, hover: true, move: 'stomp', col: hdr(2.8, 2.6, 1.6), make: makeFallenArchangel },
+  lunarBehemoth: { fam: 'boss', name: 'ลูนาริส อสูรผลึกจันทรา', hp: 1150, dmg: 30, speed: 2.1, exp: 760, gold: [480, 620], r: 2.1, aggro: 30, barY: 0, boss: true, scale: 1.25, move: 'walk', col: hdr(1.2, 1.8, 2.8), make: makeLunarBehemoth },
+  abyssLord: { fam: 'boss', name: 'มัลโกรอธ จอมมารแห่งหุบเหว', hp: 1250, dmg: 33, speed: 2.0, exp: 860, gold: [560, 700], r: 1.9, aggro: 30, barY: 0, boss: true, move: 'stomp', col: hdr(2.8, 0.6, 0.2), make: makeAbyssLord },
+  solarTitan: { fam: 'boss', name: 'โซลาเรียน ไททันสุริยเทพ', hp: 1400, dmg: 36, speed: 1.9, exp: 1000, gold: [680, 840], r: 2.0, aggro: 30, barY: 0, boss: true, move: 'stomp', col: hdr(2.8, 2.2, 0.8), make: makeSolarTitan },
   anubisSentry: { fam: 'undead', name: 'รูปปั้นอนูบิสจิ๋ว', mag: true, hp: 90, dmg: 20, speed: 0, exp: 42, gold: [8, 14], r: 0.55, aggro: 14, barY: 2.0, move: 'static', col: hdr(0.5, 1.6, 2.8), make: makeAnubisSentry },
   /* bosses */
   tigerKing: { fam: 'boss', name: 'พญาเสือขาวภูผา', hp: 760, dmg: 24, speed: 2.3, exp: 340, gold: [200, 260], r: 1.6, aggro: 30, barY: 0, boss: true, move: 'walk', col: hdr(0.6, 2.2, 2.8), make: makeTigerKing },
@@ -7575,6 +7579,118 @@ function makeFallenArchangel() {
   return p;
 }
 
+/* ---------- realm bosses: crystal forest · abyss · pantheon ---------- */
+function makeLunarBehemoth() {
+  const hide = texMat('lunarb', 128, 128, crackDraw('#2a2e5a', '#7ad8ff', false), { rough: 0.5, metal: 0.2, em: crackDraw('#2a2e5a', '#8ae0ff', true), emI: 1.4 });
+  const cA = crysM('lbA', 0xb8a8ff, 0x6a4ae0, 0.92), cB = crysM('lbB', 0x8ae8ff, 0x2a9ae0, 0.92), cC = crysM('lbC', 0xe8f4ff, 0x8ab8ff, 0.9);
+  const silver = fmat('lbs', 0xd8e0f0, { m: 0.9, r: 0.25 }), moon = mglow('lbmoon', hdr(2.4, 2.6, 2.8));
+  const q = makeQuad({ mat: hide, headMat: hide, belly: 0x8a9ad8, ears: null, headR: 0.32, legL: 0.48, len: 1.45, tail: 0.9, tailR: 0.14, tailAng: 1.2, tailMat: hide, glow: hdr(0.6, 2.6, 2.8), spikes: cA });
+  q.body.scale.setScalar(1.2);
+  const H = q.head;
+  at(H, fbox(0.34, 0.18, 0.36), hide, 0, -0.1, 0.3, { r: [0.15, 0, 0] });
+  for (let k = 0; k < 5; k++) at(H, fcone(0.03, 0.12, 4), cC, -0.12 + k * 0.06, -0.2, 0.46, { r: [Math.PI, 0, 0], sh: false });
+  /* the crescent-moon horn crown */
+  [-1, 1].forEach(s => {
+    const h = new THREE.Group(); h.position.set(s * 0.22, 0.22, -0.08); h.rotation.set(-0.5, 0, -s * 0.5); H.add(h);
+    for (let i = 0; i < 6; i++) at(h, fcone(0.07 - i * 0.008, 0.2, 5), i % 2 ? cA : cB, 0, i * 0.15, -Math.pow(i, 1.6) * 0.035, { r: [-0.25 * i, 0, 0] });
+  });
+  at(H, ftor(0.2, 0.04, Math.PI * 1.4, 24), moon, 0, 0.5, -0.1, { r: [0, 0, Math.PI * 0.8], sh: false });
+  at(H, fico(0.08, 0), cB, 0, 0.18, 0.28, { s: [1, 1.5, 0.6] });
+  /* a forest of crystal spires along the back */
+  for (let i = 0; i < 6; i++) {
+    const z = 0.45 - i * 0.2, sz = 1.25 - Math.abs(i - 2) * 0.16;
+    crystalCluster(q.body, [cA, cB, cC], 5, 0, 1.0 + Math.sin(i * 0.9) * 0.04, z, sz, 0.24);
+  }
+  [-1, 1].forEach(s => crystalCluster(q.body, [cB, cA], 3, s * 0.3, 0.92, 0.1, 0.7, 0.14));
+  /* glowing heart under the chest, silver chest plate */
+  at(q.body, fbox(0.42, 0.34, 0.06), silver, 0, 0.62, 0.66, { r: [-0.3, 0, 0] });
+  at(q.body, fico(0.13, 0), moon, 0, 0.62, 0.71, { sh: false });
+  at(q.body, fsph(0.3, 10, 8), fxMat(hdr(0.8, 2.0, 2.8), 0.25), 0, 0.62, 0.72, { sh: false });
+  (q.legs || []).forEach(l => { at(l, ftor(0.11, 0.03, TAU, 12), silver, 0, -0.38, 0, { r: [Math.PI / 2, 0, 0] }); crystalCluster(l, [cB], 2, 0, -0.18, -0.08, 0.4, 0.06); });
+  /* orbiting moon shards (spun by the tail sway) */
+  const orbit = new THREE.Group(); orbit.position.y = 1.3; q.body.add(orbit);
+  for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; at(orbit, fcone(0.08, 0.32, 4), k % 2 ? cA : cC, Math.cos(a) * 1.15, Math.sin(a * 3) * 0.12, Math.sin(a) * 1.15, { r: [0.3, a, 0.2] }); }
+  q.orbit = orbit; q.glow = hide;
+  return q;
+}
+function makeAbyssLord() {
+  const skin = texMat('alskin', 128, 128, crackDraw('#24161c', '#ff3a10', false), { rough: 0.6, em: crackDraw('#24161c', '#ff4a14', true), emI: 1.8 });
+  const armor = fmat('ala', 0x2a2430, { m: 0.85, r: 0.3 }), gold = fmat('alg', 0xb87a30, { m: 0.9, r: 0.3 }), horn = fmat('alh', 0x1a1014, { r: 0.35 }), bone = fmat('alb', 0xc8b89a, { r: 0.55 });
+  const fire = fxMat(hdr(2.8, 0.9, 0.2), 0.75), fire2 = fxMat(hdr(2.8, 1.8, 0.4), 0.55), ruby = crysM('alr', 0xff2a3a, 0xc00010, 0.95);
+  const memb = mstd('almemb', { color: 0x3a0610, emissive: 0xff2010, emissiveIntensity: 0.45, roughness: 0.55, side: THREE.DoubleSide });
+  const hu = makeHumanoid({ mat: skin, headMat: skin, armMat: skin, handMat: armor, legMat: armor, kilt: fmat('alk', 0x3a1018, { r: 0.7, ds: true }), armRest: -0.25, scale: 1.9 });
+  const H = hu.head;
+  glowEyes(H, 0.03, 0.25, 0.1, hdr(2.8, 1.4, 0.2), 1.3);
+  at(H, fsph(0.15, 10, 8), skin, 0, -0.14, 0.16, { s: [1.3, 0.8, 1] });
+  for (let k = 0; k < 4; k++) at(H, fcone(0.025, 0.1, 4), bone, -0.09 + k * 0.06, -0.2, 0.26, { r: [Math.PI, 0, 0], sh: false });
+  /* ram horns curling forward + a flame crown */
+  [-1, 1].forEach(s => H.add(taperTube([[s * 0.18, 0.18, -0.02], [s * 0.42, 0.42, -0.16], [s * 0.6, 0.38, 0.08], [s * 0.56, 0.18, 0.26], [s * 0.44, 0.24, 0.36]], 0.09, 0.02, horn, 14)));
+  for (let k = 0; k < 5; k++) at(H, fcone(0.06, 0.32 + (k % 2) * 0.12, 5), k % 2 ? fire2 : fire, (k - 2) * 0.09, 0.36, -0.06, { r: [-0.2, 0, (k - 2) * 0.18], sh: false });
+  at(H, fico(0.06, 0), ruby, 0, 0.16, 0.25, { s: [1, 1.5, 0.6] });
+  /* spiked pauldrons, chest plate with a burning gem */
+  [-1, 1].forEach(s => { const pd = at(hu.body, fsph(0.2, 10, 8), armor, s * 0.42, 1.28, 0, { s: [1.2, 0.8, 1.1] }); for (let k = 0; k < 3; k++) at(pd, fcone(0.05, 0.28, 4), bone, s * 0.05, 0.12, -0.08 + k * 0.08, { r: [0, 0, -s * (0.5 + k * 0.2)] }); });
+  at(hu.body, fbox(0.5, 0.42, 0.1), armor, 0, 1.02, 0.25); at(hu.body, fbox(0.54, 0.06, 0.12), gold, 0, 1.24, 0.25);
+  at(hu.body, fico(0.09, 0), ruby, 0, 1.02, 0.32); at(hu.body, fsph(0.18, 8, 6), fxMat(hdr(2.8, 0.6, 0.2), 0.3), 0, 1.02, 0.34, { sh: false });
+  at(hu.body, ftor(0.31, 0.04, TAU, 18), gold, 0, 0.72, 0, { r: [Math.PI / 2, 0, 0] });
+  for (let k = 0; k < 4; k++) at(hu.body, fsph(0.05, 8, 6), bone, -0.18 + k * 0.12, 0.66, 0.3, { s: [1, 1.2, 0.8] });
+  /* torn bat wings */
+  hu.wings = [-1, 1].map(s => { const w = new THREE.Group(); const mb = em('alw', () => leafShape(1.6, 0.8), memb, 0.02, 0.008); w.add(mb); for (let k = 0; k < 4; k++) at(w, fbox(0.035, 1.4 - k * 0.22, 0.045), horn, (k - 1.5) * 0.18, 0.7, 0.015, { r: [0, 0, (k - 1.5) * 0.34], sh: false }); at(w, fcone(0.05, 0.3, 4), bone, 0, 1.65, 0); return wingPv(hu.body, s, w, 0.15, 1.2, -0.22, 0.65); });
+  /* tail */
+  hu.body.add(taperTube([[0, 0.7, -0.22], [0, 0.45, -0.55], [0.1, 0.2, -0.85], [0.25, 0.15, -1.1]], 0.07, 0.02, skin, 12));
+  at(hu.body, fcone(0.07, 0.2, 4), bone, 0.27, 0.15, -1.15, { r: [-Math.PI / 2, 0, 0] });
+  /* a burning greatsword in the right hand */
+  const sw = new THREE.Group(); sw.position.set(0, -0.3, 0.06); sw.rotation.x = Math.PI / 2 - 0.35; hu.armR.add(sw);
+  at(sw, fcyl(0.03, 0.03, 0.34, 6), armor, 0, 0.05, 0); at(sw, fbox(0.42, 0.07, 0.1), gold, 0, 0.24, 0); at(sw, fico(0.05, 0), ruby, 0, 0.24, 0.06);
+  at(sw, fbox(0.16, 1.5, 0.04), fmat('alblade', 0x2a1a20, { m: 0.8, r: 0.3, em: 0xff3a10, ei: 0.5 }), 0, 1.02, 0);
+  at(sw, fbox(0.05, 1.4, 0.05), mglow('alblg', hdr(2.8, 0.8, 0.2)), 0, 1.0, 0, { sh: false });
+  at(sw, fcone(0.08, 0.26, 4), fmat('alblade', 0x2a1a20, { m: 0.8, r: 0.3, em: 0xff3a10, ei: 0.5 }), 0, 1.9, 0);
+  for (let k = 0; k < 4; k++) at(sw, fcone(0.07, 0.32, 5), k % 2 ? fire : fire2, (k % 2 ? 0.08 : -0.08), 0.6 + k * 0.32, 0, { r: [0, 0, (k % 2 ? -0.3 : 0.3)], sh: false });
+  /* a chain dangling from the left fist */
+  for (let k = 0; k < 6; k++) at(hu.armL, ftor(0.045, 0.012, TAU, 8), gold, 0, -0.46 - k * 0.07, 0.03, { r: [0, k % 2 ? Math.PI / 2 : 0, 0] });
+  at(hu.armL, fsph(0.12, 8, 6), armor, 0, -0.95, 0.03); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; at(hu.armL, fcone(0.03, 0.1, 4), bone, Math.cos(a) * 0.12, -0.95, 0.03 + Math.sin(a) * 0.12, { r: [Math.PI / 2, 0, -a + Math.PI / 2] }); }
+  hu.tail = sw; hu.glow = skin;
+  return hu;
+}
+function makeSolarTitan() {
+  const marble = fmat('stm', 0xf4efe4, { r: 0.55 }), gold = fmat('stg', 0xf0c040, { m: 0.95, r: 0.22, em: 0x6a4000, ei: 0.4 }), blue = fmat('stb', 0x2a4aa8, { r: 0.5, ds: true });
+  const sun = mglow('stsun', hdr(2.8, 2.2, 0.8)), sunF = fxMat(hdr(2.8, 2.0, 0.6), 0.45), gem = crysM('stgem', 0x7ad8ff, 0x2a9aff, 0.95);
+  const hu = makeHumanoid({ mat: gold, headMat: marble, armMat: marble, handMat: gold, legMat: gold, kilt: blue, armRest: -0.2, scale: 2.0 });
+  const H = hu.head;
+  glowEyes(H, 0.02, 0.25, 0.09, hdr(2.8, 2.6, 1.2), 1.1);
+  /* lion-crest helmet */
+  at(H, fsph(0.29, 14, 10), gold, 0, 0.05, -0.02, { s: [1.02, 0.85, 1.05] });
+  at(H, fbox(0.36, 0.07, 0.05), gold, 0, 0.08, 0.25);
+  for (let k = 0; k < 7; k++) at(H, fcone(0.04, 0.3 - Math.abs(k - 3) * 0.04, 4), k % 2 ? gold : fmat('stcr', 0xd83a2a, { r: 0.6 }), 0, 0.3, 0.16 - k * 0.08, { r: [-0.4 - k * 0.12, 0, 0] });
+  [-1, 1].forEach(s => at(H, fcone(0.05, 0.34, 4), gold, s * 0.27, 0.12, 0, { r: [0, 0, -s * 1.1] }));
+  at(H, fico(0.05, 0), gem, 0, 0.16, 0.28);
+  /* the sun disk behind the head */
+  const halo = new THREE.Group(); halo.position.set(0, 1.72, -0.32); hu.body.add(halo);
+  at(halo, ftor(0.48, 0.05, TAU, 40), gold, 0, 0, 0);
+  at(halo, fsph(0.4, 16, 12), sunF, 0, 0, -0.04, { s: [1, 1, 0.1], sh: false });
+  for (let k = 0; k < 16; k++) { const a = k / 16 * TAU, L = k % 2 ? 0.3 : 0.48; at(halo, fcone(0.05, L, 4), k % 2 ? sun : gold, Math.cos(a) * (0.55 + L / 2), Math.sin(a) * (0.55 + L / 2), 0, { r: [0, 0, a - Math.PI / 2], sh: false }); }
+  /* cuirass, sun medallion, pauldrons, cape */
+  at(hu.body, fbox(0.52, 0.44, 0.1), gold, 0, 1.02, 0.25); at(hu.body, ftor(0.12, 0.025, TAU, 18), marble, 0, 1.05, 0.31);
+  at(hu.body, fico(0.08, 0), sun, 0, 1.05, 0.32, { sh: false });
+  [-1, 1].forEach(s => { const pd = at(hu.body, fsph(0.2, 12, 8), gold, s * 0.42, 1.3, 0, { s: [1.25, 0.7, 1.1] }); at(pd, fbox(0.3, 0.04, 0.26), marble, 0, 0.1, 0); at(pd, fico(0.04, 0), gem, s * 0.05, 0.14, 0.12); });
+  const cape = new THREE.Group(); cape.position.set(0, 1.3, -0.24); hu.body.add(cape);
+  at(cape, fbox(0.7, 1.15, 0.03), blue, 0, -0.55, -0.02, { r: [0.12, 0, 0] });
+  at(cape, fbox(0.72, 0.06, 0.05), gold, 0, -1.12, -0.09, { r: [0.12, 0, 0] });
+  /* sun spear in the right hand */
+  const sp = new THREE.Group(); sp.position.set(0, -0.3, 0.06); sp.rotation.x = Math.PI / 2 - 0.2; hu.armR.add(sp);
+  at(sp, fcyl(0.028, 0.028, 2.3, 6), gold, 0, 0.55, 0);
+  at(sp, fbox(0.14, 0.5, 0.03), fmat('stbl', 0xfff4d0, { m: 0.9, r: 0.15, em: 0xffb030, ei: 0.8 }), 0, 1.9, 0);
+  at(sp, fcone(0.07, 0.24, 4), fmat('stbl', 0xfff4d0, { m: 0.9, r: 0.15, em: 0xffb030, ei: 0.8 }), 0, 2.26, 0);
+  at(sp, ftor(0.14, 0.025, TAU, 20), gold, 0, 1.6, 0); at(sp, fico(0.06, 0), sun, 0, 1.6, 0, { sh: false });
+  at(sp, fsph(0.3, 10, 8), fxMat(hdr(2.8, 2.2, 0.8), 0.25), 0, 1.95, 0, { s: [0.5, 1.6, 0.5], sh: false });
+  /* round sun shield on the left arm */
+  const sh = new THREE.Group(); sh.position.set(0.1, -0.3, 0.12); sh.rotation.y = Math.PI / 2 - 0.2; hu.armL.add(sh);
+  at(sh, fcyl(0.42, 0.42, 0.06, 24), gold, 0, 0, 0, { r: [Math.PI / 2, 0, 0] });
+  at(sh, fcyl(0.34, 0.34, 0.07, 24), marble, 0, 0, 0.01, { r: [Math.PI / 2, 0, 0] });
+  at(sh, fico(0.1, 0), sun, 0, 0, 0.06, { sh: false });
+  for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; at(sh, fcone(0.04, 0.16, 4), gold, Math.cos(a) * 0.22, Math.sin(a) * 0.22, 0.05, { r: [0, 0, a - Math.PI / 2] }); }
+  hu.tail = halo; hu.glow = gold;
+  return hu;
+}
 /* ---------- motion for every non-boss creature ---------- */
 function animMonster(e, mv, moving, setY = true) {
   const p = e.parts, t = e.t;
@@ -9721,7 +9837,7 @@ function collide(o, r) {
     if (d < m && d > 1e-4) { o.x = ob.x + dx / d * m; o.z = ob.z + dz / d * m; }
   }
   const d = Math.hypot(o.x, o.z);
-  const R = dg.on ? DG_R : MAP.town ? TOWN_R : MAP.duel ? ARENA_R : WORLD_R;
+  const R = dg.on ? (RR.mid >= 0 ? MAPS[RR.mid].R : DG_R) : MAP.town ? TOWN_R : MAP.duel ? ARENA_R : WORLD_R;
   if (d > R && !(MAP.town && !dg.on && showroomOk(o))) { o.x *= R / d; o.z *= R / d; }
 }
 
@@ -10421,7 +10537,7 @@ function renderPanelRaw(soft = false) {
   const shopOK = nearShrine();
   const tabs = [['char', 'ตัวละคร'], ['bag', 'กระเป๋า'], ['map', 'แผนที่'], ['card', 'การ์ด'], ['rune', 'รูน'], ['cls', 'คลาส'], ['gacha', 'สุ่ม'], ['shop', 'ร้านค้า'], ...(inSky() ? [['sky', 'โรงตีเทพ']] : []), ['market', 'ตลาด'], ['daily', 'เควสประจำ'], ['arena', 'อารีน่า'], ['title', 'ฉายา'], ['online', 'ออนไลน์']];
   const html = `<div class="ptabs" role="tablist">${tabs.map(([k, l]) => `<button class="ptab${ptab === k ? ' on' : ''}" role="tab" aria-selected="${ptab === k}" data-act="tab" data-tab="${k}" ${k === 'shop' && !shopOK ? 'disabled title="ใช้ได้ที่ศาลเจ้ากลางป่า"' : ''}>${l}${k === 'char' && (pl.stp || pl.sp) ? ' •' : ''}</button>`).join('')}<button class="pclose" data-act="close" aria-label="ปิด">×</button></div>
-  <div class="pbody">${ptab === 'sky' ? skyHTML() : ptab === 'market' ? marketHTML() : ptab === 'cosc' ? coscHTML() : ptab === 'arena' ? arenaHTML() : ptab === 'title' ? titleHTML() : ptab === 'daily' ? dailyHTML() : ptab === 'char' ? charHTML() + advHTML() + rebHTML() + reb2HTML() + towerStatHTML() : ptab === 'bag' ? bagHTML() : ptab === 'online' ? onlineHTML() : ptab === 'rune' ? runeHTML() : ptab === 'card' ? cardHTML() : ptab === 'cls' ? clsHTML() : ptab === 'rank' ? rankHTML() : greetFor(ptab) + (ptab === 'gacha' ? gachaHTML() : ptab === 'map' ? (TOWN.greet && TOWN.greet.id === 'gate' && MAP.town ? runeDgHTML() + stoneDgHTML() + dungeonHTML() + mapHTML() : mapHTML()) : shopHTML())}</div>`;
+  <div class="pbody">${ptab === 'sky' ? skyHTML() : ptab === 'market' ? marketHTML() : ptab === 'cosc' ? coscHTML() : ptab === 'arena' ? arenaHTML() : ptab === 'title' ? titleHTML() : ptab === 'daily' ? dailyHTML() : ptab === 'char' ? charHTML() + advHTML() + rebHTML() + reb2HTML() + towerStatHTML() : ptab === 'bag' ? bagHTML() : ptab === 'online' ? onlineHTML() : ptab === 'rune' ? runeHTML() : ptab === 'card' ? cardHTML() : ptab === 'cls' ? clsHTML() : ptab === 'rank' ? rankHTML() : greetFor(ptab) + (ptab === 'gacha' ? gachaHTML() : ptab === 'map' ? (inSky() ? rrDgHTML() + mapHTML() : TOWN.greet && TOWN.greet.id === 'gate' && MAP.town ? runeDgHTML() + stoneDgHTML() + dungeonHTML() + mapHTML() : mapHTML()) : shopHTML())}</div>`;
   // live refresh: leave the DOM alone when nothing changed, so a tap that is in progress still lands on its button
   if (soft && html === pcard._html) return;
   // ...and while the player is typing into a box in the window (a price, a name), don't rebuild it under their fingers
@@ -11114,7 +11230,11 @@ const RUNE_KIND = {
   eva: { n: 'รูนหลบหลีก', s: 'EVA', b: 0.012, c: '#a8e8ff' },
 };
 const RUNE_MAX = 80, RUNE_STEP_MUL = [1, 1.35, 1.8], RUNE_R_MUL = [1, 1, 1.15, 1.3, 1.5];
-const runeTierMul = t => t >= 80 ? 1.8 : 1;
+const RUNE_TIERS = [50, 80, 120, 150, 180, 200], RUNE_TMUL = { 50: 1, 80: 1.8, 120: 3, 150: 4, 180: 5, 200: 6 }, RUNE_LVMAX = 10;
+const runeTierMul = t => RUNE_TMUL[t] || (t >= 80 ? 1.8 : 1);
+const runeTierOf = t => [...RUNE_TIERS].reverse().find(x => t >= x) || 50;
+const runeLvMul = l => 1 + 0.12 * ((l || 1) - 1);
+const runeSalv = ru => Math.round((ru.t >= 80 ? 12 * runeTierMul(ru.t) / 1.8 : 6) * ru.s + ((ru.l || 1) - 1) * 6 * runeTierMul(ru.t));
 const RDG = {
   50: { lv: 55, minLv: 50, lands: [2, 3], bosses: ['tigerKing', 'scorpionQueen', 'fireDragon'] },
   80: { lv: 85, minLv: 80, lands: [4, 5], bosses: ['frostGiant', 'fireDragon', 'pharaoh'] },
@@ -11128,14 +11248,14 @@ function genRune(tier, step, kind) {
   const k = RUNE_KIND[kind] ? kind : Object.keys(RUNE_KIND)[Math.floor(Math.random() * 10)];
   let r = step + (Math.random() < 0.2 ? 1 : 0); if (tier >= 80 && step === 3 && Math.random() < 0.06) r = 4; r = clamp(r, 1, 4);
   const v = +(RUNE_KIND[k].b * runeTierMul(tier) * RUNE_STEP_MUL[step - 1] * RUNE_R_MUL[r] * rnd(0.9, 1.1)).toFixed(4);
-  return { id: 'r' + Date.now().toString(36) + (runeSeq++), k, t: tier >= 80 ? 80 : 50, s: step, r, v };
+  return { id: 'r' + Date.now().toString(36) + (runeSeq++), k, t: runeTierOf(tier), s: step, r, v };
 }
 const runeVal = ru => (ru.k === 'crit' || ru.k === 'eva') ? `+${(ru.v * 100).toFixed(1)}%` : `+${(ru.v * 100).toFixed(1)}%`;
 const runeLabel = ru => `${RUNE_KIND[ru.k].s} ${runeVal(ru)}`;
 function runeOk(ru) {
-  return ru && typeof ru === 'object' && RUNE_KIND[ru.k] && (ru.t === 50 || ru.t === 80) && [1, 2, 3].includes(ru.s) && [1, 2, 3, 4].includes(ru.r) && Number.isFinite(ru.v) && ru.v > 0 && ru.v < 1 && typeof ru.id === 'string';
+  return ru && typeof ru === 'object' && RUNE_KIND[ru.k] && RUNE_TIERS.includes(ru.t) && [1, 2, 3].includes(ru.s) && [1, 2, 3, 4].includes(ru.r) && Number.isFinite(ru.v) && ru.v > 0 && ru.v < 50 && (ru.l === undefined || (Number.isInteger(ru.l) && ru.l >= 1 && ru.l <= RUNE_LVMAX)) && typeof ru.id === 'string';
 }
-const cleanRune = ru => runeOk(ru) ? { id: ru.id.slice(0, 24), k: ru.k, t: ru.t, s: ru.s, r: ru.r, v: Math.min(ru.v, RUNE_KIND[ru.k].b * 1.8 * 1.8 * 1.5 * 1.1 + 1e-4) } : null;
+const cleanRune = ru => runeOk(ru) ? { id: ru.id.slice(0, 24), k: ru.k, t: ru.t, s: ru.s, r: ru.r, ...(ru.l > 1 ? { l: ru.l } : {}), v: Math.min(ru.v, RUNE_KIND[ru.k].b * runeTierMul(ru.t) * 1.8 * 1.5 * 1.1 * runeLvMul(ru.l) + 1e-4) } : null;
 function sanitizeItemRunes(it) {
   if (!it || !Array.isArray(it.runes)) { if (it) delete it.runes; return it; }
   it.runes = [0, 1, 2].map(i => cleanRune(it.runes[i]));
@@ -11155,14 +11275,14 @@ function runeLinesHTML(it) {
     const K = RUNE_KIND[r.k]; return `<div class="rline" style="--rk:${K.c}"><i class="rdot"></i><span>ช่อง ${i + 1}</span><b>${K.n} ${K.s} ${runeVal(r)}</b><small>T${r.t} · ${RAR.name[r.r]}</small></div>`; }).join('')}</div>`;
 }
 const runeDots = it => '';
-const runeCost = ru => Math.round((ru.t >= 80 ? 900 : 400) * (1 + (ru.s - 1) * 0.5));
-const runeDustCost = t => t >= 80 ? 60 : 30;
+const runeCost = ru => Math.round((ru.t >= 80 ? 900 * runeTierMul(ru.t) / 1.8 : 400) * (1 + (ru.s - 1) * 0.5));
+const runeDustCost = t => t >= 80 ? Math.round(60 * runeTierMul(t) / 1.8) : 30;
 const allGear = () => [...SLOTS.map(s => pl.eq[s]).filter(Boolean), ...pl.bag];
 const sameId = (a, b) => a != null && b != null && String(a) === String(b);
 const RN = { item: null, rune: null, slot: 0, kind: 'atk', tier: 50, bag: false, msg: null };
 function runeChip(ru, sel, act = 'rnRune') {
   const K = RUNE_KIND[ru.k];
-  return `<button class="rchip r${ru.r}${sel ? ' sel' : ''}" style="--rk:${K.c}" data-act="${act}" data-id="${ru.id}"><i></i><b>${K.s} ${runeVal(ru)}</b><small>T${ru.t} · สเต็ป ${ru.s} · ${RAR.name[ru.r]}</small></button>`;
+  return `<button class="rchip r${ru.r}${sel ? ' sel' : ''}" style="--rk:${K.c}" data-act="${act}" data-id="${ru.id}"><i></i><b>${K.s} ${runeVal(ru)}</b><small>T${ru.t}${runeLvTag(ru)} · สเต็ป ${ru.s} · ${RAR.name[ru.r]}</small></button>`;
 }
 const runeCanUse = () => !dg.on && !MAP.duel;
 function runeHTML() {
@@ -11201,7 +11321,7 @@ function runeHTML() {
     <div class="items">${gear.map(g => `<button class="item r${g.r}${sameId(RN.item, g.id) ? ' sel' : ''}" data-act="rnItem" data-id="${g.id}"><b>${itemName(g)}</b><small>${SLOT_NAME[g.slot]} · Lv ${g.lvl}${SLOTS.some(s => pl.eq[s] === g) ? ' · สวมอยู่' : ''}</small><span>${(g.runes || [null, null, null]).map(r => r ? `<i class="rdot" style="--rk:${RUNE_KIND[r.k].c}"></i>` : '<i class="rdot"></i>').join('')}</span></button>`).join('') || '<p class="note">ยังไม่มีอุปกรณ์</p>'}</div></section>
   <section class="sec"><h3>กระเป๋ารูน<span>${pl.runes.length} / ${RUNE_MAX} · ผงรูน ${pl.runeDust}</span></h3>
     ${pl.runes.length ? `<div class="rchips">${[...pl.runes].sort((a, b) => b.t - a.t || b.r - a.r || b.v / RUNE_KIND[b.k].b - a.v / RUNE_KIND[a.k].b).map(x => runeChip(x, x.id === RN.rune)).join('')}</div>` : '<p class="note">ยังไม่มีรูน ลงดันเจี้ยนรูนได้ที่ผู้เฝ้าประตูในเมือง (Lv 50 ขึ้นไป)</p>'}
-    <div class="row2"><button class="mini" data-act="rnSalv" ${here && ru ? '' : 'disabled'}>ย่อยรูนที่เลือก${ru ? ` · +${ru.t >= 80 ? 12 * ru.s : 6 * ru.s} ผงรูน` : ''}</button></div></section>
+    <div class="row2"><button class="mini" data-act="rnSalv" ${here && ru ? '' : 'disabled'}>ย่อยรูนที่เลือก${ru ? ` · +${runeSalv(ru)} ผงรูน` : ''}</button></div></section>
   <section class="sec"><h3>สร้างรูน<span>ใช้ผงรูน</span></h3>
     <p class="note">เลือกชนิดรูนตามค่าสถานะที่อยากได้ ความแรงสุ่มตามระดับ (สเต็ป 1–3)</p>
     <div class="rkinds">${Object.entries(RUNE_KIND).map(([k, K]) => `<button class="rkind${RN.kind === k ? ' on' : ''}" style="--rk:${K.c}" data-act="rnKind" data-k="${k}">${K.s}<small>${K.n}</small></button>`).join('')}</div>
@@ -11243,7 +11363,7 @@ function runeAct(a, b) {
     RN.msg = { t: `ถอด${RUNE_KIND[ru.k].n}ออกแล้ว` }; recalc();
   } else if (a === 'rnSalv') {
     const i = pl.runes.findIndex(x => x.id === RN.rune); if (i < 0) return;
-    const ru = pl.runes[i], d = ru.t >= 80 ? 12 * ru.s : 6 * ru.s; pl.runes.splice(i, 1); pl.runeDust += d; RN.rune = null; SFX.pickup();
+    const ru = pl.runes[i], d = runeSalv(ru); pl.runes.splice(i, 1); pl.runeDust += d; RN.rune = null; SFX.pickup();
     RN.msg = { t: `ย่อยรูนได้ผงรูน ${d}` };
   } else if (a === 'rnCraft') {
     const c = runeDustCost(RN.tier); if (pl.runeDust < c || pl.runes.length >= RUNE_MAX || (RN.tier >= 80 && pl.level < 80)) return;
@@ -12778,6 +12898,7 @@ const BOSS_KIT = {
   golem: ['nova', 'rain'], tigerKing: ['charge', 'claw', 'rain'], scorpionQueen: ['rain', 'charge', 'nova'],
   fireDragon: ['breath', 'rain', 'nova'], frostGiant: ['nova', 'rain', 'charge'], pharaoh: ['rain', 'nova', 'breath'],
   ignisDraco: ['breath', 'rain', 'breath', 'nova'], fallenArchangel: ['nova', 'rain', 'charge', 'nova'],
+  lunarBehemoth: ['nova', 'charge', 'rain', 'nova'], abyssLord: ['claw', 'breath', 'charge', 'rain'], solarTitan: ['rain', 'nova', 'charge', 'breath'],
 };
 let bossNet = null;
 const BFX = {
@@ -14532,8 +14653,8 @@ function realmOn(x, z, W = SCN[MAP.id] && SCN[MAP.id].walk) {
   }
   return false;
 }
-function realmClamp(o) {
-  const W = SCN[MAP.id] && SCN[MAP.id].walk; if (!W || realmOn(o.x, o.z, W)) return;
+function realmClamp(o, W = SCN[MAP.id] && SCN[MAP.id].walk) {
+  if (!W || realmOn(o.x, o.z, W)) return;
   let bx = o.x, bz = o.z, bd = Infinity;
   for (const s of W) {
     let px, pz, r;
@@ -14554,10 +14675,10 @@ Object.assign(MAT_WHERE, { dscale: 'มอนหุบเขามังกร�
 Object.assign(MATS, {
   lunar: { th: 'ผลึกจันทรา', c: '#a8b8ff', s: 'gem' }, abyssc: { th: 'แกนอเวจี', c: '#ff4a3a', s: 'orb' }, gfeather: { th: 'ขนนกเทพ', c: '#ffe8a0', s: 'star' },
 });
-MAT_DROP[10] = { kill: [['lunar', 0.06]], boss: [] };
-MAT_DROP[11] = { kill: [['abyssc', 0.05], ['lunar', 0.015]], boss: [] };
-MAT_DROP[12] = { kill: [['gfeather', 0.045], ['abyssc', 0.015]], boss: [] };
-Object.assign(MAT_WHERE, { lunar: 'มอนป่าผลึกคริสตัล', abyssc: 'มอนหุบเหวอสูรทมิฬ', gfeather: 'มอนวิหารเทพบรรพกาล' });
+MAT_DROP[10] = { kill: [['lunar', 0.06]], boss: [['lunar', 6], ['star', 3]] };
+MAT_DROP[11] = { kill: [['abyssc', 0.05], ['lunar', 0.015]], boss: [['abyssc', 6], ['lunar', 2]] };
+MAT_DROP[12] = { kill: [['gfeather', 0.045], ['abyssc', 0.015]], boss: [['gfeather', 6], ['hstone', 1]] };
+Object.assign(MAT_WHERE, { lunar: 'มอนและบอสป่าผลึกคริสตัล', abyssc: 'มอนและบอสหุบเหวอสูรทมิฬ', gfeather: 'มอนและบอสวิหารเทพบรรพกาล' });
 const ADV = { lv: 100, gold: 3000000, mats: [['star', 10], ['orb', 3], ['heart', 3]] };
 function advMissing() {
   const out = [];
@@ -17812,7 +17933,7 @@ setInterval(() => {
   } catch (e) { console.warn('boss claim', e); }
 }, 1000);
 /* ---------- auto update: every player reloads into the newest version on their own ---------- */
-const GAME_VER = 99;
+const GAME_VER = 100;
 const VER = { going: false, t: 0, act: -1e9 };
 ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { VER.act = performance.now(); }, { capture: true, passive: true }));
 function verOnline() { return /^https?:$/.test(location.protocol) && !/claude\.ai|claudeusercontent|localhost|127\.0\.0\.1/.test(location.host); }
@@ -19731,7 +19852,7 @@ function runeSlotsLoad(save) {
   if (rs) rs.slice(0, RUNE_SLOTS).forEach((x, i) => { pl.runeSlots[i] = cleanRune(x); });
   // older saves: runes sat in 3 sockets on each piece of gear. Worn gear goes onto the board in order, the rest back to the rune bag
   let i = 0; const next = () => { while (i < RUNE_SLOTS && pl.runeSlots[i]) i++; return i < RUNE_SLOTS ? i : -1; };
-  const back = ru => { if (pl.runes.length < RUNE_MAX) pl.runes.push(ru); else pl.runeDust += ru.t >= 80 ? 12 * ru.s : 6 * ru.s; };
+  const back = ru => { if (pl.runes.length < RUNE_MAX) pl.runes.push(ru); else pl.runeDust += runeSalv(ru); };
   for (const sl of SLOTS) { const it = pl.eq[sl]; if (!it || !Array.isArray(it.runes)) continue; for (const x of it.runes) { const ru = cleanRune(x); if (!ru) continue; const j = rs ? -1 : next(); if (j >= 0) pl.runeSlots[j] = ru; else back(ru); } delete it.runes; }
   for (const it of pl.bag || []) { if (!it || !Array.isArray(it.runes)) continue; for (const x of it.runes) { const ru = cleanRune(x); if (ru) back(ru); } delete it.runes; }
 }
@@ -19754,7 +19875,7 @@ runeHTML = function () {
   const tot = Object.entries(rb).filter(([, v]) => v > 0).map(([k, v]) => `<span style="color:${RUNE_KIND[k].c}">${RUNE_KIND[k].s} +${(v * 100).toFixed(1)}%</span>`).join(' · ');
   const nOn = pl.runeSlots.filter(Boolean).length, msg = RN.msg ? `<p class="note ${RN.msg.bad ? 'bad' : 'ok'}">${esc(RN.msg.t)}</p>` : '';
   const grid = pl.runeSlots.map((x, i) => x && RUNE_KIND[x.k]
-    ? `<button class="rbs has${RN.slot === i ? ' on' : ''}" style="--rk:${RUNE_KIND[x.k].c}" data-act="rnSlot" data-i="${i}"><em>${i + 1}</em><b>${RUNE_KIND[x.k].s}</b><small>${runeVal(x)} · T${x.t}</small></button>`
+    ? `<button class="rbs has${RN.slot === i ? ' on' : ''}" style="--rk:${RUNE_KIND[x.k].c}" data-act="rnSlot" data-i="${i}"><em>${i + 1}</em><b>${RUNE_KIND[x.k].s}</b><small>${runeVal(x)} · T${x.t}${(x.l || 1) > 1 ? ' L' + x.l : ''}</small></button>`
     : `<button class="rbs${RN.slot === i ? ' on' : ''}" data-act="rnSlot" data-i="${i}"><em>${i + 1}</em><b>ว่าง</b></button>`).join('');
   return `${npcSayHTML()}
   <section class="sec"><h3>ช่องรูน<span>${nOn}/${RUNE_SLOTS}</span></h3>
@@ -19768,7 +19889,7 @@ runeHTML = function () {
     <p class="note">รวมพลังรูน: ${tot || 'ยังไม่มี'}</p></section>
   <section class="sec"><h3>กระเป๋ารูน<span>${pl.runes.length} / ${RUNE_MAX} · ผงรูน ${pl.runeDust}</span></h3>
     ${pl.runes.length ? `<div class="rchips">${[...pl.runes].sort((a, b) => b.t - a.t || b.r - a.r || b.v / RUNE_KIND[b.k].b - a.v / RUNE_KIND[a.k].b).map(x => runeChip(x, x.id === RN.rune)).join('')}</div>` : '<p class="note">ยังไม่มีรูน ลงดันเจี้ยนรูนได้ที่ผู้เฝ้าประตูในเมือง (Lv 50 ขึ้นไป) หรือสร้างจากผงรูน</p>'}
-    <div class="row2"><button class="mini" data-act="rnSalv" ${here && ru ? '' : 'disabled'}>ย่อยรูนที่เลือก${ru ? ` · +${ru.t >= 80 ? 12 * ru.s : 6 * ru.s} ผงรูน` : ''}</button></div></section>
+    <div class="row2"><button class="mini" data-act="rnSalv" ${here && ru ? '' : 'disabled'}>ย่อยรูนที่เลือก${ru ? ` · +${runeSalv(ru)} ผงรูน` : ''}</button></div></section>
   <section class="sec"><h3>สร้างรูน<span>ใช้ผงรูน</span></h3>
     <p class="note">เลือกชนิดรูนตามค่าสถานะที่อยากได้ ความแรงสุ่มตามระดับ (สเต็ป 1–3)</p>
     <div class="rkinds">${Object.entries(RUNE_KIND).map(([k, K]) => `<button class="rkind${RN.kind === k ? ' on' : ''}" style="--rk:${K.c}" data-act="rnKind" data-k="${k}">${K.s}<small>${K.n}</small></button>`).join('')}</div>
@@ -19810,6 +19931,184 @@ runeHTML = function () {
   .rbench1{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
   .rbench1>div{border:1px solid var(--edge);border-radius:10px;padding:8px 10px;background:rgba(255,255,255,.03);display:flex;flex-direction:column;gap:2px;min-width:0}
   .rbench1 small{color:var(--muted);font-size:11px}.rbench1 span{font-size:12.5px}.rbench1 i{font-style:normal;font-weight:700}`; document.head.appendChild(st); }
+
+
+/* =====================================================================
+   RUNE LEVELS + SKY RUNE TRIALS
+   · every rune can be levelled Lv 1 → 10 (+12% power a level) with rune dust and gold; a failed try only costs the materials
+   · four rune trials for advanced heroes, entered from the sky city: T120 · T150 · T180 · T200.
+     Each trial is three stages, one realm land per stage, with that land's monsters and its boss closing the stage.
+   ===================================================================== */
+const RUNE_UP_RATE = [0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.12];   // index = the rune's level now
+const runeUpCost = ru => { const k = runeTierMul(ru.t), l = ru.l || 1; return { dust: Math.round((8 + 6 * l) * k), gold: Math.round(400 * k * l * l) }; };
+const runeLvTag = ru => (ru.l || 1) > 1 ? ` · Lv ${ru.l}` : '';
+Object.assign(RDG, {
+  120: { lv: 114, minLv: 120, realm: [10, 11, 12], lands: [10, 11, 12], bosses: ['lunarBehemoth', 'abyssLord', 'solarTitan'] },
+  150: { lv: 144, minLv: 150, realm: [10, 13, 14], lands: [10, 13, 14], bosses: ['lunarBehemoth', 'ignisDraco', 'fallenArchangel'] },
+  180: { lv: 174, minLv: 180, realm: [11, 12, 13], lands: [11, 12, 13], bosses: ['abyssLord', 'solarTitan', 'ignisDraco'] },
+  200: { lv: 194, minLv: 200, realm: [12, 13, 14], lands: [12, 13, 14], bosses: ['solarTitan', 'ignisDraco', 'fallenArchangel'] },
+});
+const isRR = () => dg.on && dg.mode === 'rune' && !!(RDG[dg.tier] && RDG[dg.tier].realm);
+const rrMapOf = F => { const T = RDG[dg.tier]; return T && T.realm ? T.realm[clamp(F || 1, 1, 3) - 1] : -1; };
+function rrScene(F) {
+  const mid = rrMapOf(F); if (mid < 0) return;
+  const m = MAPS[mid];
+  setScenery(mid); RR.mid = mid; dg.theme = 1000 + mid; curZone = null;
+  scene.fog.near = m.fogN; scene.fog.far = m.fogF;
+}
+function rrPlace(F) {
+  const m = MAPS[rrMapOf(F)]; if (!m) return;
+  Object.assign(pl, { x: m.spawn[0], z: m.spawn[1], facing: Math.PI, invuln: 2, dashT: 0 });
+  camera.position.set(pl.x + camOffset.x, camOffset.y, pl.z + camOffset.z);
+}
+function rrSpawnAt(cx, cz, minD = 5, maxD = 15) {
+  const W = SCN[RR.mid] && SCN[RR.mid].walk;
+  for (let i = 0; i < 30; i++) {
+    const a = Math.random() * TAU, d = minD + Math.random() * (maxD - minD), x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
+    if (W && !realmOn(x, z, W)) continue;
+    if (obstacles.some(o => Math.hypot(o.x - x, o.z - z) < o.r + 0.8)) continue;
+    return [x, z];
+  }
+  return [cx + rnd(-2, 2), cz + rnd(-2, 2)];
+}
+const rrPool = F => { const m = MAPS[rrMapOf(F)]; return m ? [...new Set(m.bands.flatMap(b => b.kinds.map(k => k[0])))].filter(k => DEF[k] && !DEF[k].boss) : ['slimeA']; };
+function rrLv(F) { const T = RDG[dg.tier]; return Math.min(LV_TOP, T.lv + (F - 1) * 3); }
+function rrWave(F, wave) {
+  const pool = rrPool(F), lv = rrLv(F);
+  if (wave === 1) {
+    for (let i = 0; i < 10; i++) { const [x, z] = rrSpawnAt(pl.x, pl.z, 6, 15); spawnEnemy(pool[Math.floor(Math.random() * pool.length)], x, z, lv, Math.random() < 0.1 * F); }
+    return;
+  }
+  const T = RDG[dg.tier], kind = T.bosses[F - 1], home = MAPS[rrMapOf(F)];
+  Object.assign(MAPS[DG_ID], { minion: home.minion, rage: home.rage || '' });
+  const [bx, bz] = rrSpawnAt(pl.x, pl.z, 8, 13);
+  boss = spawnEnemy(kind, bx, bz, Math.min(LV_TOP + 5, lv + 3)); bossAlive = true; bossGlow(boss, 1.3 + F * 0.25);
+  $('bossName').textContent = `${boss.name} · ทดสอบรูน T${dg.tier} สเตจ ${F}/3 · Lv ${boss.lvl}`;
+  for (let i = 0; i < 6; i++) { const [x, z] = rrSpawnAt(bx, bz, 3, 10); spawnEnemy(pool[Math.floor(Math.random() * pool.length)], x, z, lv, Math.random() < 0.15); }
+  toast(`ระลอก 2/2 · ${boss.name}`, 'บอสประจำแมพบุกเข้ามา!'); pillarFx(bx, bz, hdr(...home.beam), 1.6, 9, 1); SFX.boom && SFX.boom();
+}
+function rrStart(F) {
+  dg.floor = F; dg.phase = 'intro'; dg.t = 3; dg.wave = 1; curZone = null;
+  rrScene(F); rrPlace(F);
+  const m = MAPS[rrMapOf(F)];
+  toast(`ทดสอบรูน T${dg.tier} · สเตจ ${F}/3`, `${m.name} · มอนสเตอร์ Lv ${rrLv(F)} · ระลอกสองมี${DEF[RDG[dg.tier].bosses[F - 1]].name}`);
+  warpShow(`ทดสอบรูน T${dg.tier} · สเตจ ${F}/3`, m.name, m.css);
+  ringFx(pl.x, pl.z, hdr(...m.beam), 0.5, 7, 0.9);
+}
+function rrRewards(F) {
+  F = clamp(F, 1, 3);
+  pl.hp = Math.min(S.maxHp, pl.hp + S.maxHp * 0.4); pl.mp = Math.min(S.maxMp, pl.mp + S.maxMp * 0.4);
+  const tier = dg.tier, k = runeTierMul(tier) / 1.8, n = F === 3 ? 2 : 1;
+  const dust = Math.round([20, 34, 60][F - 1] * k), gold = Math.round((120 + pl.level * 10) * F);
+  const got = [];
+  for (let i = 0; i < n; i++) { if (pl.runes.length >= RUNE_MAX) { pl.runeDust += Math.round(25 * k); continue; } const ru = genRune(tier, F); pl.runes.push(ru); got.push(ru); }
+  pl.runeDust += dust; pl.gold += gold; (dg.got = dg.got || []).push(...got);
+  got.forEach((ru, i) => floatText(pl.x, 2.4 + i * 0.4, pl.z, `${RUNE_KIND[ru.k].n} ${runeVal(ru)}`, 'r' + ru.r));
+  chatLog(null, `ทดสอบรูน T${tier} สเตจ ${F}: ได้ ${got.map(r => `${RUNE_KIND[r.k].n} ${runeVal(r)}`).join(', ') || 'กระเป๋ารูนเต็ม'} · ผงรูน ${dust} · ทอง ${gold}`);
+  toast(F < 3 ? `ผ่านสเตจ ${F}/3!` : `พิชิตทดสอบรูน T${tier}!`, `${got.map(r => runeLabel(r)).join(' · ') || 'กระเป๋ารูนเต็ม (ได้ผงรูนแทน)'} · +${dust} ผงรูน · +${gold.toLocaleString()} ทอง${F < 3 ? ' · สเตจต่อไปเริ่มใน 4 วินาที' : ''}`);
+  SFX.quest(); pillarFx(pl.x, pl.z, hdr(0.6, 2.6, 2.2), 1.2, 7, 1.0);
+  recalc(); saveGame();
+}
+{
+  const _ap = applyDgTheme;
+  applyDgTheme = function (i) { if (isRR()) { rrScene(dg.floor || 1); return; } return _ap(i); };
+  const _rs = runeStartStep;
+  runeStartStep = function (F) { if (isRR()) return rrStart(F); return _rs(F); };
+  const _sp = runeSpawn;
+  runeSpawn = function () { if (isRR()) return rrWave(dg.floor, 1); return _sp(); };
+  const _fc = floorClear;
+  floorClear = function () {
+    if (!isRR()) return _fc();
+    if (dg.wave === 1) { dg.wave = 2; rrWave(dg.floor, 2); return; }
+    const F = dg.floor; dg.phase = 'clear'; dg.t = 4;
+    dgClearNet(F); dgRewards(F);
+  };
+  const _rw = runeRewards;
+  runeRewards = function (F) { if (isRR()) return rrRewards(F); return _rw(F); };
+  const _ud = updateDungeon;
+  updateDungeon = function (dt) {
+    if (!isRR()) return _ud(dt);
+    if (!dgDriver()) return;
+    bossRespawnT = 0;
+    if (dg.phase === 'intro') { dg.t -= dt; if (dg.t <= 0) { dg.phase = 'fight'; rrWave(dg.floor, 1); } }
+    else if (dg.phase === 'fight') { if (!enemies.length && !pl.dead) floorClear(); }
+    else if (dg.phase === 'clear') { dg.t -= dt; if (dg.t <= 0) { if (dg.floor >= 3) exitDungeon('done'); else startFloor(dg.floor + 1); } }
+    else { dg.phase = 'fight'; }
+  };
+  const _nf = dgNetFloor;
+  dgNetFloor = function (df) {
+    if (!isRR()) return _nf(df);
+    df = clamp(df, 1, 3); if (df === dg.floor && RR.mid === rrMapOf(df)) return;
+    dg.floor = df; rrScene(df); rrPlace(df);
+    toast(`ทดสอบรูน T${dg.tier} · สเตจ ${df}/3`, 'เจ้าห้องพาลุยต่อ');
+  };
+  const _end = dgEnd;
+  dgEnd = function () { RR.mid = -1; return _end(); };
+  const _col = collide;
+  collide = function (o, r) { _col(o, r); if (RR.mid >= 0 && dg.on) { const W = SCN[RR.mid] && SCN[RR.mid].walk; if (W) realmClamp(o, W); } };
+  const _er = enterRune;
+  enterRune = function (tier) {
+    const T = RDG[tier];
+    if (T && T.realm) {
+      if (!pl.adv) { toast('ทดสอบรูนยังไม่เปิด', 'ต้องพัฒนาคลาส "ก้าวข้ามขีดจำกัด" ก่อน'); SFX.deny(); return; }
+      if (pl.level < T.minLv) { toast('ทดสอบรูนยังไม่เปิด', `ต้องการเลเวล ${T.minLv}`); SFX.deny(); return; }
+    }
+    return _er(tier);
+  };
+  const _amb = mapAmbient;
+  mapAmbient = function (dt, t) { if (RR.mid >= 0 && dg.on) { const G = SCN[RR.mid]; if (G && G.tick) G.tick(dt, t); return; } return _amb(dt, t); };
+}
+function rrDgHTML() {
+  if (!pl.adv) return '';
+  const inR = isRR(), lock = dungeonLock();
+  const card = t => { const T = RDG[t], ok = pl.level >= T.minLv; return `<div class="rdgc"><b>ทดสอบรูน T${t}</b><small>${T.realm.map((id, i) => `${i + 1}. ${MAPS[id].name}`).join(' › ')}</small><small>มอนสเตอร์ Lv ${T.lv}–${Math.min(LV_TOP, T.lv + 6)} · บอส ${T.bosses.map(k => DEF[k].name.split(' ')[0]).join(' › ')}</small><small>รูน T${t} · พลังรูน ×${runeTierMul(t)}</small><button class="btn${ok ? ' primary' : ''}" data-act="rdgo" data-t="${t}" ${ok && !lock && !dg.on ? '' : 'disabled'}>${ok ? 'เข้าทดสอบรูน' : `ต้องการ Lv ${t}`}</button></div>`; };
+  return `<section class="sec dgsec"><h3>ทดสอบรูนแห่งเอเทอร์เรีย<span>3 สเตจ</span></h3>
+    <p class="note">ลุย 3 สเตจ สเตจละแมพ แต่ละสเตจมี 2 ระลอก ระลอกสองมีบอสประจำแมพนั้น · สเตจ 1–2 ได้รูนสเตจละ 1 ชิ้น สเตจ 3 ได้ 2 ชิ้น · รูนจากที่นี่แรงกว่ารูน T80 หลายเท่า</p>
+    ${inR ? `<div class="dgbtns"><span class="dgnow">กำลังลุยทดสอบรูน T${dg.tier} สเตจ ${dg.floor}/3</span><button class="btn" data-act="dgexit">ออกจากดันเจี้ยน</button></div>` : `<div class="rdg">${[120, 150, 180, 200].map(card).join('')}</div>`}
+    ${lock ? `<p class="note">${lock}</p>` : ''}</section>`;
+}
+/* rune levelling in the rune tab: the rune picked in the bag, otherwise the one in the selected board slot */
+function runeUpTarget() { return pl.runes.find(x => x.id === RN.rune) || (pl.runeSlots || [])[RN.slot] || null; }
+function runeUpHTML() {
+  const ru = runeUpTarget(), here = runeCanUse();
+  if (!ru) return `<section class="sec"><h3>อัพเลเวลรูน<span>สูงสุด Lv ${RUNE_LVMAX}</span></h3><p class="note">แตะรูนในกระเป๋ารูน หรือเลือกช่องที่มีรูน แล้วอัพเลเวลได้ที่นี่ · ทุกเลเวลพลังรูน +12% · พลาดแล้วเสียผงรูนกับทอง แต่รูนไม่แตกและไม่ลดเลเวล</p></section>`;
+  const l = ru.l || 1, max = l >= RUNE_LVMAX, c = runeUpCost(ru), K = RUNE_KIND[ru.k];
+  const next = max ? null : { ...ru, v: +(ru.v / runeLvMul(l) * runeLvMul(l + 1)).toFixed(4) };
+  const ok = here && !max && pl.runeDust >= c.dust && pl.gold >= c.gold;
+  return `<section class="sec"><h3>อัพเลเวลรูน<span>สูงสุด Lv ${RUNE_LVMAX}</span></h3>
+    <div class="rbench1"><div><small>${pl.runes.some(x => x === ru) ? 'รูนในกระเป๋า' : `รูนในช่อง ${RN.slot + 1}`}</small><b style="color:${K.c}">${K.n} Lv ${l}</b><span>${runeLabel(ru)} · T${ru.t} · ${RAR.name[ru.r]}</span></div>
+      <div><small>${max ? 'เลเวลสูงสุดแล้ว' : `Lv ${l + 1} · โอกาสสำเร็จ ${Math.round(RUNE_UP_RATE[l] * 100)}%`}</small>${next ? `<b style="color:${K.c}">${K.s} ${runeVal(next)}</b><span>ใช้ผงรูน ${c.dust} · ทอง ${c.gold.toLocaleString()}</span>` : '<span>–</span>'}</div></div>
+    <div class="row2"><button class="btn primary" data-act="rnUp" ${ok ? '' : 'disabled'}>${max ? 'เลเวลสูงสุด' : `อัพเป็น Lv ${l + 1}`}</button></div>
+    <p class="note">ทุกเลเวลพลังรูน +12% (Lv ${RUNE_LVMAX} = ×${runeLvMul(RUNE_LVMAX).toFixed(2)}) · โอกาสสำเร็จ ${RUNE_UP_RATE.slice(1).map((r, i) => `Lv${i + 2} ${Math.round(r * 100)}%`).join(' · ')} · พลาดแล้วเสียผงรูนกับทอง แต่รูนไม่แตกและไม่ลดเลเวล · อัพได้ทุกที่ ทั้งโลกเดิมและนครลอยฟ้า</p></section>`;
+}
+{
+  const _rh = runeHTML;
+  runeHTML = function () {
+    let h = _rh();
+    const i = h.indexOf('<section class="sec"><h3>สร้างรูน');
+    h = i >= 0 ? h.slice(0, i) + runeUpHTML() + h.slice(i) : h + runeUpHTML();
+    if (pl.adv) h = h.replace(/(<button class="btn primary" data-act="rnCraft")/, `${[120, 150, 180, 200].map(t => `<button class="mini${RN.tier === t ? ' gold' : ''}" data-act="rnTier" data-t="${t}" ${pl.level >= t ? '' : `disabled title="ต้องการ Lv ${t}"`}>รูน T${t} · ${runeDustCost(t)} ผง</button>`).join('')}$1`);
+    return h;
+  };
+  const _ra = runeAct;
+  runeAct = function (a, b) {
+    if (a === 'rnTier') { const t = +b.dataset.t; RN.msg = null; RN.tier = RUNE_TIERS.includes(t) && (t <= 80 || pl.adv) ? t : 50; return; }
+    if (a === 'rnCraft' && RN.tier > 80 && (!pl.adv || pl.level < RN.tier)) { RN.msg = { bad: true, t: `รูน T${RN.tier} ต้องพัฒนาคลาสและเลเวล ${RN.tier}` }; return; }
+    if (a !== 'rnUp') return _ra(a, b);
+    RN.msg = null;
+    if (!runeCanUse()) { RN.msg = { bad: true, t: 'ออกจากดันเจี้ยนหรือสนามประลองก่อน แล้วทำได้ทุกที่' }; return; }
+    const ru = runeUpTarget(); if (!ru) return;
+    const l = ru.l || 1; if (l >= RUNE_LVMAX) return;
+    const c = runeUpCost(ru); if (pl.runeDust < c.dust || pl.gold < c.gold) { RN.msg = { bad: true, t: 'ผงรูนหรือทองไม่พอ' }; return; }
+    pl.runeDust -= c.dust; pl.gold -= c.gold;
+    if (Math.random() < RUNE_UP_RATE[l]) {
+      ru.v = +(ru.v / runeLvMul(l) * runeLvMul(l + 1)).toFixed(4); ru.l = l + 1;
+      SFX.quest(); pillarFx(pl.x, pl.z, hdr(0.6, 2.6, 2.2), 1, 6, 0.8);
+      RN.msg = { t: `อัพเลเวลสำเร็จ! ${RUNE_KIND[ru.k].n} Lv ${ru.l} · ${runeLabel(ru)}` };
+    } else { SFX.deny(); RN.msg = { bad: true, t: `อัพไม่สำเร็จ ${RUNE_KIND[ru.k].n} ยังเป็น Lv ${l} · เสียผงรูน ${c.dust} และทอง ${c.gold.toLocaleString()}` }; }
+    recalc(); saveGame();
+  };
+}
 
 </script>
 </body>
