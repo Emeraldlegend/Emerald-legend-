@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="th">
 <head>
-<meta name="game-ver" content="101">
+<meta name="game-ver" content="102">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
@@ -310,6 +310,7 @@ body:not(.touch) #actions{transform:scale(.82);transform-origin:bottom right}
 .kv small{font-size:10.5px;color:var(--muted)}
 .kv b{font-size:15px;font-variant-numeric:tabular-nums}
 .alloc{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:center;font-size:13px}
+.statb{display:flex;gap:6px}
 .alloc small{display:block;color:var(--muted);font-size:11px}
 .alloc b{font-variant-numeric:tabular-nums;min-width:30px;text-align:right}
 .mini{font-family:var(--f-ui);font-size:13px;font-weight:600;padding:6px 10px;border:1px solid var(--edge);background:rgba(255,255,255,.06);color:var(--ink);cursor:pointer;white-space:nowrap}
@@ -10490,7 +10491,7 @@ function charHTML() {
     <p class="note">EXP ${pl.level >= lvCap() ? (pl.adv ? 'เลเวลสูงสุดแล้ว' : `เลเวลตัน ${MAXLV} · พัฒนาคลาสเพื่อไปต่อถึง ${LV_TOP}`) : `${pl.exp} / ${S.next}`} · อสูรที่ปราบ ${pl.kills} · สกิลใช้ ${P.skills.some(s => s.mag) ? 'MATK' : 'ATK'}</p>${pl.petOn ? `<p class="note">สัตว์เลี้ยง: ${PETS[pl.petOn].name} ${'★'.repeat(petStar(pl.petOn))} · ${petBonusText(pl.petOn)}</p>` : ''}</section>
   <section class="sec"><h3>แต้มสถานะ<span>เหลือ ${pl.stp}</span></h3>
     <p class="note">สายนี้ควรอัป ${P.stats.map((s, j) => `<span class="rec r${j}">${ATTR_TH[s]}</span>`).join('<span class="gt">›</span>')}</p>
-    <div class="alloc">${ATTR.map(([k, l]) => { const r = P.stats.indexOf(k); return `<div>${ATTR_TH[k]} · ${l}${r >= 0 ? `<em class="recb">แนะนำ ${r + 1}</em>` : ''}<small>${attrDesc(k)}</small></div><b>${a[k]}</b><button class="mini" data-act="stat" data-k="${k}" data-n="1" ${pl.stp < 1 ? 'disabled' : ''}>+1</button><button class="mini" data-act="stat" data-k="${k}" data-n="5" ${pl.stp < 1 ? 'disabled' : ''}>+5</button>`; }).join('')}</div>
+    <div class="alloc">${ATTR.map(([k, l]) => { const r = P.stats.indexOf(k); return `<div>${ATTR_TH[k]} · ${l}${r >= 0 ? `<em class="recb">แนะนำ ${r + 1}</em>` : ''}<small>${attrDesc(k)}</small></div><b>${a[k]}</b><span class="statb"><button class="mini" data-act="stat" data-k="${k}" data-n="1" ${pl.stp < 1 ? 'disabled' : ''}>+1</button><button class="mini" data-act="stat" data-k="${k}" data-n="5" ${pl.stp < 1 ? 'disabled' : ''}>+5</button></span><span class="statb"><button class="mini" data-act="stat" data-k="${k}" data-n="500" ${pl.stp < 1 ? 'disabled' : ''}>+500</button><button class="mini" data-act="stat" data-k="${k}" data-n="1000" ${pl.stp < 1 ? 'disabled' : ''}>+1000</button></span>`; }).join('')}</div>
     <div class="row2"><button class="mini" data-act="statreset" ${spent ? '' : 'disabled'}>รีเซ็ตแต้มสถานะ (ฟรี)</button></div></section>
   <section class="sec"><h3>สาย ${P.th}<span>${P.en}</span></h3>${pathInfoHTML(pl.cls, pl.path, false)}
     ${pathAsk ? `<div class="row2"><span class="note">เปลี่ยนเป็นสาย${other.th}? แต้มสกิลที่อัปไว้จะคืนให้ทั้งหมด</span><button class="mini gold" data-act="pathyes">ยืนยันเปลี่ยนสาย</button><button class="mini" data-act="pathno">ยกเลิก</button></div>` : `<div class="row2"><button class="mini" data-act="pathask">เปลี่ยนเป็นสาย${other.th}</button></div>`}</section>
@@ -17934,7 +17935,7 @@ setInterval(() => {
   } catch (e) { console.warn('boss claim', e); }
 }, 1000);
 /* ---------- auto update: every player reloads into the newest version on their own ---------- */
-const GAME_VER = 101;
+const GAME_VER = 102;
 const VER = { going: false, t: 0, act: -1e9 };
 ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { VER.act = performance.now(); }, { capture: true, passive: true }));
 function verOnline() { return /^https?:$/.test(location.protocol) && !/claude\.ai|claudeusercontent|localhost|127\.0\.0\.1/.test(location.host); }
