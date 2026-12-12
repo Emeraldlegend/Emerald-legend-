@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="th">
 <head>
-<meta name="game-ver" content="102">
+<meta name="game-ver" content="103">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
@@ -12569,7 +12569,7 @@ function auraSync(ch, slot, key, lift) {
   if ((ch[slot + 'Key'] || '') !== k) {
     const old = ch[slot]; if (old) { ch.root.remove(old.g); old.geo.dispose(); old.g.traverse(m => { if (m.isMesh) { m.geometry.dispose(); m.material.dispose(); } }); }
     ch[slot] = k ? buildAura(k) : null; ch[slot + 'Key'] = k;
-    if (ch[slot]) ch.root.add(ch[slot].g);
+    if (ch[slot]) { ch.root.add(ch[slot].g); if (ch !== model) warmHide(ch[slot].g); }
   }
   if (ch[slot]) ch[slot].g.position.y = lift;
 }
@@ -13072,7 +13072,7 @@ function animateChar(dt, t, ch = model, st = pl) {
   if ((ch.mountKey || null) !== mk) {
     if (ch.mount) { ch.root.remove(ch.mount.g); ch.mount = null; }
     ch.mountKey = mk;
-    if (mk) { ch.mount = buildMount(mk); ch.root.add(ch.mount.g); }
+    if (mk) { ch.mount = buildMount(mk); ch.root.add(ch.mount.g); if (ch !== model) warmHide(ch.mount.g); }
   }
   const MT = ch.mount, mv = MT ? 0 : st.mv;
   st.walk += dt * 9 * mv;
@@ -16243,6 +16243,16 @@ function remoteAttack(r, a) {
     }
   }
 }
+/* other players' looks: compile their shaders off the main thread before they are drawn, so meeting someone does not freeze the game */
+function warmAdd(o, cur) {
+  let done = false; const add = () => { if (done) return; done = true; if (cur() === o) scene.add(o); };
+  if (renderer.compileAsync) { try { renderer.compileAsync(o, camera, scene).then(add, add); } catch (_) { add(); } setTimeout(add, 3000); } else add();
+}
+function warmHide(o) {
+  if (!renderer.compileAsync || !o) return;
+  o.visible = false; let done = false; const show = () => { if (!done) { done = true; o.visible = true; } };
+  try { renderer.compileAsync(o, camera, scene).then(show, show); } catch (_) { show(); } setTimeout(show, 3000);
+}
 function applyRemote(p, g) {
   let r = net.remotes.get(p.peer);
   if (!r) {
@@ -16259,7 +16269,7 @@ function applyRemote(p, g) {
   const cs = typeof g.cs === 'string' && COSTUMES[g.cs] ? g.cs : null;
   if (r.cls !== g.c || r.cos !== cs) {
     if (r.ch) scene.remove(r.ch.root);
-    r.cls = g.c; r.cos = cs; r.st.cls = g.c; r.ch = buildCharacter(g.c, cs); r.ch.root.position.set(r.x, 0, r.z); scene.add(r.ch.root);
+    r.cls = g.c; r.cos = cs; r.st.cls = g.c; r.ch = buildCharacter(g.c, cs); r.ch.root.position.set(r.x, 0, r.z); r.warm = true;
   }
   applyWeaponLook(r.ch, wlDecode(g.wl, r.cls), Math.round(num(g.pa, -1)));
   r.g = g; { const nx = clamp(num(g.x), -90, 90), nz = clamp(num(g.z), -90, 90), now = performance.now() / 1000; if (r.lt && (nx !== r.tx || nz !== r.tz || now - r.lt > 0.25)) { const d = clamp(now - r.lt, 0.03, 0.5), vx = (nx - r.tx) / d, vz = (nz - r.tz) / d, sp = Math.hypot(vx, vz); r.vx = sp > 14 ? 0 : vx; r.vz = sp > 14 ? 0 : vz; } if (!r.lt || nx !== r.tx || nz !== r.tz || now - r.lt > 0.25) r.lt = now; r.tx = nx; r.tz = nz; } r.tf = num(g.f);
@@ -16268,8 +16278,9 @@ function applyRemote(p, g) {
   if (r.ptype !== pt) {
     if (r.pet) scene.remove(r.pet.g);
     r.ptype = pt; r.pet = pt ? buildPet(pt) : null;
-    if (r.pet) { r.pet.x = r.x; r.pet.z = r.z; scene.add(r.pet.g); }
+    if (r.pet) { r.pet.x = r.x; r.pet.z = r.z; const pg = r.pet.g; warmAdd(pg, () => net.remotes.get(r.peer) === r && r.pet && r.pet.g); }
   }
+  if (r.warm) { r.warm = false; try { animateChar(0, pl.time || 0, r.ch, r.st); } catch (_) { /* first pose only */ } warmAdd(r.ch.root, () => net.remotes.get(r.peer) === r && r.ch && r.ch.root); }
   const hp = num(g.hp);
   if (r.hp !== undefined && hp < r.hp && !g.d) { floatText(r.tx, 1.9, r.tz, String(Math.round(r.hp - hp)), ''); burst(r.tx, 0.9, r.tz, hdr(2.6, 0.6, 0.6), 6, 2.5, 0.4); }
   r.hp = hp;
@@ -17935,7 +17946,7 @@ setInterval(() => {
   } catch (e) { console.warn('boss claim', e); }
 }, 1000);
 /* ---------- auto update: every player reloads into the newest version on their own ---------- */
-const GAME_VER = 102;
+const GAME_VER = 103;
 const VER = { going: false, t: 0, act: -1e9 };
 ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { VER.act = performance.now(); }, { capture: true, passive: true }));
 function verOnline() { return /^https?:$/.test(location.protocol) && !/claude\.ai|claudeusercontent|localhost|127\.0\.0\.1/.test(location.host); }
