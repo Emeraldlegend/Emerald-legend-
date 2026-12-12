@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="th">
 <head>
-<meta name="game-ver" content="103">
+<meta name="game-ver" content="104">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
@@ -8172,7 +8172,7 @@ const Q = { stage: 0, prog: 0 };
 const SAVE_KEY = 'emerald-legends-v1';
 const saveData = () => ({
   v: 2, arena: arnSave(), ttl: ttlSave(), cls: pl.cls, level: pl.level, exp: pl.exp, gold: pl.gold, potions: pl.potions, mpots: pl.mpots, stage: Q.stage, prog: Q.prog, bossDefeated,
-  attr: pl.attr, reb: pl.reb || 0, adv: pl.adv ? 1 : 0, reb2: pl.reb2 || 0, luckc: pl.luckc || 0, luckOn: pl.luckOn ? 1 : 0, rbv: 2, stp: pl.stp, sp: pl.sp, skl: pl.skl, path: pl.path, bag: pl.bag, eq: pl.eq, autoSell: pl.autoSell, bounty: pl.bounty, kills: pl.kills, itemId, pvpKills: pl.pvpKills || 0,
+  attr: pl.attr, reb: pl.reb || 0, adv: pl.adv ? 1 : 0, reb2: pl.reb2 || 0, friends: pl.friends || [], luckc: pl.luckc || 0, luckOn: pl.luckOn ? 1 : 0, rbv: 2, stp: pl.stp, sp: pl.sp, skl: pl.skl, path: pl.path, bag: pl.bag, eq: pl.eq, autoSell: pl.autoSell, bounty: pl.bounty, kills: pl.kills, itemId, pvpKills: pl.pvpKills || 0,
   tickets: pl.tickets, gifts: pl.giftsGot || [], rev: pl.rev || 0, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, cosCol: pl.cosCol, runes: pl.runes, runeDust: pl.runeDust, cslots: pl.cardSlots, rslots: pl.runeSlots, lbPose: pl.lbPose || '', cards: pl.cards, stones: pl.stones || 0, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgRec: { f: pl.dgRec.f, d: Math.round(pl.dgRec.d) }, dgClaim: pl.dgClaim, duelW: pl.duelW || 0, duelL: pl.duelL || 0, dgBE: pl.dgBE || 0, dgBH: pl.dgBH || 0, dgBV: pl.dgBV || 0, dgClV: pl.dgClV || [], dgClE: pl.dgClE || [], dgClH: pl.dgClH || [], cosTix: pl.cosTix, wpnTix: pl.wpnTix, daily: DQ, prot: pl.prot || 0, protOn: !!pl.protOn, sid: pl.sid, mats: pl.mats, guild: pl.guild,
 });
 
@@ -8234,9 +8234,17 @@ const BAG_MAX = 200;
 const LOOT_OPTS = [[0, 'เก็บทุกอย่าง'], [1, 'ขายอัตโนมัติ: ธรรมดา'], [2, 'ขายอัตโนมัติ: ธรรมดา + หายาก'], [3, 'ขายอัตโนมัติ: ต่ำกว่ามหากาพย์'], [4, 'ขายอัตโนมัติ: ต่ำกว่ามหาตำนาน'], [5, 'ขายอัตโนมัติ: ทุกระดับ รวมมหาตำนาน']];
 const lootSelect = id => `<select id="${id}" class="lootsel" aria-label="คัดของที่เก็บได้">${LOOT_OPTS.map(([v, t]) => `<option value="${v}"${pl.autoSell === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
 const sellPrice = it => Math.round((5 + it.lvl * 2) * (1 + it.r * 1.5) * (1 + (it.plus || 0) * 0.3));
+function sellByFilter() {
+  const lim = pl.autoSell || 0; if (!lim) return;
+  const out = pl.bag.filter(it => it.r < lim && !it.skin && !it.craft && !it.dg && !Object.values(pl.eq).includes(it));
+  if (!out.length) return;
+  let g = 0; for (const it of out) g += sellPrice(it);
+  pl.bag = pl.bag.filter(it => !out.includes(it)); pl.gold += g;
+  toast(`ขายของตามตัวกรอง ${out.length} ชิ้น`, `+${g.toLocaleString()} ทอง · ของจากหอคอย อาวุธอเวจี และของที่ตีขึ้นเองไม่ขาย`); SFX.pickup && SFX.pickup(); saveGame();
+}
 function addItem(it, quiet = false) {
   const precious = (it.r >= 3 && it.r >= (pl.autoSell || 0)) || it.dg || it.craft || it.skin;   // legendary/mythic you keep, tower rewards, forged and abyss pieces are never sold for lack of room
-  if ((!quiet && pl.autoSell && it.r < pl.autoSell && !it.skin && !it.craft && !it.dg) || (pl.bag.length >= BAG_MAX && !precious)) {
+  if ((pl.autoSell && it.r < pl.autoSell && !it.skin && !it.craft && !it.dg) || (pl.bag.length >= BAG_MAX && !precious)) {
     const g = sellPrice(it); pl.gold += g; floatText(pl.x, 1.6, pl.z, `ขาย${itemName(it)} +${g}`, 'gold'); return false;
   }
   if (pl.bag.length >= BAG_MAX && performance.now() - (addItem.warnT || -1e9) > 30000) { addItem.warnT = performance.now(); toast('กระเป๋าเต็ม!', `เก็บ${itemName(it)}ไว้ให้เกินช่องแล้ว · ขายหรือย่อยของเพื่อให้มีที่ว่าง`); }
@@ -10328,7 +10336,7 @@ function startGame(save) {
   dqLoad(save?.daily); arnLoad(save?.arena); ttlLoad(save?.ttl);
   pl.attr = Object.assign({ str: 0, vit: 0, agi: 0, int: 0, dex: 0, luk: 0 }, save?.attr || {});
   for (const k in pl.attr) if (!ATTR_TH[k]) delete pl.attr[k]; else pl.attr[k] = Math.max(0, Math.round(num(pl.attr[k])));
-  pl.stp = save?.stp ?? (pl.level - 1) * 3; pl.sp = save?.sp ?? (pl.level - 1); pl.reb = clamp(Math.round(num(save?.reb)), 0, 999); pl.adv = save?.adv ? 1 : 0; pl.reb2 = clamp(Math.round(num(save?.reb2)), 0, 999); pl.luckc = clamp(Math.round(num(save?.luckc)), 0, 99999); pl.luckOn = !!save?.luckOn; pl.rbv = save?.rbv || 0;
+  pl.stp = save?.stp ?? (pl.level - 1) * 3; pl.sp = save?.sp ?? (pl.level - 1); pl.reb = clamp(Math.round(num(save?.reb)), 0, 999); pl.adv = save?.adv ? 1 : 0; pl.friends = Array.isArray(save?.friends) ? save.friends.filter(f => f && typeof f.dv === 'string').slice(0, 100).map(f => ({ dv: f.dv.slice(0, 48), nm: String(f.nm || '').slice(0, 16), c: CLASSES[f.c] ? f.c : 'knight', l: Math.round(num(f.l, 1)) })) : []; pl.reb2 = clamp(Math.round(num(save?.reb2)), 0, 999); pl.luckc = clamp(Math.round(num(save?.luckc)), 0, 99999); pl.luckOn = !!save?.luckOn; pl.rbv = save?.rbv || 0;
   if (pl.reb > 0 && pl.rbv < 2) {   // rebirths made under the first rules (reset to Lv 1 with stats wiped): put the character back to before it, money refunded
     let paid = 0; for (let i = 1; i <= pl.reb; i++) paid += i * 1000000;
     const spentAttr = Object.values(pl.attr).reduce((a, v) => a + (v || 0), 0), spentSk = (Array.isArray(save?.skl) ? save.skl : []).reduce((a, v) => a + Math.max(0, (Math.round(+v) || 1) - 1), 0);
@@ -10621,7 +10629,7 @@ function panelClick(e) {
   renderPanel();
   const nb = pcard.querySelector('.pbody'); if (nb && a !== 'tab') nb.scrollTop = st;
 }
-pcard.addEventListener('change', e => { if (e.target.id === 'autoSell') { pl.autoSell = clamp(+e.target.value || 0, 0, 5); } });
+pcard.addEventListener('change', e => { if (e.target.id === 'autoSell') { pl.autoSell = clamp(+e.target.value || 0, 0, 5); sellByFilter(); } });
 panel.addEventListener('click', e => { if (e.target === panel) closePanel(); });
 
 /* ---------- world map + travel ---------- */
@@ -12649,7 +12657,7 @@ function gachaDraw(bk, n) {
       const it = genItem(pl.level, 0);
       it.r = r; it.slot = GACHA[bk].slots[Math.floor(Math.random() * GACHA[bk].slots.length)]; it.v = +rnd(1.05, 1.2).toFixed(3); it.g = 1;
       const kept = addItem(it, true);
-      res.push({ kind: 'item', it, r, name: itemName(it), note: kept === false ? 'กระเป๋าเต็ม ขายแล้ว' : `Lv ${it.lvl}` });
+      res.push({ kind: 'item', it, r, name: itemName(it), note: kept === false ? 'ขายอัตโนมัติแล้ว' : `Lv ${it.lvl}` });
     }
   }
   recalc();
@@ -12847,7 +12855,7 @@ $('inv').addEventListener('click', e => {
   if (a !== 'itab' && a !== 'slot') grid.scrollTop = st;
 });
 $('invClose').addEventListener('click', () => { audio(); closeInventory(); });
-$('inv').addEventListener('change', e => { if (e.target.id === 'invAuto') pl.autoSell = clamp(+e.target.value || 0, 0, 5); else if (e.target.id === 'invSort') { inv.sort = e.target.value; invRenderUI(); } });
+$('inv').addEventListener('change', e => { if (e.target.id === 'invAuto') { pl.autoSell = clamp(+e.target.value || 0, 0, 5); sellByFilter(); invRenderUI(); } else if (e.target.id === 'invSort') { inv.sort = e.target.value; invRenderUI(); } });
 function autoCast(tg) {
   const P = curPath(), hpF = pl.hp / S.maxHp;
   const many = enemies.filter(e => e.alive && Math.hypot(e.x - pl.x, e.z - pl.z) < 7).length;
@@ -16659,15 +16667,17 @@ const myDk = () => !dg.on ? '' : mp.sub ? mp.sub : isMirror() ? ((mp.host && mp.
    the head only relays messages between the leader and the party members who followed in (mp.sub = leader) ---------- */
 const leadsRun = () => mp.mode === 'client' && dg.on && mp.away && !mp.sub;
 const dgModeStr = () => dg.on ? (dg.mode === 'rune' ? 'r' + dg.tier : dg.diff === 'vhard' ? 'tv' : dg.diff === 'hard' ? 'th' : 'te') : '';
-const SUB_UP = new Set(['hit', 'sts']), SUB_DOWN = new Set(['s2', 'kill', 'hurt', 'fx', 'dgclr']);
+const SUB_UP = new Set(['hit', 'sts']), SUB_DOWN = new Set(['s2', 'kill', 'hurt', 'fx', 'dgclr', 'soc']);
 function subSend(to, m) { if (mp.mode === 'client' && to) mpSend({ t: 'rl', to, m }); }
 function relayRoute(from, m) {   // runs on the head
   const to = typeof m.to === 'string' ? m.to : '', inner = m.m;
+  if (to && to === selfId() && inner && typeof inner === 'object' && inner.t === 'soc') { socOnData(from, inner); return; }
   if (!to || to === selfId() || !inner || typeof inner !== 'object' || !(SUB_UP.has(inner.t) || SUB_DOWN.has(inner.t))) return;
   mpSendTo(to, { t: 'rf', from, m: inner });
 }
 function subOnData(from, m) {
   if (!m || typeof m !== 'object' || !from) return;
+  if (m.t === 'soc') { socOnData(from, m); return; }
   if (SUB_UP.has(m.t)) { if (leadsRun() && net.remotes.has(from)) hostOnData({ peer: from }, m); return; }
   if (!SUB_DOWN.has(m.t) || mp.sub !== from) return;
   if (m.t === 's2') { if (!dg.on) return; applyEnemySnap(m.e); const df = clamp(Math.round(num(m.df)), 0, DG_MAX); if (df && df !== dg.floor) dgNetFloor(df); return; }
@@ -17946,7 +17956,7 @@ setInterval(() => {
   } catch (e) { console.warn('boss claim', e); }
 }, 1000);
 /* ---------- auto update: every player reloads into the newest version on their own ---------- */
-const GAME_VER = 103;
+const GAME_VER = 104;
 const VER = { going: false, t: 0, act: -1e9 };
 ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { VER.act = performance.now(); }, { capture: true, passive: true }));
 function verOnline() { return /^https?:$/.test(location.protocol) && !/claude\.ai|claudeusercontent|localhost|127\.0\.0\.1/.test(location.host); }
@@ -20162,7 +20172,7 @@ function hubHTML() {
     ['ตัวละคร', '#3a8ae8', [['char', 'สเตตัส · สกิล', 'user', D.char], ['bag', 'กระเป๋า', 'bag', D.bag], ['char', pl.adv ? 'จุติ' : 'พัฒนาคลาส · จุติ', 'up', D.adv], ['title', 'ฉายา', 'crown']]],
     ['อุปกรณ์ · รูน · การ์ด', '#e8902a', [['shop', 'ตีบวก', 'sword', false, !shopOK && 'ที่ร้านในเมือง'], ['sky', 'โรงตีเทพ', 'gem', D.sky, !inSky() && 'บนนครลอยฟ้า'], ['cls', 'อัปคลาสของ', 'up'], ['rune', 'รูน', 'hex', D.rune], ['card', 'การ์ด', 'card']]],
     ['ร้าน · ตลาด', '#2ea86a', [['shop', 'ร้านค้า', 'shop', false, !shopOK && 'ที่ร้านในเมือง'], ['market', 'ตลาด', 'cart', D.market], ['gacha', 'สุ่ม', 'dice', D.gacha]]],
-    ['ผจญภัย · สังคม', '#9a5ae8', [['map', 'แผนที่โลก', 'map'], ['mapinfo', 'มอนสเตอร์ในแมพ', 'eye'], ['arena', 'อารีน่า', 'cup'], ['daily', 'เควสประจำ', 'list'], ['online', 'ออนไลน์', 'users']]],
+    ['ผจญภัย · สังคม', '#9a5ae8', [['map', 'แผนที่โลก', 'map'], ['mapinfo', 'มอนสเตอร์ในแมพ', 'eye'], ['arena', 'อารีน่า', 'cup'], ['daily', 'เควสประจำ', 'list'], ['online', 'เพื่อน · ออนไลน์', 'users']]],
   ];
   return `<section class="sec hub">${G.map(([name, col, items]) => `<h3>${name}</h3><div class="hubg">${items.map(([tab, label, ic, dot, off]) =>
     `<button class="hubb" style="--hc:${col}" data-act="tab" data-tab="${tab}" ${off ? 'disabled' : ''}><span class="hubi">${uiSvg(ic)}</span><b>${label}</b>${off ? `<small>${off}</small>` : ''}${dot && !off ? '<i class="hubdot"></i>' : ''}</button>`).join('')}</div>`).join('')}
@@ -20368,7 +20378,8 @@ pcard.addEventListener('click', e => {
   .ibtn .dot2[hidden]{display:none}
   #minimap{pointer-events:auto;cursor:pointer;border:3px solid var(--gold);box-shadow:0 3px 10px rgba(0,0,0,.5)}
   .touch #side .row .ibtn{width:42px;height:42px}
-  @media (max-height:520px){#side{width:min(340px,52vw)}#side .row{gap:5px;padding-bottom:0}#side .row .ibtn,.touch #side .row .ibtn{width:36px;height:36px;border-width:1.5px}#side .row .ibtn svg{width:17px;height:17px}#side .row .ibtn .lbl{display:none}}
+  @media (max-height:520px){#side{width:min(340px,52vw)}#side .row{gap:5px;padding-bottom:0}#side .row .ibtn,.touch #side .row .ibtn{width:36px;height:36px;border-width:1.5px}#side .row .ibtn svg{width:17px;height:17px}#side .row{row-gap:14px;padding-bottom:12px}#side .row .ibtn .lbl{font-size:9.5px;margin-top:0}}
+  @media (orientation:portrait) and (max-width:560px){#side{width:132px}#side .row{gap:16px 6px;padding-bottom:12px}#side .row .ibtn,.touch #side .row .ibtn{width:38px;height:38px}#side .row .ibtn svg{width:18px;height:18px}#side .row .ibtn .lbl{font-size:10px}}
   .hub h3{margin:10px 0 6px;font-size:14px;color:var(--gold)}
   .hubg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
   .hubb{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 4px 9px;border-radius:14px;border:1px solid var(--edge);background:rgba(255,255,255,.04);color:var(--ink);font:inherit;cursor:pointer;min-height:96px}
@@ -20429,13 +20440,13 @@ pcard.addEventListener('click', e => {
   }
   setInterval(vcDockDraw, 800); vcDockDraw();
   /* the minimap sits right after the HP/MP panel */
-  const mmPlace = () => { const s = $('stats'); if (!s) return; const r = s.getBoundingClientRect(); if (r.width) document.documentElement.style.setProperty('--mmX', Math.round(r.right + 8) + 'px'); };
+  const mmPlace = () => { const s = $('stats'), sd = $('side'); if (!s) return; const r = s.getBoundingClientRect(); if (!r.width) return; const R = document.documentElement.style, sl = sd ? sd.getBoundingClientRect().left : innerWidth, mmW = (mm.getBoundingClientRect().width || 90) + 52; if (r.right + 8 + mmW > sl) { R.setProperty('--mmX', Math.round(r.left) + 'px'); R.setProperty('--mmY', Math.round(r.bottom + 8) + 'px'); } else { R.setProperty('--mmX', Math.round(r.right + 8) + 'px'); R.setProperty('--mmY', '10px'); } };
   addEventListener('resize', mmPlace); setInterval(mmPlace, 1000); mmPlace();
   const st = document.createElement('style'); st.textContent = `
   :root{--mmH:120px}.touch{--mmH:88px}
   @media (max-height:520px) and (orientation:landscape){:root,.touch{--mmH:72px}}
   @media (orientation:portrait),(max-width:560px){:root,.touch{--mmH:72px}}
-  #mmLeft{position:absolute;left:var(--mmX,300px);top:calc(10px + env(safe-area-inset-top,0px));display:flex;flex-direction:row-reverse;align-items:flex-start;gap:6px;pointer-events:none}
+  #mmLeft{position:absolute;left:var(--mmX,300px);top:calc(var(--mmY,10px) + env(safe-area-inset-top,0px));display:flex;flex-direction:row-reverse;align-items:flex-start;gap:6px;pointer-events:none}
   #mmLeft>*{pointer-events:auto}
   #chatDock .cdk-head{padding-right:150px}
   #chatDock .cdk-vc{position:absolute;top:3px;right:28px;display:flex;gap:4px}
@@ -20504,6 +20515,204 @@ if (typeof chatLine === 'function') {
   #hornBar .htxt b{color:#ffcf5a}
   @keyframes hornScroll{from{transform:translate(0,-50%)}to{transform:translate(-100%,-50%)}}
   @media (max-height:520px) and (orientation:landscape){#hornBar{top:calc(132px + env(safe-area-inset-top,0px));height:30px}#hornBar .htxt{font-size:13.5px}}`;
+  document.head.appendChild(st);
+}
+
+
+/* =====================================================================
+   SOCIAL — tap another player's name: their card (class, level, CP, guild, title, looks, worn gear on request),
+   whisper, party invite, friends list (saved), plus the room's player list in the Online tab
+   ===================================================================== */
+const SOC = { card: null, wTo: null, ask: null };
+const socOn = () => typeof mp !== 'undefined' && mp.mode !== 'solo';
+function socRoomIds() {
+  if (!socOn()) return [];
+  const ids = mp.mode === 'host' ? [...mp.players.keys()] : Object.keys(mp.roomP || {});
+  return ids.filter(id => id && id !== selfId() && id !== BOT_ID);
+}
+const socG = id => { try { return playerG(id) || {}; } catch (_) { return {}; } };
+const socName = id => { try { return nameOfAny(id); } catch (_) { return 'ผู้เล่น'; } };
+const socIdOfDv = dv => socRoomIds().find(id => socG(id).dv === dv) || null;
+const isFriend = dv => !!dv && (pl.friends || []).some(f => f.dv === dv);
+function socSend(to, m) {
+  if (!socOn() || !to) return false;
+  m.t = 'soc';
+  if (mp.mode === 'client') mpSend({ t: 'rl', to, m }); else mpSendTo(to, { t: 'rf', from: selfId(), m });
+  return true;
+}
+function socEq() {
+  return SLOTS.map(s => { const it = pl.eq[s]; return it ? [s, itemName(it).slice(0, 40), it.r | 0, it.plus | 0, it.lvl | 0] : [s, '', -1, 0, 0]; });
+}
+function socAsk(text, okLabel, onOk) {
+  let box = $('socAsk');
+  if (!box) { box = document.createElement('div'); box.id = 'socAsk'; box.setAttribute('role', 'alertdialog'); document.body.appendChild(box); }
+  box.innerHTML = '';
+  const p = document.createElement('p'); p.textContent = text;
+  const ok = document.createElement('button'); ok.className = 'btn primary'; ok.textContent = okLabel;
+  const no = document.createElement('button'); no.className = 'btn'; no.textContent = 'ไม่ตอนนี้';
+  const row = document.createElement('div'); row.className = 'row2'; row.append(ok, no);
+  box.append(p, row); box.hidden = false;
+  const close = () => { box.hidden = true; clearTimeout(SOC.ask); };
+  ok.onclick = () => { audio(); close(); try { onOk(); } catch (err) { console.warn(err); } };
+  no.onclick = () => { audio(); close(); };
+  clearTimeout(SOC.ask); SOC.ask = setTimeout(close, 20000);
+}
+function socOnData(from, m) {
+  if (!m || typeof m !== 'object' || typeof m.k !== 'string' || !from) return;
+  const who = socName(from);
+  if (m.k === 'w') {
+    const x = cleanChat(m.x); if (!x) return;
+    chatLine('all', `${who} (กระซิบ)`, x);
+    if (state !== 'panel') floatText(pl.x, 2.3, pl.z, `💬 ${who} กระซิบมา`, 'info');
+  } else if (m.k === 'pi') {
+    const L = typeof m.L === 'string' ? m.L.slice(0, 40) : '';
+    if (!L || partyOf(selfId())) return;
+    socAsk(`${who} ชวนคุณเข้าปาร์ตี้`, 'เข้าร่วม', () => { if (partyOf(selfId())) { toast('มีปาร์ตี้อยู่แล้ว', 'ออกจากปาร์ตี้เดิมก่อน'); return; } partyAct('join', L); toast('ขอเข้าปาร์ตี้แล้ว', `ปาร์ตี้ของ ${socName(L)}`); });
+  } else if (m.k === 'fr') {
+    const dv = socG(from).dv;
+    if (isFriend(dv)) { toast(`${who} เพิ่มคุณเป็นเพื่อนแล้ว`, 'ตอนนี้เป็นเพื่อนกันทั้งสองฝ่าย'); return; }
+    socAsk(`${who} เพิ่มคุณเป็นเพื่อน`, 'เพิ่มกลับ', () => socFriend(from, true));
+  } else if (m.k === 'iq') {
+    socSend(from, { k: 'ia', eq: socEq(), cp: S.cp | 0 });
+  } else if (m.k === 'ia') {
+    if (!SOC.card || SOC.card.id !== from || !Array.isArray(m.eq)) return;
+    SOC.card.eq = m.eq.slice(0, 8).filter(e => Array.isArray(e) && typeof e[0] === 'string' && SLOT_NAME[e[0]]).map(e => [e[0], String(e[1] || '').slice(0, 40), clamp(Math.round(num(e[2], -1)), -1, 6), clamp(Math.round(num(e[3])), 0, 15), clamp(Math.round(num(e[4])), 0, 300)]);
+    socCardDraw();
+  }
+}
+function socFriend(id, add) {
+  const g = socG(id), dv = g.dv; if (!dv) { toast('เพิ่มเพื่อนไม่ได้', 'ผู้เล่นคนนี้ใช้เวอร์ชันเก่า'); return; }
+  pl.friends = (pl.friends || []).filter(f => f.dv !== dv);
+  if (add) {
+    if (pl.friends.length >= 100) { toast('รายชื่อเพื่อนเต็ม', 'สูงสุด 100 คน'); return; }
+    pl.friends.push({ dv, nm: socName(id).slice(0, 16), c: CLASSES[g.c] ? g.c : 'knight', l: Math.round(num(g.l, 1)) });
+    socSend(id, { k: 'fr' }); toast('เพิ่มเพื่อนแล้ว', `${socName(id)} อยู่ในรายชื่อเพื่อนของคุณ`);
+  } else toast('ลบเพื่อนแล้ว', socName(id));
+  saveGame(); socCardDraw(); if (state === 'panel' && ptab === 'online') renderPanel();
+}
+function socWhisper(id) {
+  if (!socOn()) { toast('ต้องอยู่ในห้องออนไลน์', ''); return; }
+  SOC.wTo = id; net.chatCh = 'w'; socCardClose(); if (state === 'panel') closePanel();
+  openChat();
+  setTimeout(() => { const i = $('chatIn'); if (i) i.placeholder = `กระซิบถึง ${socName(id)} (เห็นแค่ 2 คน)`; document.querySelectorAll('#chatCh [data-ch]').forEach(b => b.classList.toggle('on', false)); }, 30);
+}
+function socInvite(id) {
+  if (!socOn()) return;
+  const me = selfId(); let L = partyOf(me);
+  if (!L) { partyAct('create'); L = me; }
+  if (partyOf(id) && partyOf(id) === L) { toast('อยู่ปาร์ตี้เดียวกันแล้ว', socName(id)); return; }
+  socSend(id, { k: 'pi', L }); toast('ส่งคำชวนเข้าปาร์ตี้แล้ว', `รอ ${socName(id)} ตอบรับ`);
+}
+/* ---------- the player card ---------- */
+function socCardOpen(id) {
+  SOC.card = { id, eq: null };
+  socCardDraw();
+}
+function socCardClose() { SOC.card = null; const c = $('socCard'); if (c) c.hidden = true; }
+function socLooks(g) {
+  const out = [];
+  try { if (g.cs && COSTUMES[g.cs]) out.push(['คอสตูม', COSTUMES[g.cs].name]); } catch (_) { /* ignore */ }
+  try { const lk = wlDecode(g.wl, g.c); if (lk) out.push(['อาวุธ', lk.skin && DGW[lk.skin] ? DGW[lk.skin].name : `ลวดลายขั้น ${lk.tier}`]); } catch (_) { /* ignore */ }
+  try { if (g.mo && MOUNTS[g.mo]) out.push(['พาหนะ', MOUNTS[g.mo].name]); } catch (_) { /* ignore */ }
+  try { if (g.pt && PETS[g.pt]) out.push(['สัตว์เลี้ยง', PETS[g.pt].name]); } catch (_) { /* ignore */ }
+  try { const a = auParse(g.au); if (a && AURAS[a.t]) out.push(['ออร่า', AURAS[a.t].name]); } catch (_) { /* ignore */ }
+  return out;
+}
+function socCardDraw() {
+  if (!SOC.card) return;
+  let c = $('socCard');
+  if (!c) {
+    c = document.createElement('div'); c.id = 'socCard'; c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', 'ข้อมูลผู้เล่น'); document.body.appendChild(c);
+    c.addEventListener('click', e => {
+      const b = e.target.closest('[data-s]'); if (!b || b.disabled || !SOC.card) return; audio();
+      const id = SOC.card.id, a = b.dataset.s;
+      if (a === 'x') socCardClose();
+      else if (a === 'w') socWhisper(id);
+      else if (a === 'p') socInvite(id);
+      else if (a === 'f+') socFriend(id, true);
+      else if (a === 'f-') socFriend(id, false);
+      else if (a === 'eq') { if (socSend(id, { k: 'iq' })) { SOC.card.eq = 'wait'; socCardDraw(); } }
+      else if (a === 'lk' && typeof pvpLockSet === 'function') { pvpLockSet(id); socCardClose(); }
+    });
+  }
+  const id = SOC.card.id, g = socG(id), C = CLASSES[g.c], here = net.remotes.has(id), r = net.remotes.get(id);
+  const T = g.tt && TITLES[g.tt] ? TITLES[g.tt] : null, fr = isFriend(g.dv), mapN = MAPS[Math.round(num(g.mp, -1))] ? MAPS[Math.round(num(g.mp))].name : '';
+  const looks = socLooks(g), eq = SOC.card.eq;
+  const eqHTML = Array.isArray(eq) ? `<ul class="sceq">${eq.map(([s, n, rr, p]) => `<li><small>${SLOT_NAME[s]}</small>${rr >= 0 ? `<b style="color:${RAR.css[rr]}">${esc(n)}</b><em>${RAR.name[rr]}</em>` : '<b class="dim">ว่าง</b>'}</li>`).join('')}</ul>`
+    : eq === 'wait' ? '<p class="note">กำลังขอข้อมูลอุปกรณ์…</p>' : '';
+  c.innerHTML = `<div class="schead"><div><b>${esc(socName(id))}</b><small>${C ? C.th : 'ผู้เล่น'} · Lv ${Math.round(num(g.l, 1))}${g.gn ? ' · กิลด์ ' + esc(String(g.gn).slice(0, 16)) : ''}</small></div><button class="pclose" data-s="x" aria-label="ปิด">✕</button></div>
+    ${T ? `<div class="sctt">${T.i} ${esc(T.n)}</div>` : ''}
+    <div class="scstat"><div><small>CP</small><b>${Math.round(num(g.cp)).toLocaleString()}</b></div><div><small>อยู่ที่</small><b>${esc(mapN || '-')}</b></div><div><small>สถานะ</small><b>${g.d ? 'หมดสติ' : here ? 'แมพเดียวกัน' : 'คนละแมพ'}</b></div></div>
+    ${looks.length ? `<ul class="sclook">${looks.map(([k, v]) => `<li><small>${k}</small><b>${esc(v)}</b></li>`).join('')}</ul>` : ''}
+    ${eqHTML}
+    <div class="scbtns">
+      <button class="btn" data-s="w">💬 กระซิบ</button>
+      <button class="btn" data-s="p" ${partyOf(id) && partyOf(id) === partyOf(selfId()) ? 'disabled' : ''}>👥 ชวนปาร์ตี้</button>
+      <button class="btn${fr ? '' : ' primary'}" data-s="${fr ? 'f-' : 'f+'}" ${g.dv ? '' : 'disabled'}>${fr ? 'ลบเพื่อน' : '➕ เพิ่มเพื่อน'}</button>
+      <button class="btn" data-s="eq" ${eq === 'wait' ? 'disabled' : ''}>🛡️ ดูอุปกรณ์</button>
+      ${r && net.pvp && typeof canPvp === 'function' && canPvp(r) ? '<button class="btn" data-s="lk">◎ ล็อกเป้า</button>' : ''}
+    </div>`;
+  c.hidden = false;
+}
+/* tap a player's name above their head (outside PvP) to open their card */
+{
+  const _ar = applyRemote;
+  applyRemote = function (p, g) {
+    _ar(p, g);
+    const r = net.remotes.get(p.peer);
+    if (r && r.plate && !r.plate.socHook && r.peer !== BOT_ID) {
+      r.plate.socHook = true;
+      r.plate.nm.addEventListener('pointerdown', ev => { if (typeof canPvp === 'function' && canPvp(r)) return; ev.stopPropagation(); ev.preventDefault(); audio(); socCardOpen(r.peer); });
+    }
+  };
+}
+/* whisper: the chat line goes only to that player */
+{
+  const _sc2 = sendChat;
+  sendChat = function (raw) {
+    if (typeof net !== 'undefined' && net.chatCh === 'w') {
+      const x = String(raw || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 60); if (!x) return;
+      if (!SOC.wTo || !socRoomIds().includes(SOC.wTo)) { toast('กระซิบไม่ได้', 'ผู้เล่นคนนั้นออกจากห้องแล้ว'); net.chatCh = 'all'; SOC.wTo = null; return; }
+      socSend(SOC.wTo, { k: 'w', x }); chatLine('all', `ถึง ${socName(SOC.wTo)} (กระซิบ)`, x); return;
+    }
+    return _sc2(raw);
+  };
+  const cc = $('chatCh'); if (cc) cc.addEventListener('click', e => { if (e.target.closest('[data-ch]')) SOC.wTo = null; });
+}
+/* friends + everyone in the room, on top of the Online tab */
+function friendsHTML() {
+  if (!Array.isArray(pl.friends)) pl.friends = [];
+  const room = socRoomIds();
+  const fl = pl.friends.map(f => { const id = socIdOfDv(f.dv); return `<div class="petrow"><div><b>${esc(f.nm)}</b><small>${CLASSES[f.c] ? CLASSES[f.c].th : ''} · ${id ? `<span class="on">● ออนไลน์ · ${esc((MAPS[Math.round(num(socG(id).mp, -1))] || {}).name || '')}</span>` : '<span class="dim">ไม่ได้อยู่ในห้องนี้</span>'}</small></div>${id ? `<button class="mini" data-act="socOpen" data-id="${esc(id)}">ดูข้อมูล</button><button class="mini" data-act="socW" data-id="${esc(id)}">กระซิบ</button>` : `<button class="mini" data-act="socDel" data-dv="${esc(f.dv)}">ลบ</button>`}</div>`; }).join('');
+  const rl = room.map(id => { const g = socG(id); return `<div class="petrow"><div><b>${esc(socName(id))}${isFriend(g.dv) ? ' ⭐' : ''}</b><small>${CLASSES[g.c] ? CLASSES[g.c].th : ''} · Lv ${Math.round(num(g.l, 1))} · ${esc((MAPS[Math.round(num(g.mp, -1))] || {}).name || '')}</small></div><button class="mini gold" data-act="socOpen" data-id="${esc(id)}">ดูข้อมูล</button></div>`; }).join('');
+  return `<section class="sec"><h3>เพื่อน<span>${pl.friends.length} คน</span></h3>${fl ? `<div class="pets">${fl}</div>` : '<p class="note">ยังไม่มีเพื่อน · แตะชื่อบนหัวผู้เล่น หรือกด "ดูข้อมูล" ในรายชื่อด้านล่าง แล้วกดเพิ่มเพื่อน</p>'}</section>
+  ${socOn() ? `<section class="sec"><h3>ผู้เล่นในห้อง<span>${room.length} คน</span></h3>${rl ? `<div class="pets">${rl}</div>` : '<p class="note">ยังไม่มีผู้เล่นอื่นในห้อง</p>'}</section>` : ''}`;
+}
+if (typeof onlineHTML === 'function') { const _oh = onlineHTML; onlineHTML = function () { return friendsHTML() + _oh(); }; }
+pcard.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const a = b.dataset.act; if (!['socOpen', 'socW', 'socDel'].includes(a)) return;
+  e.stopPropagation(); e.preventDefault(); audio();
+  if (a === 'socOpen') socCardOpen(b.dataset.id);
+  else if (a === 'socW') socWhisper(b.dataset.id);
+  else if (a === 'socDel') { pl.friends = (pl.friends || []).filter(f => f.dv !== b.dataset.dv); saveGame(); renderPanel(); }
+}, true);
+{
+  const st = document.createElement('style'); st.textContent = `
+  .pplate .nm{pointer-events:auto;cursor:pointer}
+  #socCard{position:fixed;z-index:40;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,92vw);max-height:86vh;overflow:auto;box-sizing:border-box;padding:14px;border-radius:16px;background:rgba(10,24,19,.97);border:1.5px solid var(--gold);box-shadow:0 18px 50px rgba(0,0,0,.6);color:var(--ink);display:flex;flex-direction:column;gap:10px}
+  #socCard[hidden]{display:none}
+  #socCard .schead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}#socCard .schead b{font-size:19px}#socCard .schead small{display:block;color:var(--muted);font-size:12.5px}
+  #socCard .sctt{font-size:13px;color:var(--gold)}
+  #socCard .scstat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  #socCard .scstat div,#socCard .sclook li,#socCard .sceq li{padding:6px 8px;border-radius:9px;background:rgba(255,255,255,.05);border:1px solid var(--edge)}
+  #socCard small{font-size:11px;color:var(--muted)}#socCard .scstat b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #socCard ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #socCard li b{display:block;font-size:12.5px;line-height:1.25}#socCard li em{font-style:normal;font-size:10.5px;color:var(--muted)}#socCard li .dim{color:var(--muted)}
+  #socCard .scbtns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#socCard .scbtns .btn{min-height:42px}
+  #socAsk{position:fixed;z-index:45;left:50%;top:calc(80px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(360px,90vw);padding:12px 14px;border-radius:14px;background:rgba(10,24,19,.97);border:1.5px solid var(--gold);box-shadow:0 12px 30px rgba(0,0,0,.55);color:var(--ink)}
+  #socAsk[hidden]{display:none}#socAsk p{margin:0 0 10px;font-size:14.5px}
+  .petrow .on{color:#7dffb8}.petrow .dim{color:var(--muted)}`;
   document.head.appendChild(st);
 }
 
