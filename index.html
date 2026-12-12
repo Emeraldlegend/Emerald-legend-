@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="th">
 <head>
-<meta name="game-ver" content="104">
+<meta name="game-ver" content="106">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
@@ -8172,7 +8172,7 @@ const Q = { stage: 0, prog: 0 };
 const SAVE_KEY = 'emerald-legends-v1';
 const saveData = () => ({
   v: 2, arena: arnSave(), ttl: ttlSave(), cls: pl.cls, level: pl.level, exp: pl.exp, gold: pl.gold, potions: pl.potions, mpots: pl.mpots, stage: Q.stage, prog: Q.prog, bossDefeated,
-  attr: pl.attr, reb: pl.reb || 0, adv: pl.adv ? 1 : 0, reb2: pl.reb2 || 0, friends: pl.friends || [], luckc: pl.luckc || 0, luckOn: pl.luckOn ? 1 : 0, rbv: 2, stp: pl.stp, sp: pl.sp, skl: pl.skl, path: pl.path, bag: pl.bag, eq: pl.eq, autoSell: pl.autoSell, bounty: pl.bounty, kills: pl.kills, itemId, pvpKills: pl.pvpKills || 0,
+  attr: pl.attr, reb: pl.reb || 0, adv: pl.adv ? 1 : 0, reb2: pl.reb2 || 0, autoReb: pl.autoReb || 0, friends: pl.friends || [], luckc: pl.luckc || 0, luckOn: pl.luckOn ? 1 : 0, rbv: 2, stp: pl.stp, sp: pl.sp, skl: pl.skl, path: pl.path, bag: pl.bag, eq: pl.eq, autoSell: pl.autoSell, bounty: pl.bounty, kills: pl.kills, itemId, pvpKills: pl.pvpKills || 0,
   tickets: pl.tickets, gifts: pl.giftsGot || [], rev: pl.rev || 0, pity: pl.pity, pets: pl.pets, petOn: pl.petOn, mounts: pl.mounts, mountOn: pl.mountOn, riding: pl.riding, auras: pl.auras, auraOn: pl.auraOn, wfxOn: pl.wfxOn, auraCol: pl.auraCol, cosCol: pl.cosCol, runes: pl.runes, runeDust: pl.runeDust, cslots: pl.cardSlots, rslots: pl.runeSlots, lbPose: pl.lbPose || '', cards: pl.cards, stones: pl.stones || 0, cos: pl.cos, cosOwned: pl.cosOwned, map: dg.on ? dg.ret : pl.map, dgBest: pl.dgBest, dgRec: { f: pl.dgRec.f, d: Math.round(pl.dgRec.d) }, dgClaim: pl.dgClaim, duelW: pl.duelW || 0, duelL: pl.duelL || 0, dgBE: pl.dgBE || 0, dgBH: pl.dgBH || 0, dgBV: pl.dgBV || 0, dgClV: pl.dgClV || [], dgClE: pl.dgClE || [], dgClH: pl.dgClH || [], cosTix: pl.cosTix, wpnTix: pl.wpnTix, daily: DQ, prot: pl.prot || 0, protOn: !!pl.protOn, sid: pl.sid, mats: pl.mats, guild: pl.guild,
 });
 
@@ -10336,7 +10336,7 @@ function startGame(save) {
   dqLoad(save?.daily); arnLoad(save?.arena); ttlLoad(save?.ttl);
   pl.attr = Object.assign({ str: 0, vit: 0, agi: 0, int: 0, dex: 0, luk: 0 }, save?.attr || {});
   for (const k in pl.attr) if (!ATTR_TH[k]) delete pl.attr[k]; else pl.attr[k] = Math.max(0, Math.round(num(pl.attr[k])));
-  pl.stp = save?.stp ?? (pl.level - 1) * 3; pl.sp = save?.sp ?? (pl.level - 1); pl.reb = clamp(Math.round(num(save?.reb)), 0, 999); pl.adv = save?.adv ? 1 : 0; pl.friends = Array.isArray(save?.friends) ? save.friends.filter(f => f && typeof f.dv === 'string').slice(0, 100).map(f => ({ dv: f.dv.slice(0, 48), nm: String(f.nm || '').slice(0, 16), c: CLASSES[f.c] ? f.c : 'knight', l: Math.round(num(f.l, 1)) })) : []; pl.reb2 = clamp(Math.round(num(save?.reb2)), 0, 999); pl.luckc = clamp(Math.round(num(save?.luckc)), 0, 99999); pl.luckOn = !!save?.luckOn; pl.rbv = save?.rbv || 0;
+  pl.stp = save?.stp ?? (pl.level - 1) * 3; pl.sp = save?.sp ?? (pl.level - 1); pl.reb = clamp(Math.round(num(save?.reb)), 0, 999); pl.adv = save?.adv ? 1 : 0; pl.autoReb = clamp(Math.round(num(save?.autoReb)), 0, 2); pl.friends = Array.isArray(save?.friends) ? save.friends.filter(f => f && typeof f.dv === 'string').slice(0, 100).map(f => ({ dv: f.dv.slice(0, 48), nm: String(f.nm || '').slice(0, 16), c: CLASSES[f.c] ? f.c : 'knight', l: Math.round(num(f.l, 1)) })) : []; pl.reb2 = clamp(Math.round(num(save?.reb2)), 0, 999); pl.luckc = clamp(Math.round(num(save?.luckc)), 0, 99999); pl.luckOn = !!save?.luckOn; pl.rbv = save?.rbv || 0;
   if (pl.reb > 0 && pl.rbv < 2) {   // rebirths made under the first rules (reset to Lv 1 with stats wiped): put the character back to before it, money refunded
     let paid = 0; for (let i = 1; i <= pl.reb; i++) paid += i * 1000000;
     const spentAttr = Object.values(pl.attr).reduce((a, v) => a + (v || 0), 0), spentSk = (Array.isArray(save?.skl) ? save.skl : []).reduce((a, v) => a + Math.max(0, (Math.round(+v) || 1) - 1), 0);
@@ -10546,7 +10546,7 @@ function renderPanelRaw(soft = false) {
   const shopOK = nearShrine();
   const tabs = [['hub', '☰ เมนู'], ['char', 'ตัวละคร'], ['bag', 'กระเป๋า'], ['map', 'แผนที่'], ['mapinfo', 'มอนสเตอร์'], ['card', 'การ์ด'], ['rune', 'รูน'], ['cls', 'คลาส'], ['gacha', 'สุ่ม'], ['shop', 'ร้านค้า'], ...(inSky() ? [['sky', 'โรงตีเทพ']] : []), ['market', 'ตลาด'], ['daily', 'เควสประจำ'], ['arena', 'อารีน่า'], ['title', 'ฉายา'], ['online', 'ออนไลน์']];
   const html = `<div class="ptabs" role="tablist">${tabs.map(([k, l]) => `<button class="ptab${ptab === k ? ' on' : ''}" role="tab" aria-selected="${ptab === k}" data-act="tab" data-tab="${k}" ${k === 'shop' && !shopOK ? 'disabled title="ใช้ได้ที่ศาลเจ้ากลางป่า"' : ''}>${l}${k === 'char' && (pl.stp || pl.sp) ? ' •' : ''}</button>`).join('')}<button class="pclose" data-act="close" aria-label="ปิด">×</button></div>
-  <div class="pbody">${ptab === 'hub' ? hubHTML() : ptab === 'mapinfo' ? mapInfoHTML() : ptab === 'sky' ? skyHTML() : ptab === 'market' ? marketHTML() : ptab === 'cosc' ? coscHTML() : ptab === 'arena' ? arenaHTML() : ptab === 'title' ? titleHTML() : ptab === 'daily' ? dailyHTML() : ptab === 'char' ? charHTML() + advHTML() + rebHTML() + reb2HTML() + towerStatHTML() : ptab === 'bag' ? bagHTML() : ptab === 'online' ? onlineHTML() : ptab === 'rune' ? runeHTML() : ptab === 'card' ? cardHTML() : ptab === 'cls' ? clsHTML() : ptab === 'rank' ? rankHTML() : greetFor(ptab) + (ptab === 'gacha' ? gachaHTML() : ptab === 'map' ? (inSky() ? rrDgHTML() + mapHTML() : TOWN.greet && TOWN.greet.id === 'gate' && MAP.town ? runeDgHTML() + stoneDgHTML() + dungeonHTML() + mapHTML() : mapHTML()) : shopHTML())}</div>`;
+  <div class="pbody">${ptab === 'hub' ? hubHTML() : ptab === 'mapinfo' ? mapInfoHTML() : ptab === 'sky' ? skyHTML() : ptab === 'market' ? marketHTML() : ptab === 'cosc' ? coscHTML() : ptab === 'arena' ? arenaHTML() : ptab === 'title' ? titleHTML() : ptab === 'daily' ? dailyHTML() : ptab === 'char' ? charHTML() + advHTML() + rebHTML() + reb2HTML() + autoRebHTML() + towerStatHTML() : ptab === 'bag' ? bagHTML() : ptab === 'online' ? onlineHTML() : ptab === 'rune' ? runeHTML() : ptab === 'card' ? cardHTML() : ptab === 'cls' ? clsHTML() : ptab === 'rank' ? rankHTML() : greetFor(ptab) + (ptab === 'gacha' ? gachaHTML() : ptab === 'map' ? (inSky() ? rrDgHTML() + mapHTML() : TOWN.greet && TOWN.greet.id === 'gate' && MAP.town ? runeDgHTML() + stoneDgHTML() + dungeonHTML() + mapHTML() : mapHTML()) : shopHTML())}</div>`;
   // live refresh: leave the DOM alone when nothing changed, so a tap that is in progress still lands on its button
   if (soft && html === pcard._html) return;
   // ...and while the player is typing into a box in the window (a price, a name), don't rebuild it under their fingers
@@ -16863,6 +16863,7 @@ function clientFx(m) {
 function clientOnData(m) {
   if (!m || typeof m !== 'object') return;
   if (m.t === 's') {
+    mp.lastS = performance.now(); if (mp.stale) { mp.stale = false; dbg('เจ้าห้องกลับมาแล้ว'); }
     const mi = Math.round(num(m.m, -1));
     if (Array.isArray(m.ho)) mp.order = m.ho.filter(x => typeof x === 'string').slice(0, CH_MAX);
     if (typeof m.hn === 'string') mp.hostName = m.hn.slice(0, 16);
@@ -17956,7 +17957,7 @@ setInterval(() => {
   } catch (e) { console.warn('boss claim', e); }
 }, 1000);
 /* ---------- auto update: every player reloads into the newest version on their own ---------- */
-const GAME_VER = 104;
+const GAME_VER = 106;
 const VER = { going: false, t: 0, act: -1e9 };
 ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { VER.act = performance.now(); }, { capture: true, passive: true }));
 function verOnline() { return /^https?:$/.test(location.protocol) && !/claude\.ai|claudeusercontent|localhost|127\.0\.0\.1/.test(location.host); }
@@ -20715,6 +20716,130 @@ pcard.addEventListener('click', e => {
   .petrow .on{color:#7dffb8}.petrow .dim{color:var(--muted)}`;
   document.head.appendChild(st);
 }
+
+
+/* ---------- problem report: errors + freezes with what was happening, copyable from the Online tab ---------- */
+const DBG = { log: [], last: '-', lastF: performance.now() };
+function dbg(s) { try { DBG.log.push(`[${new Date().toLocaleTimeString('th-TH')}] ${s}`); if (DBG.log.length > 80) DBG.log.shift(); } catch (_) { /* never break the game */ } }
+const dbgNote = s => { DBG.last = s; };
+addEventListener('error', e => dbg(`ERR ${String(e.message || '').slice(0, 160)} @${String(e.filename || '').split('/').pop()}:${e.lineno || 0}`));
+addEventListener('unhandledrejection', e => dbg(`REJ ${String(e.reason && e.reason.message || e.reason).slice(0, 160)}`));
+document.addEventListener('visibilitychange', () => { DBG.lastF = performance.now(); });
+(function dbgWatch() {
+  const n = performance.now(), gap = n - DBG.lastF;
+  if (gap > 700 && !document.hidden) { let rc = 0, ec = 0; try { rc = net.remotes.size; ec = enemies.length; } catch (_) { /* ignore */ } dbg(`ค้าง ${Math.round(gap)}ms · แมพ ${pl.map} · ผู้เล่นใกล้ ${rc} · มอน ${ec} · ก่อนหน้า: ${DBG.last}`); }
+  DBG.lastF = n; requestAnimationFrame(dbgWatch);
+})();
+{
+  const _tt = travelTo; travelTo = function (i) { dbgNote(`เดินทางไปแมพ ${i}`); return _tt(i); };
+  const _wa = warmAdd; warmAdd = function (o, cur) {
+    const t0 = performance.now(); dbgNote('เตรียมภาพผู้เล่นอื่น');
+    return _wa(o, () => { const r = cur(); const ms = performance.now() - t0; if (ms > 400) dbg(`เตรียมภาพผู้เล่นอื่นใช้ ${Math.round(ms)}ms`); return r; });
+  };
+  const _ar3 = applyRemote; applyRemote = function (p, g) { const had = net.remotes.has(p.peer); if (!had) dbgNote(`เจอผู้เล่น ${String(g && g.nm || p.peer).slice(0, 16)} (${g && g.c})`); const r = _ar3(p, g); if (!had && net.remotes.has(p.peer)) dbg(`เจอผู้เล่น ${String(g && g.nm || '').slice(0, 16)} · ${g && g.c} · ชุด ${g && g.cs || '-'} · พาหนะ ${g && g.mo || '-'}`); return r; };
+}
+function dbgReport() {
+  let gpu = '-', par = '-';
+  try { const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); par = gl.getExtension('KHR_parallel_shader_compile') ? 'มี' : 'ไม่มี'; } catch (_) { /* ignore */ }
+  let room = '-'; try { room = `${mp.mode} · ${mpRoomCount()} คน`; } catch (_) { /* ignore */ }
+  return [`Emerald v${(document.querySelector('meta[name="game-ver"]') || {}).content || '?'} · ${room} · แมพ ${pl.map} · Lv ${pl.level}`, `จอ ${innerWidth}x${innerHeight} · ${navigator.userAgent.slice(0, 120)}`, `GPU ${String(gpu).slice(0, 80)} · คอมไพล์เบื้องหลัง ${par}`, ...DBG.log.slice(-40)].join('\n');
+}
+function dbgHTML() {
+  const n = DBG.log.filter(s => /ค้าง|ERR|REJ/.test(s)).length;
+  return `<section class="sec"><h3>รายงานปัญหา<span>${n ? `พบ ${n} รายการ` : 'ยังไม่พบปัญหา'}</span></h3><p class="note">ถ้าเกมค้างหรือบัค กดคัดลอกแล้ววางส่งให้ผู้พัฒนา · ข้อมูลมีแค่เวอร์ชัน จอ การ์ดจอ และเหตุการณ์ในเกม ไม่มีโค้ดซิงก์หรือข้อมูลส่วนตัว</p><div class="row2"><button class="btn" data-act="dbgCopy">คัดลอกรายงานปัญหา</button></div><textarea id="dbgTxt" readonly hidden style="width:100%;height:140px;margin-top:8px;font-size:11px"></textarea></section>`;
+}
+if (typeof onlineHTML === 'function') { const _oh2 = onlineHTML; onlineHTML = function () { return _oh2() + dbgHTML(); }; }
+pcard.addEventListener('click', e => {
+  const b = e.target.closest('[data-act="dbgCopy"]'); if (!b) return;
+  e.stopPropagation(); e.preventDefault(); audio();
+  const txt = dbgReport(), ta = $('dbgTxt');
+  const fallback = () => { if (ta) { ta.hidden = false; ta.value = txt; ta.focus(); ta.select(); } toast('เลือกข้อความแล้ว', 'กดค้างแล้วคัดลอกได้เลย'); };
+  try { navigator.clipboard.writeText(txt).then(() => toast('คัดลอกรายงานแล้ว', 'วางส่งให้ผู้พัฒนาได้เลย'), fallback); } catch (_) { fallback(); }
+}, true);
+
+
+/* ---------- the graphics card dropped the game's 3D (out of memory on phones): recover instead of a frozen picture ---------- */
+{
+  const cv = renderer.domElement;
+  cv.addEventListener('webglcontextlost', e => {
+    e.preventDefault(); dbg('การ์ดจอรีเซ็ตภาพ (webglcontextlost) · แมพ ' + pl.map);
+    const ov = document.createElement('div'); ov.id = 'glLost'; ov.setAttribute('role', 'status'); ov.textContent = 'การ์ดจอหน่วยความจำเต็ม · กำลังกู้คืนภาพ…'; document.body.appendChild(ov);
+    const t = setTimeout(() => {
+      try { saveGame(); } catch (_) { /* ignore */ }
+      try { sessionStorage.setItem('emerald-autocont', '1'); } catch (_) { /* ignore */ }
+      let h = ''; try { if (mp.mode !== 'solo' && mp.code) h = isCh(mp.code) ? '#ch-1' : '#join-' + mp.code; } catch (_) { /* offline */ }
+      ov.textContent = 'กำลังโหลดเกมใหม่ เซฟไว้แล้ว…';
+      try { history.replaceState(null, '', location.pathname + location.search + h); } catch (_) { /* ignore */ }
+      location.reload();
+    }, 2500);
+    cv.addEventListener('webglcontextrestored', () => { clearTimeout(t); ov.remove(); dbg('การ์ดจอกู้คืนภาพแล้ว'); }, { once: true });
+  }, false);
+  try { if (sessionStorage.getItem('emerald-autocont')) { sessionStorage.removeItem('emerald-autocont'); setTimeout(() => { const b = document.querySelector('[data-act=continue]'); if (b) b.click(); }, 700); } } catch (_) { /* ignore */ }
+  const st = document.createElement('style'); st.textContent = '#glLost{position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:rgba(5,12,10,.85);color:var(--gold);font-size:18px;font-weight:600;text-align:center;padding:20px}';
+  document.head.appendChild(st);
+}
+
+
+/* ---------- online: the room's world must not stop with the host ---------- */
+/* the host went quiet (app in the background, phone locked): play this map on your own until the host is back */
+setInterval(() => {
+  try {
+    if (mp.mode !== 'client' || mp.away || dg.on || document.hidden || state === 'menu' || !mp.lastS) return;
+    if (performance.now() - mp.lastS > 4000) {
+      mp.stale = true; goAway(true);
+      toast('เจ้าห้องไม่ตอบสนอง', 'เจ้าห้องอาจพักเกมหรือสลับแอป · เล่นแมพนี้แยกไปก่อน เจ้าห้องกลับมาแล้วจะรวมกันเอง');
+      dbg('เจ้าห้องเงียบเกิน 4 วินาที → เล่นแยกชั่วคราว');
+    }
+  } catch (_) { /* offline build */ }
+}, 1000);
+document.addEventListener('visibilitychange', () => { try { if (!document.hidden && mp.mode === 'client') mp.lastS = performance.now(); } catch (_) { /* ignore */ } });
+
+
+/* the host switched apps for a while: hand the room to the next player instead of freezing everyone, and come back as a guest */
+{
+  let bgT = null, bgCode = '';
+  document.addEventListener('visibilitychange', () => {
+    try {
+      if (document.hidden) {
+        clearTimeout(bgT);
+        if (mp.mode === 'host' && mp.players.size > 0 && mp.code) bgT = setTimeout(() => {
+          if (!document.hidden || mp.mode !== 'host' || !mp.players.size || dg.on) return;
+          bgCode = mp.code; dbg('สลับแอปนานขณะเป็นเจ้าห้อง → ส่งต่อเจ้าห้องให้เพื่อน');
+          try { saveGame(); } catch (_) { /* ignore */ }
+          mpLeave(); arriveMap();
+        }, 6000);
+      } else {
+        clearTimeout(bgT);
+        if (bgCode && mp.mode === 'solo') {
+          const c = bgCode; bgCode = '';
+          setTimeout(() => {
+            if (mp.mode !== 'solo' || mp.joining) return;
+            if (isCh(c)) { mp.pendingCh = c; LOBBY.t = 0; chTry(c); } else mpJoin(c);
+            toast('กำลังกลับเข้าห้องเดิม', 'ระหว่างที่สลับแอป เพื่อนเป็นเจ้าห้องแทนเพื่อไม่ให้เกมของเพื่อนค้าง');
+          }, 600);
+        }
+      }
+    } catch (err) { dbg('handover ' + (err && err.message)); }
+  });
+}
+
+
+/* ---------- auto rebirth: rebirth by itself the moment the level and the gold allow it ---------- */
+function autoRebHTML() {
+  const v = pl.autoReb || 0;
+  return `<section class="sec"><h3>จุติอัตโนมัติ<span>${v ? 'เปิดอยู่' : 'ปิด'}</span></h3>
+    <div class="alloc"><div>เมื่อถึงเงื่อนไขให้จุติเอง<small>ต้องมีทองพอค่าจุติ · ไม่จุติตอนอยู่ในดันเจี้ยน สนามประลอง หรือหมดสติ · เซฟให้ทุกครั้ง</small></div><b></b>
+    <select id="autoReb" aria-label="จุติอัตโนมัติ"><option value="0" ${v === 0 ? 'selected' : ''}>ปิด</option><option value="1" ${v === 1 ? 'selected' : ''}>จุติ Lv ${MAXLV} อัตโนมัติ</option>${pl.adv ? `<option value="2" ${v === 2 ? 'selected' : ''}>จุติสวรรค์ Lv ${LV_TOP} อัตโนมัติ</option>` : ''}</select><span></span></div>
+    ${pl.adv && v === 1 ? `<p class="note">พัฒนาคลาสแล้ว ถ้าเลือกจุติ Lv ${MAXLV} จะจุติทันทีที่ถึง ${MAXLV} และไม่ได้ไปต่อถึง ${LV_TOP}</p>` : ''}</section>`;
+}
+pcard.addEventListener('change', e => { if (e.target.id === 'autoReb') { pl.autoReb = clamp(+e.target.value || 0, 0, pl.adv ? 2 : 1); saveGame(); renderPanel(); } });
+setInterval(() => {
+  try {
+    const v = pl.autoReb || 0; if (!v || pl.dead || dg.on || (MAP && (MAP.duel || MAP.dungeon)) || !(state === 'play' || state === 'panel')) return;
+    if (v === 1 && pl.level >= MAXLV && pl.gold >= rebCost()) { doRebirth(); dbg('จุติอัตโนมัติ Lv ' + MAXLV); }
+    else if (v === 2 && pl.adv && pl.level >= LV_TOP && pl.gold >= reb2Cost()) { doRebirth2(); dbg('จุติสวรรค์อัตโนมัติ'); }
+  } catch (_) { /* ignore */ }
+}, 1500);
 
 </script>
 </body>
