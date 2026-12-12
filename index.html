@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="th">
 <head>
-<meta name="game-ver" content="107">
+<meta name="game-ver" content="108">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
@@ -848,7 +848,7 @@ const GFX_PRESET = {
   bal: { res: 1, bloom: true, shadow: false, fx: 0.7, fps: 60 },
   high: { res: 2, bloom: true, shadow: true, fx: 1, fps: 60 },
 };
-const GFX = Object.assign({}, lowPower ? GFX_PRESET.bal : GFX_PRESET.high, { showFps: false, xmus: true, xsnow: true, autoHp: 0, autoMp: 0, glow: 1, shake: true, circ: true, ofx: true, dnum: true, crowd: 0 });
+const GFX = Object.assign({}, lowPower ? GFX_PRESET.bal : GFX_PRESET.high, { showFps: false, xmus: true, xsnow: true, autoHp: 0, autoMp: 0, glow: 1, shake: true, circ: true, ofx: true, dnum: true, crowd: 0, lclick: 1 });
 try { const g = JSON.parse(localStorage.getItem(GFX_KEY) || 'null'); if (g && typeof g === 'object') for (const k in GFX) if (typeof g[k] === typeof GFX[k]) GFX[k] = g[k]; } catch (_) { /* no storage */ }
 let fpsEl = null, fpsN = 0, fpsT = 0, lastFrame = 0;
 function applyGfx() {
@@ -9809,7 +9809,7 @@ function refreshSkillHUD() {
     b.innerHTML = svgIcon(ICONS[s.icon]) + `<span class="k">${SK_KEYS[i]}</span><span class="lk">Lv ${skLv(i)}</span>`;
     b.setAttribute('aria-label', s.name); b.title = `${s.name} · ${s.mp} MP · ${s.desc}`;
   });
-  $('keys').innerHTML = `<kbd>WASD</kbd>เดิน · <kbd>คลิก</kbd>โจมตี · ${P.skills.map((s, i) => `<kbd>${SK_KEYS[i]}</kbd>${s.name}`).join(' · ')} · <kbd>Space</kbd>พุ่งหลบ · <kbd>H</kbd>ยา · <kbd>T</kbd>ออโต้ · <kbd>C</kbd>ตัวละคร · <kbd>B</kbd>กระเป๋า`;
+  $('keys').innerHTML = `${GFX.lclick ? '<kbd>คลิกพื้น</kbd>เดิน · <kbd>คลิกมอน</kbd>ตี · ' : ''}<kbd>WASD</kbd>เดิน · <kbd>${GFX.lclick ? 'กดค้างบนมอน' : 'คลิก'}</kbd>โจมตี · ${P.skills.map((s, i) => `<kbd>${SK_KEYS[i]}</kbd>${s.name}`).join(' · ')} · <kbd>Space</kbd>พุ่งหลบ · <kbd>H</kbd>ยา · <kbd>T</kbd>ออโต้ · <kbd>C</kbd>ตัวละคร · <kbd>B</kbd>กระเป๋า`;
 }
 function pathCardsHTML(k, sel, act) {
   return `<div class="paths">${PATHS[k].map((p, i) => `<button class="pathc${i === sel ? ' on' : ''}" data-act="${act}" data-p="${i}" aria-pressed="${i === sel}"><small>สาย ${i + 1} · ${p.tag}</small><b>${p.th}</b><span>${p.en}</span></button>`).join('')}</div>`;
@@ -10010,7 +10010,7 @@ function showOverlay(html) { ovPanel.innerHTML = html; overlay.hidden = false; $
 function hideOverlay() { overlay.hidden = true; $('hud').hidden = false; $('actions').hidden = false; }
 const controlsHTML = () => document.body.classList.contains('touch')
   ? `<div class="controls"><kbd>จอยซ้าย</kbd><span>เดิน</span><kbd>ปุ่มใหญ่</kbd><span>กดค้างเพื่อโจมตี (เล็งเป้าใกล้สุดอัตโนมัติ)</span><kbd>Q · E · R</kbd><span>สกิลประจำสาย (R ปลดล็อก Lv 10)</span><kbd>ปุ่มทอง</kbd><span>อันติเมท ปลดล็อก Lv 20</span><kbd>»</kbd><span>พุ่งหลบ ไม่โดนโจมตีชั่วขณะ</span><kbd>AUTO</kbd><span>ล่าอัตโนมัติ เดินหาศัตรู ใช้สกิล และดื่มยาเอง</span></div>`
-  : `<div class="controls"><kbd>WASD</kbd><span>เดิน</span><kbd>คลิกค้าง</kbd><span>โจมตีไปทางเมาส์</span><kbd>Q · E · R</kbd><span>สกิลประจำสาย (R ปลดล็อก Lv 10)</span><kbd>X</kbd><span>อันติเมท (ปลดล็อก Lv 20)</span><kbd>Space</kbd><span>พุ่งหลบ</span><kbd>H</kbd><span>ดื่มยา</span><kbd>T</kbd><span>ล่าอัตโนมัติ</span><kbd>C · B · M</kbd><span>ตัวละคร · กระเป๋า · แผนที่</span><kbd>F</kbd><span>ร้านค้า (ที่ศาลเจ้า)</span><kbd>Esc</kbd><span>พักเกม</span></div>`;
+  : `<div class="controls">${GFX.lclick ? '<kbd>คลิกซ้ายที่พื้น</kbd><span>เดินไปตรงนั้น (กดค้างเพื่อเดินตามเมาส์)</span><kbd>คลิกซ้ายที่มอน</kbd><span>เดินเข้าไปตีจนตาย</span>' : '<kbd>คลิกค้าง</kbd><span>โจมตีไปทางเมาส์</span>'}<kbd>WASD</kbd><span>เดิน</span><kbd>Q · E · R</kbd><span>สกิลประจำสาย (R ปลดล็อก Lv 10)</span><kbd>X</kbd><span>อันติเมท (ปลดล็อก Lv 20)</span><kbd>Space</kbd><span>พุ่งหลบ</span><kbd>H</kbd><span>ดื่มยา</span><kbd>T</kbd><span>ล่าอัตโนมัติ</span><kbd>C · B · M</kbd><span>ตัวละคร · กระเป๋า · แผนที่</span><kbd>F</kbd><span>ร้านค้า (ที่ศาลเจ้า)</span><kbd>Esc</kbd><span>พักเกม</span></div>`;
 function clsInfoHTML(k) {
   const c = CLASSES[k], b = c.bars;
   const bar = (l, v) => `<div class="stat">${l}<i style="--v:${Math.round(v * 100)}%"></i></div>`;
@@ -10058,6 +10058,7 @@ function gfxHTML() {
     ${row('ความแรงแสงเรือง', 'glow', [[0.35, 'เบา'], [0.65, 'กลาง'], [1, 'เต็ม']])}
     ${row('วงเวทตอนใช้สกิล', 'circ', [[1, 'เปิด'], [0, 'ปิด']])}
     ${row('เอฟเฟกต์ผู้เล่นอื่น', 'ofx', [[1, 'เปิด'], [0, 'ปิด']])}
+    ${row('คลิกซ้าย (เมาส์)', 'lclick', [[1, 'เดิน'], [0, 'โจมตี']])}
     ${row('โหมดคนเยอะ', 'crowd', [[0, 'อัตโนมัติ'], [1, 'เปิดตลอด'], [2, 'ปิด']])}
     ${row('ตัวเลขดาเมจ', 'dnum', [[1, 'เปิด'], [0, 'ปิด']])}
     ${row('จอสั่น', 'shake', [[1, 'เปิด'], [0, 'ปิด']])}
@@ -13201,6 +13202,7 @@ function update(dt) {
     autoHunt(dt, ah); mx = ah.x; mz = ah.z; ml = Math.hypot(mx, mz);
     if (ml > 1) { mx /= ml; mz /= ml; ml = 1; }
   }
+  if (typeof CM !== 'undefined' && (CM.dest || CM.tgt)) { const r = cmStep(dt, ml); if (r) { mx = r.x; mz = r.z; ml = Math.hypot(mx, mz); if (r.atk) ah.atk = true; } }
   moveVec.x = mx; moveVec.z = mz;
   if (pl.dead) ml = 0;
   pl.mv += ((ml > 0.1 ? ml : 0) - pl.mv) * Math.min(1, dt * 10);
@@ -17971,7 +17973,7 @@ setInterval(() => {
   } catch (e) { console.warn('boss claim', e); }
 }, 1000);
 /* ---------- auto update: every player reloads into the newest version on their own ---------- */
-const GAME_VER = 107;
+const GAME_VER = 108;
 const VER = { going: false, t: 0, act: -1e9 };
 ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { VER.act = performance.now(); }, { capture: true, passive: true }));
 function verOnline() { return /^https?:$/.test(location.protocol) && !/claude\.ai|claudeusercontent|localhost|127\.0\.0\.1/.test(location.host); }
@@ -20854,6 +20856,49 @@ setInterval(() => {
     else if (v === 2 && pl.adv && pl.level >= LV_TOP && pl.gold >= reb2Cost()) { doRebirth2(); dbg('จุติสวรรค์อัตโนมัติ'); }
   } catch (_) { /* ignore */ }
 }, 1500);
+
+
+/* ---------- click to move: left click on the ground walks there, on a monster walks up and attacks it ---------- */
+const CM = { dest: null, tgt: null, held: false, t: 0, lx: 0, lz: 0, stuck: 0 };
+function cmGround(ev) { aim.ndc.set(ev.clientX / innerWidth * 2 - 1, -(ev.clientY / innerHeight) * 2 + 1); ray.setFromCamera(aim.ndc, camera); const P = new V3(); return ray.ray.intersectPlane(groundPlane, P) ? P : null; }
+function cmPick(P) { let best = null, bd = Infinity; for (const e of enemies) { if (!e.alive) continue; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < e.r + 1.3 && d < bd) { bd = d; best = e; } } return best; }
+function cmClear() { CM.dest = null; CM.tgt = null; CM.t = 0; CM.stuck = 0; }
+function cmReach() { const C = CLASSES[pl.cls]; return C.attack === 'melee' || isHammer() ? Math.max(1.1, ((C.melee && C.melee.r) || 2) - 0.35) : 9; }
+function cmStep(dt, ml) {
+  if (ml > 0.1 || pl.dead || state !== 'play' || pl.dashT > 0) { if (ml > 0.1 || pl.dead) cmClear(); return null; }
+  CM.t += dt;
+  if (CM.tgt) {
+    const e = CM.tgt; if (!e.alive || CM.t > 30) { cmClear(); return null; }
+    const dx = e.x - pl.x, dz = e.z - pl.z, d = Math.hypot(dx, dz) || 0.001;
+    if (d - e.r > cmReach()) return cmMove(dx / d, dz / d, dt);
+    CM.stuck = 0; pl.aimAngle = Math.atan2(dx, dz); pl.aimHold = 0.2; return { x: 0, z: 0, atk: true };
+  }
+  const dx = CM.dest.x - pl.x, dz = CM.dest.z - pl.z, d = Math.hypot(dx, dz);
+  if (d < 0.35 || CM.t > 12) { if (!CM.held) cmClear(); return null; }
+  return cmMove(dx / d, dz / d, dt);
+}
+function cmMove(x, z, dt) {
+  if (Math.hypot(pl.x - CM.lx, pl.z - CM.lz) < 0.02) CM.stuck += dt; else CM.stuck = 0;
+  CM.lx = pl.x; CM.lz = pl.z;
+  if (CM.stuck > 0.6 && !CM.held) { cmClear(); return null; }
+  return { x, z, atk: false };
+}
+canvas.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse' || e.button !== 0 || !GFX.lclick || state !== 'play') return;
+  e.stopImmediatePropagation(); audio();
+  const P = cmGround(e); aim.active = true; if (!P) return;
+  const en = cmPick(P); cmClear(); CM.held = true;
+  if (en) { CM.tgt = en; ringFx(en.x, en.z, hdr(2.6, 0.5, 0.4), 0.3, en.r + 0.6, 0.35); }
+  else { CM.dest = P; ringFx(P.x, P.z, hdr(0.5, 2.4, 1.3), 0.15, 0.7, 0.4); }
+}, true);
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || !CM.held || !GFX.lclick || state !== 'play') return;
+  if (CM.tgt) return;   // holding on a monster keeps attacking it
+  const P = cmGround(e); if (P) { CM.dest = P; CM.t = 0; }
+});
+addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && e.button === 0) CM.held = false; });
+addEventListener('blur', () => { CM.held = false; });
+{ const _aimT = aimTarget; aimTarget = function () { const e = CM.tgt; if (e && e.alive && Math.hypot(e.x - pl.x, e.z - pl.z) - e.r < cmReach() + 1) return new V3(e.x, 0, e.z); return _aimT(); }; }
 
 </script>
 </body>
