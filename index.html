@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="th">
 <head>
-<meta name="game-ver" content="112">
+<meta name="game-ver" content="114">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
@@ -17974,7 +17974,7 @@ setInterval(() => {
   } catch (e) { console.warn('boss claim', e); }
 }, 1000);
 /* ---------- auto update: every player reloads into the newest version on their own ---------- */
-const GAME_VER = 112;
+const GAME_VER = 114;
 const VER = { going: false, t: 0, act: -1e9 };
 ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { VER.act = performance.now(); }, { capture: true, passive: true }));
 function verOnline() { return /^https?:$/.test(location.protocol) && !/claude\.ai|claudeusercontent|localhost|127\.0\.0\.1/.test(location.host); }
@@ -19912,7 +19912,7 @@ runeHTML = function () {
   const cur = pl.runeSlots[RN.slot], cost = ru ? runeCost(ru) : 0, remC = cur ? Math.round(runeCost(cur) / 2) : 0;
   const canIns = here && ru && pl.gold >= cost;
   const remWhy = !cur ? '' : !here ? 'ออกจากดันเจี้ยนหรือสนามประลองก่อนถึงจะถอดได้' : pl.runes.length >= RUNE_MAX ? `กระเป๋ารูนเต็ม (${RUNE_MAX}) ย่อยรูนบางอันก่อน` : pl.gold < remC ? `ทองไม่พอ ต้องใช้ ${remC} ทอง` : '';
-  const rb = {}; for (const x of pl.runeSlots) if (x && RUNE_KIND[x.k]) rb[x.k] = (rb[x.k] || 0) + x.v;
+  const rb = {}; for (const x of pl.runeSlots) { if (x && RUNE_KIND[x.k]) rb[x.k] = (rb[x.k] || 0) + x.v; if (x && RUNE_KIND[x.k2]) rb[x.k2] = (rb[x.k2] || 0) + (x.v2 || 0); }
   const tot = Object.entries(rb).filter(([, v]) => v > 0).map(([k, v]) => `<span style="color:${RUNE_KIND[k].c}">${RUNE_KIND[k].s} +${(v * 100).toFixed(1)}%</span>`).join(' · ');
   const nOn = pl.runeSlots.filter(Boolean).length, msg = RN.msg ? `<p class="note ${RN.msg.bad ? 'bad' : 'ok'}">${esc(RN.msg.t)}</p>` : '';
   const grid = pl.runeSlots.map((x, i) => x && RUNE_KIND[x.k]
@@ -22506,28 +22506,120 @@ GTAB_LABEL.jig = '✦ ตำนาน';
   saveGame(); return res;
 }; }
 function jigBar(h) { const p = Math.min(1, h / JIG_NEED); return `<i class="jbar"><i style="width:${(p * 100).toFixed(0)}%"></i></i><em>${Math.min(h, 999)}/${JIG_NEED}</em>`; }
+/* pictures of every set and weapon: rendered once into images by a small offscreen renderer, then reused */
+const JTH = { img: {}, state: 0 }, JIGV = { v: 'set' };
+function jthCtx() {
+  const glc = document.createElement('canvas'), W = 220, Hh = 270;
+  const r = new THREE.WebGLRenderer({ canvas: glc, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  r.setPixelRatio(1.5); r.setSize(W, Hh, false); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15; r.setClearColor(0x000000, 0);
+  const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xdfeeff, 0x2a2030, 1.25));
+  const k = new THREE.DirectionalLight(0xffe6c4, 2.2); k.position.set(2, 4, 3); sc.add(k); const rl = new THREE.DirectionalLight(0x9ab8ff, 1.0); rl.position.set(-3, 2, -3); sc.add(rl);
+  const cam = new THREE.PerspectiveCamera(30, W / Hh, 0.05, 80);
+  return { r, sc, cam, glc };
+}
+/* a weapon's parts side by side (sword and shield, the two daggers), lying in one group */
+function jthWeapon(id) {
+  const parts = DGW_BUILD[id](), g = new THREE.Group(); let x = 0;
+  for (const k of ['R', 'L', 'S']) { if (!parts[k]) continue; const h = new THREE.Group(); h.add(parts[k]); h.position.x = x; g.add(h); x += k === 'S' ? 0 : 0.75; }
+  return g;
+}
+function jthFit(cam, obj, pad = 1.18, dir = new V3(0.35, 0.25, 1)) {
+  const box = new THREE.Box3().setFromObject(obj), c = box.getCenter(new V3()), sz = box.getSize(new V3());
+  const h = Math.max(sz.y, sz.x * cam.aspect ** -1 * 1.0, 0.3) * pad, dist = h / 2 / Math.tan(cam.fov * Math.PI / 360);
+  cam.position.copy(c).add(dir.normalize().multiplyScalar(dist + sz.z)); cam.lookAt(c); cam.updateProjectionMatrix();
+}
+function jthGen() {
+  if (JTH.state) return; JTH.state = 1;
+  let X; try { X = jthCtx(); } catch (err) { JTH.state = 3; return; }
+  const ids = [...JIG_SETS.map(s => s[0]), ...Object.keys(JIG_WPN)];
+  let i = 0;
+  const step = () => {
+    if (i >= ids.length) { X.r.dispose(); try { X.r.forceContextLoss(); } catch (_) { /* ignore */ } JTH.state = 2; if (state === 'panel' && ptab === 'gacha' && gtab === 'jig') renderPanel(); return; }
+    const id = ids[i++];
+    try {
+      let obj, ch = null;
+      if (jigIsSet(id)) { const cls = JIG_SETS.find(s => s[0] === id)[1]; ch = buildCharacter(cls, id); ch.isPreview = true; obj = ch.root;
+        const st = { mv: 0, walk: 0, attackAnim: 0, alt: false, dead: false, deadT: 0, spin: 0, spinA: 0, hurtT: 0, facing: 0.45, x: 0, z: 0, cls }; animateChar(0.016, 1, ch, st); obj.rotation.y = 0.45; }
+      else { obj = jthWeapon(id); obj.rotation.set(0, 0.5, id === 'w_dbw' ? 0 : -0.12); }
+      X.sc.add(obj); X.r.render(X.sc, X.cam); obj.updateMatrixWorld(true);
+      if (ch) { X.cam.position.set(1.2, 1.15, 5.6); X.cam.lookAt(0, 0.92, 0); X.cam.updateProjectionMatrix(); } else jthFit(X.cam, obj);
+      X.r.render(X.sc, X.cam); JTH.img[id] = X.glc.toDataURL('image/png');
+      X.sc.remove(obj); disposeTree(obj);
+    } catch (err) { console.warn('thumb', id, err); }
+    setTimeout(step, 0);
+  };
+  setTimeout(step, 30);
+}
+const jthImg = (id, cls = '') => JTH.img[id] ? `<img class="jimg${cls}" src="${JTH.img[id]}" alt="" data-act="jig3d" data-id="${id}">` : `<span class="jimg wait${cls}" data-act="jig3d" data-id="${id}">${JTH.state === 3 ? 'ไม่มีรูป' : 'กำลังโหลดรูป…'}</span>`;
 function jigHTML() {
-  const J = jigState(), t = J.tgt;
+  if (!JTH.state) jthGen();
+  const J = jigState(), t = J.tgt, V = JIGV.v;
   const setRow = ([id, cls]) => { const C = COSTUMES[id], own = jigOwnedSet(id), done = jigSetDone(id), worn = jigWorn() === id, col = `rgb(${C.aura.ring.map(v => Math.min(255, Math.round(v / 2.8 * 255))).join(',')})`;
-    return `<div class="jrow${t === id ? ' on' : ''}" style="--jc:${col}"><div class="jhd"><b>${esc(C.name)}</b><small>${own ? (worn ? 'สวมอยู่ · CP +50,000' : 'มีแล้ว') : 'ใส่ได้ทุกอาชีพ · CP +50,000'}</small>
-      <span class="jbtns">${own ? `<button class="mini" data-act="jigWear" data-id="${id}">${worn ? 'ถอด' : 'สวมใส่'}</button>` : `<button class="mini${t === id ? ' on' : ''}" data-act="jigTgt" data-id="${id}">${t === id ? 'เป้าหมาย' : 'ตั้งเป้า'}</button><button class="mini${done ? ' gold' : ''}" data-act="jigMake" data-id="${id}" ${done ? '' : 'disabled'}>ประกอบ</button>`}</span></div>
-      ${own ? '' : `<div class="jparts">${JIG_PARTS.map(([p, th]) => `<span>${th}${jigBar(jigHave(id + ':' + p))}</span>`).join('')}</div>`}</div>`; };
+    return `<div class="jrow${t === id ? ' on' : ''}" style="--jc:${col}">${jthImg(id)}<div class="jmain"><div class="jhd"><b>${esc(C.name)}</b><small>${own ? (worn ? 'สวมอยู่ · CP +50,000' : 'มีแล้ว') : 'ใส่ได้ทุกอาชีพ · CP +50,000'}</small></div>
+      <span class="jbtns">${own ? `<button class="mini" data-act="jigWear" data-id="${id}">${worn ? 'ถอด' : 'สวมใส่'}</button>` : `<button class="mini${t === id ? ' on' : ''}" data-act="jigTgt" data-id="${id}">${t === id ? 'เป้าหมาย' : 'ตั้งเป้า'}</button><button class="mini${done ? ' gold' : ''}" data-act="jigMake" data-id="${id}" ${done ? '' : 'disabled'}>ประกอบ</button>`}<button class="mini" data-act="jig3d" data-id="${id}">ดู 3D</button></span>
+      ${own ? '' : `<div class="jparts">${JIG_PARTS.map(([p, th]) => `<span>${th}${jigBar(jigHave(id + ':' + p))}</span>`).join('')}</div>`}</div></div>`; };
   const wRow = id => { const h = jigHave(id), ok = h >= JIG_NEED, d = DGW[id];
-    return `<div class="jrow w${t === id ? ' on' : ''}"><div class="jhd"><b>${esc(d.name)}</b><small>${JIG_CLS[d.cls]} · มหาตำนาน ×${JIG_WPN[id].toFixed(2)}${J.made[id] ? ` · ประกอบแล้ว ${J.made[id]}` : ''}</small>
-      <span class="jbtns"><button class="mini${t === id ? ' on' : ''}" data-act="jigTgt" data-id="${id}">${t === id ? 'เป้าหมาย' : 'ตั้งเป้า'}</button><button class="mini${ok ? ' gold' : ''}" data-act="jigMake" data-id="${id}" ${ok ? '' : 'disabled'}>ประกอบ</button></span></div>
-      <div class="jparts one"><span>ชิ้นส่วน${jigBar(h)}</span></div></div>`; };
+    return `<div class="jrow w${t === id ? ' on' : ''}">${jthImg(id, ' wp')}<div class="jmain"><div class="jhd"><b>${esc(d.name)}</b><small>${JIG_CLS[d.cls]} · มหาตำนาน ×${JIG_WPN[id].toFixed(2)}${J.made[id] ? ` · ประกอบแล้ว ${J.made[id]}` : ''}</small></div>
+      <span class="jbtns"><button class="mini${t === id ? ' on' : ''}" data-act="jigTgt" data-id="${id}">${t === id ? 'เป้าหมาย' : 'ตั้งเป้า'}</button><button class="mini${ok ? ' gold' : ''}" data-act="jigMake" data-id="${id}" ${ok ? '' : 'disabled'}>ประกอบ</button><button class="mini" data-act="jig3d" data-id="${id}">ดู 3D</button></span>
+      <div class="jparts one"><span>ชิ้นส่วน${jigBar(h)}</span></div></div></div>`; };
   const mine = Object.keys(JIG_WPN).filter(id => DGW[id].cls === pl.cls), other = Object.keys(JIG_WPN).filter(id => DGW[id].cls !== pl.cls);
-  return `<section class="sec jig"><h3>ชุดตำนาน<span>เป้าหมาย: ${esc(jigName(t))}</span></h3>
-    <p class="note">กด "ตั้งเป้า" ที่ชุดหรืออาวุธที่อยากได้ แล้วสุ่มด้านบน 65% ของการสุ่มจะออกชิ้นส่วนของเป้าหมาย ที่เหลือสุ่มจากทั้งหมด ชิ้นส่วนเก็บสะสมไว้ ไม่หาย</p>
-    ${JIG_SETS.map(setRow).join('')}</section>
-    <section class="sec jig"><h3>อาวุธตำนาน<span>อาชีพคุณ ${mine.length} แบบ</span></h3>${mine.map(wRow).join('')}
-    <details><summary>อาวุธของอาชีพอื่น (${other.length})</summary>${other.map(wRow).join('')}</details></section>`;
+  const nSet = JIG_SETS.filter(([id]) => jigOwnedSet(id)).length, nW = Object.keys(JIG_WPN).filter(id => jigHave(id) >= JIG_NEED).length;
+  const tabs = `<div class="jtabs"><button class="${V === 'set' ? 'on' : ''}" data-act="jigView" data-id="set">ชุดตำนาน<small>มีแล้ว ${nSet}/${JIG_SETS.length}</small></button><button class="${V === 'wpn' ? 'on' : ''}" data-act="jigView" data-id="wpn">อาวุธตำนาน<small>พร้อมประกอบ ${nW}</small></button></div>`;
+  const head = `<p class="note">เป้าหมายตอนนี้: <b>${esc(jigName(t))}</b> · กด "ตั้งเป้า" ที่ชุดหรืออาวุธที่อยากได้ 65% ของการสุ่มจะออกชิ้นส่วนของเป้าหมาย ที่เหลือสุ่มจากทั้งหมด · แตะรูปเพื่อดู 3D</p>`;
+  if (V === 'wpn') return `<section class="sec jig">${tabs}${head}<h3>อาวุธของอาชีพคุณ<span>${mine.length} แบบ</span></h3>${mine.map(wRow).join('')}
+    <h3>อาวุธของอาชีพอื่น<span>${other.length} แบบ</span></h3>${other.map(wRow).join('')}</section>`;
+  return `<section class="sec jig">${tabs}${head}<div class="jgal">${JIG_SETS.map(([id]) => `<figure class="${jigOwnedSet(id) ? 'own' : ''}">${jthImg(id)}<figcaption>${esc(COSTUMES[id].name.replace(/^ชุด(เกราะ)?/, ''))}</figcaption></figure>`).join('')}</div>
+    ${JIG_SETS.map(setRow).join('')}</section>`;
+}
+/* large turning 3D view of a set (worn) or a weapon (held by a hero of its class, or on its own) */
+function jig3d(id) {
+  if (document.getElementById('jig3d')) return;
+  const isSet = jigIsSet(id), d = document.createElement('div'); d.id = 'jig3d';
+  d.innerHTML = `<div class="jbox"><button class="pclose" data-j="x" aria-label="ปิด">✕</button><h3>${esc(jigName(id))}</h3><canvas></canvas>
+    <p class="note">ลากเพื่อหมุน${isSet ? '' : ' · <button class="mini" data-j="mode">สลับ: บนตัวละคร / อาวุธอย่างเดียว</button>'}</p></div>`;
+  document.body.appendChild(d);
+  const cv = d.querySelector('canvas'); let r;
+  try { r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch (err) { d.querySelector('canvas').replaceWith(Object.assign(document.createElement('p'), { textContent: 'เครื่องนี้แสดง 3D ไม่ได้' })); }
+  const close = () => { d.remove(); };
+  d.addEventListener('click', e => { const j = e.target.closest('[data-j]'); if (e.target === d || (j && j.dataset.j === 'x')) close(); else if (j && j.dataset.j === 'mode') { solo = !solo; mount(); } });
+  if (!r) return;
+  r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15; r.setClearColor(0x000000, 0);
+  const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xdfeeff, 0x2a2030, 1.2));
+  const k = new THREE.DirectionalLight(0xffe6c4, 2.1); k.position.set(2, 4, 3); sc.add(k); const rl = new THREE.DirectionalLight(0x9ab8ff, 1.0); rl.position.set(-3, 2, -3); sc.add(rl);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(1.1, 48), new THREE.MeshBasicMaterial({ map: runeTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: hdr(0.6, 2.0, 1.0) })); disc.rotation.x = -Math.PI / 2; sc.add(disc);
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 80);
+  let solo = false, obj = null, ch = null, st = null, rot = 0.4, drag = null;
+  const mount = () => {
+    if (obj) { sc.remove(obj); disposeTree(obj); } ch = null;
+    if (isSet || !solo) { const cls = isSet ? JIG_SETS.find(s => s[0] === id)[1] : DGW[id].cls; ch = buildCharacter(cls, isSet ? id : null); ch.isPreview = true;
+      if (!isSet) applyWeaponLook(ch, { skin: id }, id === 'w_dhm' ? 1 : 0); obj = ch.root; st = { mv: 0, walk: 0, attackAnim: 0, alt: false, dead: false, deadT: 0, spin: 0, spinA: 0, hurtT: 0, facing: 0, x: 0, z: 0, cls };
+      cam.position.set(0, 1.15, 6.2); cam.lookAt(0, 0.95, 0); disc.visible = true; }
+    else { obj = jthWeapon(id); disc.visible = false; }
+    sc.add(obj); if (!ch) { r.render(sc, cam); obj.updateMatrixWorld(true); jthFit(cam, obj, 1.25, new V3(0, 0.15, 1)); }
+  };
+  mount();
+  cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, id: e.pointerId }; try { cv.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ } });
+  cv.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) { rot += (e.clientX - drag.x) * 0.012; drag.x = e.clientX; } });
+  const end = () => { drag = null; }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  let last = performance.now();
+  const loop = now => {
+    if (!d.isConnected) { if (obj) { sc.remove(obj); disposeTree(obj); } r.dispose(); try { r.forceContextLoss(); } catch (_) { /* ignore */ } return; }
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.1, (now - last) / 1000); last = now; const t = now / 1000;
+    const w = cv.clientWidth, h = cv.clientHeight; if (w && h && (cv.width !== Math.round(w * r.getPixelRatio()) || cv.height !== Math.round(h * r.getPixelRatio()))) { r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (!ch) jthFit(cam, obj, 1.25, new V3(0, 0.15, 1)); }
+    if (!drag) rot += dt * 0.5;
+    if (ch) { st.facing = rot; animateChar(dt, t, ch, st); ch.root.rotation.y = rot; if (ch.aura) updateAura(ch, st, dt, t); } else obj.rotation.y = rot;
+    disc.rotation.z = t * 0.3; r.render(sc, cam);
+  };
+  requestAnimationFrame(loop);
 }
 { const f0 = gachaHTML; gachaHTML = function () { const h = f0(); return gtab === 'jig' ? h + jigHTML() : h; }; }
 pcard.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act; if (!a.startsWith('jig')) return;
   e.stopPropagation(); const id = b.dataset.id, J = jigState();
   if (a === 'jigTgt' && jigTargets().includes(id)) { J.tgt = id; saveGame(); renderPanel(); }
+  else if (a === 'jigView') { JIGV.v = id === 'wpn' ? 'wpn' : 'set'; renderPanel(); }
+  else if (a === 'jig3d' && jigTargets().includes(id)) jig3d(id);
   else if (a === 'jigMake') jigAssemble(id);
   else if (a === 'jigWear' && jigOwnedSet(id)) { const worn = jigWorn() === id; wearCostume(worn ? null : cosLook(id)); recalc(); saveGame(); renderPanel(); toast(worn ? 'ถอดชุดแล้ว' : 'สวมชุดแล้ว', COSTUMES[id].name); }
 }, true);
@@ -22539,7 +22631,20 @@ pcard.addEventListener('click', e => {
   .jig .jparts{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:6px}.jig .jparts.one{grid-template-columns:1fr}
   .jig .jparts span{font-size:10.5px;display:flex;flex-direction:column;gap:2px}.jig .jparts em{font-style:normal;opacity:.8;font-size:10px}
   .jig .jbar{display:block;height:6px;border-radius:3px;background:#0008;overflow:hidden}.jig .jbar i{display:block;height:100%;background:linear-gradient(90deg,#3ad070,#d8ff80)}
-  .jig details summary{cursor:pointer;margin:6px 0;opacity:.85;font-size:12px}`; document.head.appendChild(css); }
+  .jig details summary{cursor:pointer;margin:6px 0;opacity:.85;font-size:12px}
+  .jig .jtabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}.jig .jtabs button{padding:8px;border-radius:10px;border:1px solid #3a3450;background:rgba(20,16,32,.6);color:inherit;font:inherit;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center}
+  .jig .jtabs button small{font-weight:400;opacity:.7;font-size:11px}.jig .jtabs button.on{border-color:#ffd060;background:linear-gradient(#4a3a14,#2a2008);color:#ffe8a0}
+  .jig .jrow{display:flex;gap:9px;align-items:flex-start}.jig .jmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.jig .jbtns{margin-left:0;flex-wrap:wrap}
+  .jig .jimg{width:74px;height:91px;flex:none;border-radius:8px;object-fit:contain;cursor:pointer;background:radial-gradient(70% 60% at 50% 60%,color-mix(in srgb,var(--jc,#4ad07a) 40%,transparent),rgba(0,0,0,.35));border:1px solid #ffffff1a}
+  .jig .jimg.wp{background:radial-gradient(70% 60% at 50% 55%,rgba(80,255,140,.25),rgba(0,0,0,.35))}
+  .jig .jimg.wait{display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;opacity:.7;padding:4px}
+  .jig .jgal{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:6px 0 10px}.jig .jgal figure{margin:0;text-align:center}.jig .jgal .jimg{width:100%;height:auto;aspect-ratio:22/27}
+  .jig .jgal figcaption{font-size:10.5px;margin-top:2px;opacity:.85}.jig .jgal figure.own figcaption{color:#ffe08a}
+  @media (max-width:560px){.jig .jgal{grid-template-columns:repeat(3,1fr)}}
+  #jig3d{position:fixed;inset:0;z-index:61;display:flex;align-items:center;justify-content:center;background:rgba(4,6,14,.7);padding:16px}
+  #jig3d .jbox{position:relative;width:min(460px,100%);border-radius:16px;padding:14px;background:radial-gradient(120% 80% at 50% 0%,#2a2a4a,#0c0a18);box-shadow:0 0 0 2px #ffd060,0 0 40px rgba(255,200,80,.25);color:#f2ecff;text-align:center}
+  #jig3d h3{margin:2px 30px 8px;font-size:17px;color:#ffe8a0}#jig3d canvas{width:100%;aspect-ratio:4/5;display:block;border-radius:10px;touch-action:none;background:radial-gradient(60% 50% at 50% 60%,rgba(80,255,140,.18),transparent 70%)}
+  #jig3d .pclose{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:50%;border:0;background:#d8263a;color:#fff;cursor:pointer}`; document.head.appendChild(css); }
 /* ---------- promo card ---------- */
 const PROMO_KEY = 'emerald-promo-jig1';
 function promoShow(force) {
@@ -22741,6 +22846,65 @@ function jigLoad(j) {
 }
 /* the legend tab first */
 { const rest = { ...GACHA }; for (const k in GACHA) delete GACHA[k]; GACHA.jig = rest.jig; for (const k in rest) if (k !== 'jig') GACHA[k] = rest[k]; }
+
+/* ---------- bulk rune salvage: pick any runes in the bag (quick picks by rarity, tier or kind), then salvage them in one go ---------- */
+RN.bulk = false; RN.pick = new Set(); RN.arm = 0;
+const rbDust = () => pl.runes.filter(x => RN.pick.has(x.id)).reduce((a, x) => a + runeSalv(x), 0);
+function rbulkHTML() {
+  for (const id of [...RN.pick]) if (!pl.runes.some(x => x.id === id)) RN.pick.delete(id);
+  const n = RN.pick.size, dust = rbDust(), here = runeCanUse(), armed = RN.arm && performance.now() - RN.arm < 4000;
+  const sorted = [...pl.runes].sort((a, b) => b.t - a.t || b.r - a.r || b.v / RUNE_KIND[b.k].b - a.v / RUNE_KIND[a.k].b);
+  const tiers = [...new Set(pl.runes.map(x => x.t))].sort((a, b) => a - b), rars = [...new Set(pl.runes.map(x => x.r))].sort((a, b) => a - b), kinds = [...new Set(pl.runes.map(x => x.k))];
+  const qb = (act, k, v, label, on) => `<button class="mini${on ? ' gold' : ''}" data-act="${act}" data-${k}="${v}">${label}</button>`;
+  const allOf = f => { const l = pl.runes.filter(f); return l.length && l.every(x => RN.pick.has(x.id)); };
+  return `<section class="sec rbulk"><h3>ย่อยรูนหลายอัน<span>เลือก ${n} / ${pl.runes.length} · +${dust.toLocaleString()} ผงรูน</span></h3>
+    <p class="note">แตะรูนเพื่อเลือกหรือยกเลิกทีละอัน หรือใช้ปุ่มเลือกด่วนด้านล่าง (กดซ้ำเพื่อยกเลิกกลุ่มนั้น) · รูนที่ใส่อยู่ในช่องรูนจะไม่ถูกย่อย · ปุ่มเลือกด่วนจะไม่เลือกรูนราชันย์และรูนที่อัปเลเวลแล้ว ถ้าอยากย่อยให้แตะเลือกเอง</p>
+    <div class="rbq"><span>ด่วน</span>${qb('rnPkAll', 'x', 1, 'เลือกทั้งหมด', false)}${qb('rnPkNone', 'x', 1, 'ไม่เลือกเลย', false)}</div>
+    <div class="rbq"><span>ระดับ</span>${rars.map(r => qb('rnPkR', 'r', r, RAR.name[r], allOf(x => x.r === r && !x.k2 && (x.l || 1) <= 1))).join('')}</div>
+    <div class="rbq"><span>เทียร์</span>${tiers.map(t => qb('rnPkT', 't', t, 'T' + t, allOf(x => x.t === t && !x.k2 && (x.l || 1) <= 1))).join('')}</div>
+    <div class="rbq"><span>ชนิด</span>${kinds.map(k => qb('rnPkK', 'k', k, RUNE_KIND[k].s, allOf(x => x.k === k && !x.k2 && (x.l || 1) <= 1))).join('')}</div>
+    <div class="rchips">${sorted.map(x => runeChip(x, RN.pick.has(x.id), 'rnPk').replace('<button class="rchip', `<button class="rchip${x.k2 ? ' royal' : ''}`)).join('')}</div>
+    <div class="row2"><button class="btn ${armed ? 'danger' : 'primary'}" data-act="rnBulkGo" ${here && n ? '' : 'disabled'}>${armed ? `แตะอีกครั้งเพื่อยืนยัน · ย่อย ${n} อัน` : `ย่อย ${n} อัน · +${dust.toLocaleString()} ผงรูน`}</button>
+      <button class="mini" data-act="rnBulk">เสร็จ / ยกเลิก</button></div>
+    ${here ? '' : '<p class="note bad">ออกจากดันเจี้ยนหรือสนามประลองก่อนถึงจะย่อยได้</p>'}</section>`;
+}
+{ const f0 = runeHTML; runeHTML = function () {
+  let h = f0();
+  const a = h.indexOf('<section class="sec"><h3>กระเป๋ารูน'); if (a < 0) return h;
+  const b = h.indexOf('</section>', a) + '</section>'.length;
+  if (RN.bulk) return h.slice(0, a) + rbulkHTML() + h.slice(b);
+  const btn = `<button class="mini" data-act="rnBulk" ${pl.runes.length ? '' : 'disabled'}>ย่อยหลายอัน (เลือกได้)</button>`;
+  const seg = h.slice(a, b).replace(/(<div class="row2"><button class="mini" data-act="rnSalv"[^>]*>[^<]*<\/button>)/, `$1${btn}`);
+  return h.slice(0, a) + seg + h.slice(b);
+}; }
+{ const f0 = runeAct; runeAct = function (a, b) {
+  const quick = f => { const l = pl.runes.filter(x => f(x) && !x.k2 && (x.l || 1) <= 1); const all = l.length && l.every(x => RN.pick.has(x.id)); l.forEach(x => all ? RN.pick.delete(x.id) : RN.pick.add(x.id)); };
+  if (a === 'rnBulk') { RN.bulk = !RN.bulk; RN.pick.clear(); RN.arm = 0; RN.msg = null; return; }
+  if (!RN.bulk || !['rnPk', 'rnPkAll', 'rnPkNone', 'rnPkR', 'rnPkT', 'rnPkK', 'rnBulkGo'].includes(a)) return f0(a, b);
+  if (a !== 'rnBulkGo') RN.arm = 0;
+  if (a === 'rnPk') { const id = b.dataset.id; RN.pick.has(id) ? RN.pick.delete(id) : RN.pick.add(id); }
+  else if (a === 'rnPkAll') pl.runes.forEach(x => RN.pick.add(x.id));
+  else if (a === 'rnPkNone') RN.pick.clear();
+  else if (a === 'rnPkR') { const r = +b.dataset.r; quick(x => x.r === r); }
+  else if (a === 'rnPkT') { const t = +b.dataset.t; quick(x => x.t === t); }
+  else if (a === 'rnPkK') { const k = b.dataset.k; quick(x => x.k === k); }
+  else if (a === 'rnBulkGo') {
+    if (!runeCanUse() || !RN.pick.size) return;
+    if (!(RN.arm && performance.now() - RN.arm < 4000)) { RN.arm = performance.now(); return; }
+    const out = pl.runes.filter(x => RN.pick.has(x.id)), dust = out.reduce((s, x) => s + runeSalv(x), 0);
+    pl.runes = pl.runes.filter(x => !RN.pick.has(x.id)); pl.runeDust += dust;
+    if (RN.rune && !pl.runes.some(x => x.id === RN.rune)) RN.rune = null;
+    RN.pick.clear(); RN.arm = 0; RN.bulk = false; SFX.pickup(); burst(pl.x, 1.2, pl.z, hdr(1.4, 2.0, 2.6), 26, 3, 0.8);
+    RN.msg = { t: `ย่อยรูน ${out.length} อัน ได้ผงรูน ${dust.toLocaleString()}` };
+    saveGame();
+  }
+}; }
+{ const st = document.createElement('style'); st.textContent = `
+  .rbulk .rbq{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:4px 0}.rbulk .rbq>span{font-size:11px;color:var(--muted);min-width:34px}
+  .rbulk .rchip.sel{outline:2px solid #ff5a6a;outline-offset:1px;position:relative}
+  .rbulk .rchip.sel::after{content:'✓';position:absolute;top:2px;right:5px;font-size:12px;font-weight:700;color:#ff8a94}
+  .rchip.royal{box-shadow:0 0 0 1px #ffd060 inset}
+  .btn.danger{background:linear-gradient(#ff5a6a,#b01828);color:#fff;border-color:#ff8a94}`; document.head.appendChild(st); }
 
 </script>
 </body>
