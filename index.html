@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="th">
 <head>
-<meta name="game-ver" content="106">
+<meta name="game-ver" content="107">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
@@ -848,7 +848,7 @@ const GFX_PRESET = {
   bal: { res: 1, bloom: true, shadow: false, fx: 0.7, fps: 60 },
   high: { res: 2, bloom: true, shadow: true, fx: 1, fps: 60 },
 };
-const GFX = Object.assign({}, lowPower ? GFX_PRESET.bal : GFX_PRESET.high, { showFps: false, xmus: true, xsnow: true, autoHp: 0, autoMp: 0, glow: 1, shake: true, circ: true, ofx: true, dnum: true });
+const GFX = Object.assign({}, lowPower ? GFX_PRESET.bal : GFX_PRESET.high, { showFps: false, xmus: true, xsnow: true, autoHp: 0, autoMp: 0, glow: 1, shake: true, circ: true, ofx: true, dnum: true, crowd: 0 });
 try { const g = JSON.parse(localStorage.getItem(GFX_KEY) || 'null'); if (g && typeof g === 'object') for (const k in GFX) if (typeof g[k] === typeof GFX[k]) GFX[k] = g[k]; } catch (_) { /* no storage */ }
 let fpsEl = null, fpsN = 0, fpsT = 0, lastFrame = 0;
 function applyGfx() {
@@ -858,6 +858,16 @@ function applyGfx() {
   bloom.enabled = GFX.bloom; bloom.strength = 0.85 * GFX.glow; key.castShadow = GFX.shadow;
   if (GFX.showFps && !fpsEl) { fpsEl = document.createElement('div'); fpsEl.id = 'fps'; document.body.appendChild(fpsEl); }
   if (fpsEl) fpsEl.hidden = !GFX.showFps;
+}
+/* crowd mode: with many players on one map, drop other players' auras, pets and far skill effects, and animate far ones less often */
+const CROWD_N = 5;
+function crowdOn() { return GFX.crowd === 1 || (GFX.crowd !== 2 && typeof net !== 'undefined' && net.remotes && net.remotes.size >= CROWD_N); }
+function ofxOk(r, x, z) { if (r.peer === BOT_ID) return true; if (!GFX.ofx) return false; return !crowdOn() || Math.hypot(x - pl.x, z - pl.z) < 14; }
+/* host side: monsters far from a player are sent every third snapshot only (bosses always) */
+function snapFor(es, cg, n) {
+  if (!es.length || n % 3 === 0 || !cg || !Number.isFinite(+cg.x)) return es;
+  const cx = +cg.x, cz = +cg.z;
+  return es.filter(s => { const k = KINDS[s[1]]; return (k && DEF[k].boss) || Math.hypot(s[4] - cx, s[5] - cz) < 40; });
 }
 function setGfx(k, v) {
   if (k === 'preset' && GFX_PRESET[v]) Object.assign(GFX, GFX_PRESET[v]);
@@ -10048,6 +10058,7 @@ function gfxHTML() {
     ${row('ความแรงแสงเรือง', 'glow', [[0.35, 'เบา'], [0.65, 'กลาง'], [1, 'เต็ม']])}
     ${row('วงเวทตอนใช้สกิล', 'circ', [[1, 'เปิด'], [0, 'ปิด']])}
     ${row('เอฟเฟกต์ผู้เล่นอื่น', 'ofx', [[1, 'เปิด'], [0, 'ปิด']])}
+    ${row('โหมดคนเยอะ', 'crowd', [[0, 'อัตโนมัติ'], [1, 'เปิดตลอด'], [2, 'ปิด']])}
     ${row('ตัวเลขดาเมจ', 'dnum', [[1, 'เปิด'], [0, 'ปิด']])}
     ${row('จอสั่น', 'shake', [[1, 'เปิด'], [0, 'ปิด']])}
     ${row('จำกัดเฟรม', 'fps', [[30, '30 FPS'], [60, '60 FPS']])}
@@ -16017,7 +16028,7 @@ function netTick(dt) {
   if (mp.mode === 'solo') return;
   net.sendT -= dt;
   if (net.sendT > 0) return;
-  net.sendT = DUEL.on ? 0.05 : mpRoomCount() > 10 ? 0.15 : mpRoomCount() > 4 ? 0.1 : 0.066;
+  net.sendT = DUEL.on ? 0.05 : mpRoomCount() > 12 ? 0.16 : mpRoomCount() > 8 ? 0.13 : mpRoomCount() > 4 ? 0.1 : 0.066; net.snapN = (net.snapN || 0) + 1;
   const g = myNetState();
   if (mp.mode === 'client') { mpSend({ t: 'st', g }); subTick(); return; }
   /* each player gets full detail only for people on their own map, and monsters only on the host's map */
@@ -16030,7 +16041,7 @@ function netTick(dt) {
     if (!c.open) continue;
     const cg = mp.players.get(cid) || {}, cm = Math.round(num(cg.mp, pl.map)), p = {}, withMe = sameInst(cg, cid);
     for (const [id, pg] of all) p[id] = Math.round(num(pg.mp, pl.map)) === cm ? pg : lite(pg);
-    try { c.send({ t: 's', m: pl.map, bt: bossAlive ? 0 : Math.max(0.01, Math.round(((bossReady[MAP.id] || 0) - pl.time) * 10) / 10), p, e: withMe ? es : [], py, df, dm, ho, hn, br: withMe ? br : null }); } catch (_) { /* dropped */ }
+    try { c.send({ t: 's', m: pl.map, bt: bossAlive ? 0 : Math.max(0.01, Math.round(((bossReady[MAP.id] || 0) - pl.time) * 10) / 10), p, e: withMe ? snapFor(es, cg, net.snapN) : [], py, df, dm, ho, hn, br: withMe ? br : null }); } catch (_) { /* dropped */ }
   }
 }
 function remoteName(r) { return (r.g && typeof r.g.nm === 'string' && r.g.nm.trim().slice(0, 16)) || (r.by && net.names[r.by]) || `${CLASSES[r.cls] ? CLASSES[r.cls].th : 'ผู้เล่น'}นิรนาม`; }
@@ -16228,22 +16239,22 @@ function remoteAttack(r, a) {
   const col = projMats(r.cls).col;
   if (k >= 0 && k <= 3) {
     const kind = K_ATK[k], def = PROJ[kind];
-    if (GFX.ofx || r.peer === BOT_ID) ghostProj(kind, r.cls, x, z, ang, num(r.g && r.g.pa));
+    if (ofxOk(r, x, z)) ghostProj(kind, r.cls, x, z, ang, num(r.g && r.g.pa));
     if (canPvp(r)) {
       const dx = Math.sin(ang), dz = Math.cos(ang), L = def.speed * def.life;
       const along = clamp((pl.x - x) * dx + (pl.z - z) * dz, 0, L);
       if (Math.hypot(pl.x - (x + dx * along), pl.z - (z + dz * along)) < 0.7) schedule(along / def.speed, () => pvpHurt(r, d));
     }
   } else if (k === 4) {
-    if (GFX.ofx || r.peer === BOT_ID) classSlashFx(r.cls, x, z, ang, Math.max(0.5, rad), Math.max(0.3, w));
+    if (ofxOk(r, x, z)) classSlashFx(r.cls, x, z, ang, Math.max(0.5, rad), Math.max(0.3, w));
     if (canPvp(r)) {
       const dx = pl.x - x, dz = pl.z - z, dist = Math.hypot(dx, dz);
       if (dist < rad + 0.45 && (dist < 0.9 || Math.abs(angDiff(Math.atan2(dx, dz), ang)) <= w / 2)) pvpHurt(r, d);
     }
   } else if (k === 6) {
-    if (GFX.ofx || r.peer === BOT_ID) castCircle(r.cls, x, z, rad > 0.5, r);
+    if (ofxOk(r, x, z)) castCircle(r.cls, x, z, rad > 0.5, r);
   } else if (k === 5) {
-    if (GFX.ofx || r.peer === BOT_ID) ringFx(x, z, col, 0.3, Math.max(0.5, rad), 0.35);
+    if (ofxOk(r, x, z)) ringFx(x, z, col, 0.3, Math.max(0.5, rad), 0.35);
     if (canPvp(r) && Math.hypot(pl.x - x, pl.z - z) < rad + 0.45) {
       const gid = num(a.g) ? `${r.peer}:${num(a.g)}` : null;
       if (gid) { if (net.seenG.has(gid)) return; net.seenG.set(gid, pl.time); if (net.seenG.size > 200) net.seenG.clear(); }
@@ -16281,7 +16292,7 @@ function applyRemote(p, g) {
   }
   applyWeaponLook(r.ch, wlDecode(g.wl, r.cls), Math.round(num(g.pa, -1)));
   r.g = g; { const nx = clamp(num(g.x), -90, 90), nz = clamp(num(g.z), -90, 90), now = performance.now() / 1000; if (r.lt && (nx !== r.tx || nz !== r.tz || now - r.lt > 0.25)) { const d = clamp(now - r.lt, 0.03, 0.5), vx = (nx - r.tx) / d, vz = (nz - r.tz) / d, sp = Math.hypot(vx, vz); r.vx = sp > 14 ? 0 : vx; r.vz = sp > 14 ? 0 : vz; } if (!r.lt || nx !== r.tx || nz !== r.tz || now - r.lt > 0.25) r.lt = now; r.tx = nx; r.tz = nz; } r.tf = num(g.f);
-  r.st.mv = clamp(num(g.mv), 0, 1); r.st.dead = !!g.d; r.st.mt = typeof g.mt === 'string' && MOUNTS[g.mt] ? g.mt : null; r.st.pose = poseOk(g.po) ? g.po : ''; { const A1 = auParse(g.au), A2 = auParse(g.wx); r.st.au = A1 && AURAS[A1.t].slot === 'aura' ? g.au : ''; r.st.wx = A2 && AURAS[A2.t].slot === 'weapon' ? g.wx : ''; }
+  r.st.mv = clamp(num(g.mv), 0, 1); r.st.dead = !!g.d; r.st.mt = typeof g.mt === 'string' && MOUNTS[g.mt] ? g.mt : null; r.st.pose = poseOk(g.po) ? g.po : ''; { const A1 = auParse(g.au), A2 = auParse(g.wx); r.st.au = A1 && AURAS[A1.t].slot === 'aura' ? g.au : ''; r.st.wx = A2 && AURAS[A2.t].slot === 'weapon' ? g.wx : ''; if (crowdOn() && p.peer !== BOT_ID) { r.st.au = ''; r.st.wx = ''; } }
   const pt = typeof g.pt === 'string' && PETS[g.pt] ? g.pt : null;
   if (r.ptype !== pt) {
     if (r.pet) scene.remove(r.pet.g);
@@ -16339,8 +16350,11 @@ function updateRemotes(dt, t) {
     r.x = far ? px : lerp(r.x, px, k); r.z = far ? pz : lerp(r.z, pz, k);
     r.st.facing = lerpAngle(r.st.facing, r.tf, 1 - Math.exp(-dt * 12));
     r.st.x = r.x; r.st.z = r.z;
-    animateChar(dt, t, r.ch, r.st); remoteEagle(r, dt); remoteSummons(r, dt);
-    if (r.pet) updatePet(r.pet, r.x, r.z, r.st.facing, dt, t);
+    { const cw = crowdOn() && r.peer !== BOT_ID, far = cw && Math.hypot(r.x - pl.x, r.z - pl.z) > 26;
+      r.aAcc = (r.aAcc || 0) + dt;
+      if (!far || r.aAcc >= 0.1) { animateChar(r.aAcc, t, r.ch, r.st); r.aAcc = 0; }
+      if (!far) { remoteEagle(r, dt); remoteSummons(r, dt); }
+      if (r.pet) { r.pet.g.visible = !cw; if (!cw) updatePet(r.pet, r.x, r.z, r.st.facing, dt, t); } }
     r.chatT = Math.max(0, r.chatT - dt);
     const P = r.plate, [sx, sy, vis] = toScreen(r.x, 1.95 + Math.max(0, r.ch.body.position.y), r.z);
     if (!vis) { P.el.hidden = true; continue; }
@@ -16771,7 +16785,7 @@ function updateMirrors(dt) {
   const k = 1 - Math.exp(-dt * 14), now = performance.now() / 1000;
   for (const e of enemies) {
     if (!e.alive || !e.mirror) continue;
-    const age = Math.min(e.boss ? 0.1 : 0.2, now - (e.lt || now)), px = e.tx + (e.vx || 0) * age, pz = e.tz + (e.vz || 0) * age;
+    const age = Math.min(e.boss ? 0.1 : 0.3, now - (e.lt || now)), px = e.tx + (e.vx || 0) * age, pz = e.tz + (e.vz || 0) * age;
     e.t += dt; e.pop = Math.max(0, e.pop - dt * 5); e.spawnT = Math.min(1, e.spawnT + dt * 3);
     if (Math.hypot(px - e.x, pz - e.z) > (e.boss ? 12 : 6)) { e.x = px; e.z = pz; } else { const kk = e.boss ? 1 - Math.exp(-dt * 10) : k; e.x = lerp(e.x, px, kk); e.z = lerp(e.z, pz, kk); }
     e.y = lerp(e.y, e.ty, k);
@@ -17957,7 +17971,7 @@ setInterval(() => {
   } catch (e) { console.warn('boss claim', e); }
 }, 1000);
 /* ---------- auto update: every player reloads into the newest version on their own ---------- */
-const GAME_VER = 106;
+const GAME_VER = 107;
 const VER = { going: false, t: 0, act: -1e9 };
 ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { VER.act = performance.now(); }, { capture: true, passive: true }));
 function verOnline() { return /^https?:$/.test(location.protocol) && !/claude\.ai|claudeusercontent|localhost|127\.0\.0\.1/.test(location.host); }
